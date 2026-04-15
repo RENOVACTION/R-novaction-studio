@@ -1,0 +1,391 @@
+{
+  "catalogVersion": 1,
+  "region": "Grand Montreal",
+  "scopes": [
+    {
+      "id": "kitchen-faucet-replacement",
+      "roomKind": "kitchen",
+      "label": "Kitchen faucet replacement",
+      "requiredElements": ["Robinetterie"],
+      "excludedElements": ["Évier", "Comptoirs"],
+      "unitType": "fixed",
+      "laborRange": { "low": 260, "high": 520 },
+      "materialRange": { "low": 180, "high": 950 },
+      "durationDays": { "low": 0.25, "high": 0.5 },
+      "confidence": "high",
+      "notes": [
+        "Assumes accessible shutoff valves and no relocation of plumbing rough-ins.",
+        "Best used when the sink and countertop stay in place."
+      ]
+    },
+    {
+      "id": "kitchen-sink-faucet-replacement",
+      "roomKind": "kitchen",
+      "label": "Kitchen sink and faucet replacement",
+      "requiredElements": ["Évier", "Robinetterie"],
+      "unitType": "fixed",
+      "laborRange": { "low": 650, "high": 1450 },
+      "materialRange": { "low": 500, "high": 2300 },
+      "durationDays": { "low": 0.5, "high": 1 },
+      "confidence": "high",
+      "notes": [
+        "Includes disconnect, reconnection, sink cutout verification, and sealing.",
+        "Assumes the cabinet below the sink remains usable."
+      ]
+    },
+    {
+      "id": "kitchen-sink-only",
+      "roomKind": "kitchen",
+      "label": "Kitchen sink only",
+      "requiredElements": ["Évier"],
+      "excludedElements": ["Robinetterie", "Comptoirs"],
+      "unitType": "fixed",
+      "laborRange": { "low": 420, "high": 950 },
+      "materialRange": { "low": 280, "high": 1450 },
+      "durationDays": { "low": 0.25, "high": 0.75 },
+      "confidence": "medium",
+      "notes": [
+        "Assumes a standard drop-in or undermount swap with usable plumbing below.",
+        "Sink support adaptation is excluded unless the countertop is also changed."
+      ]
+    },
+    {
+      "id": "kitchen-countertop-only",
+      "roomKind": "kitchen",
+      "label": "Kitchen countertop only",
+      "requiredElements": ["Comptoirs"],
+      "excludedElements": ["Armoires"],
+      "unitType": "sqft-installed",
+      "laborRange": { "low": 38, "high": 68 },
+      "materialRange": { "low": 52, "high": 185 },
+      "minimumTotalRange": { "low": 1800, "high": 4200 },
+      "durationDays": { "low": 1, "high": 2 },
+      "confidence": "medium",
+      "notes": [
+        "Includes templating, cutouts, installation, and sealant for standard layouts.",
+        "Heavy edge profiles, waterfall ends, or slab sourcing issues widen the final quote."
+      ]
+    },
+    {
+      "id": "kitchen-backsplash-only",
+      "roomKind": "kitchen",
+      "label": "Kitchen backsplash only",
+      "requiredElements": ["Dosseret"],
+      "unitType": "sqft-installed",
+      "laborRange": { "low": 28, "high": 62 },
+      "materialRange": { "low": 12, "high": 75 },
+      "minimumTotalRange": { "low": 900, "high": 2200 },
+      "durationDays": { "low": 0.5, "high": 1.5 },
+      "confidence": "high",
+      "notes": [
+        "Assumes limited wall repair and standard outlet cutouts.",
+        "Existing countertop remains in place."
+      ]
+    },
+    {
+      "id": "kitchenette-conversion-package",
+      "roomKind": "kitchen",
+      "label": "Kitchenette conversion package",
+      "requiredElements": ["Armoires", "Comptoirs", "Dosseret", "Évier", "Robinetterie", "Plancher"],
+      "unitType": "fixed",
+      "laborRange": { "low": 6900, "high": 9100 },
+      "materialRange": { "low": 3600, "high": 5600 },
+      "durationDays": { "low": 3, "high": 6 },
+      "confidence": "high",
+      "notes": [
+        "Intended for compact kitchenette installations or conversions with demolition, plumbing, electrical, light reconstruction, cabinet install, laminate countertop, backsplash, and floor finishes.",
+        "Best fit when a small 4-6 ft kitchenette is created or fully rebuilt rather than a like-for-like replacement."
+      ]
+    },
+    {
+      "id": "bathroom-toilet-replacement",
+      "roomKind": "bathroom",
+      "label": "Bathroom toilet replacement",
+      "requiredElements": ["Toilettes"],
+      "unitType": "fixed",
+      "laborRange": { "low": 280, "high": 620 },
+      "materialRange": { "low": 220, "high": 980 },
+      "durationDays": { "low": 0.25, "high": 0.5 },
+      "confidence": "high",
+      "notes": [
+        "Assumes an intact flange and no floor damage at the toilet base."
+      ]
+    },
+    {
+      "id": "bathroom-sink-only",
+      "roomKind": "bathroom",
+      "label": "Bathroom sink only",
+      "requiredElements": ["Lavabo"],
+      "excludedElements": ["Meuble lavabo", "Comptoir lavabo"],
+      "unitType": "fixed",
+      "laborRange": { "low": 260, "high": 640 },
+      "materialRange": { "low": 140, "high": 740 },
+      "durationDays": { "low": 0.25, "high": 0.5 },
+      "confidence": "medium",
+      "notes": [
+        "Best fit for like-for-like lavatory swaps where the countertop opening remains compatible."
+      ]
+    },
+    {
+      "id": "bathroom-vanity-only",
+      "roomKind": "bathroom",
+      "label": "Bathroom vanity only",
+      "requiredElements": ["Meuble lavabo"],
+      "excludedElements": ["Lavabo", "Comptoir lavabo"],
+      "unitType": "fixed",
+      "laborRange": { "low": 780, "high": 1650 },
+      "materialRange": { "low": 650, "high": 2600 },
+      "durationDays": { "low": 0.5, "high": 1.5 },
+      "confidence": "medium",
+      "notes": [
+        "Assumes the sink and countertop configuration remain compatible.",
+        "Drain relocation is excluded."
+      ]
+    },
+    {
+      "id": "bathroom-vanity-top-only",
+      "roomKind": "bathroom",
+      "label": "Bathroom vanity top only",
+      "requiredElements": ["Comptoir lavabo"],
+      "preferredContext": ["Meuble lavabo"],
+      "unitType": "fixed",
+      "laborRange": { "low": 520, "high": 1200 },
+      "materialRange": { "low": 320, "high": 1450 },
+      "durationDays": { "low": 0.25, "high": 0.75 },
+      "confidence": "medium",
+      "notes": [
+        "Assumes the vanity box remains in place and the sink opening stays compatible."
+      ]
+    },
+    {
+      "id": "bathroom-vanity-countertop-sink",
+      "roomKind": "bathroom",
+      "label": "Bathroom vanity, countertop, and sink assembly",
+      "requiredElements": ["Meuble lavabo", "Lavabo", "Comptoir lavabo"],
+      "unitType": "fixed",
+      "laborRange": { "low": 1450, "high": 3200 },
+      "materialRange": { "low": 1300, "high": 5200 },
+      "durationDays": { "low": 1, "high": 2.5 },
+      "confidence": "high",
+      "notes": [
+        "Includes vanity set, countertop, sink fit-up, trim plumbing, and visible sealing.",
+        "Double-sink assemblies should use a multiplier from the contractor-actuals benchmark set."
+      ]
+    },
+    {
+      "id": "bathroom-shower-trim-only",
+      "roomKind": "bathroom",
+      "label": "Bathroom shower trim only",
+      "requiredElements": ["Robinetterie"],
+      "preferredContext": ["Douche"],
+      "unitType": "fixed",
+      "laborRange": { "low": 320, "high": 760 },
+      "materialRange": { "low": 260, "high": 1800 },
+      "durationDays": { "low": 0.25, "high": 0.75 },
+      "confidence": "medium",
+      "notes": [
+        "Assumes compatible valve body or trim set; valve replacement is not included."
+      ]
+    },
+    {
+      "id": "laundry-utility-zone-refresh",
+      "roomKind": "laundry",
+      "label": "Laundry utility zone refresh",
+      "requiredElements": ["Laveuse", "Sécheuse", "Plancher"],
+      "unitType": "fixed",
+      "laborRange": { "low": 1450, "high": 3250 },
+      "materialRange": { "low": 900, "high": 3100 },
+      "durationDays": { "low": 1, "high": 2.5 },
+      "confidence": "medium",
+      "notes": [
+        "Covers a focused laundry refresh around appliance reset, floor work, light storage, and service reconnection.",
+        "Major drain relocation or full room conversion should widen the allowance beyond this micro-scope."
+      ]
+    },
+    {
+      "id": "bathroom-window-replacement",
+      "roomKind": "bathroom",
+      "label": "Bathroom window replacement",
+      "requiredElements": ["Fenetre"],
+      "unitType": "fixed",
+      "laborRange": { "low": 280, "high": 550 },
+      "materialRange": { "low": 250, "high": 650 },
+      "durationDays": { "low": 0.5, "high": 1 },
+      "confidence": "high",
+      "notes": [
+        "Standard PVC window swap in existing opening, no resizing.",
+        "Includes removal, insulation, flashing, sealing, interior/exterior finishing.",
+        "Verre énergétique/dépoli adds 50-100$ to base material cost."
+      ]
+    },
+    {
+      "id": "kitchen-hood-vent-outlet",
+      "roomKind": "kitchen",
+      "label": "Kitchen hood ventilation outlet through exterior wall",
+      "requiredElements": ["Ventilation"],
+      "preferredContext": ["Hotte"],
+      "unitType": "fixed",
+      "laborRange": { "low": 350, "high": 650 },
+      "materialRange": { "low": 150, "high": 300 },
+      "durationDays": { "low": 0.5, "high": 1 },
+      "confidence": "high",
+      "notes": [
+        "Rigid galvanized duct through cabinet, interior wall, and exterior brick wall.",
+        "Includes damper, brick patching, repointing, and function test.",
+        "Brick wall perforation adds cost vs drywall-only installs."
+      ]
+    },
+    {
+      "id": "exterior-masonry-envelope-repair",
+      "roomKind": "exterior",
+      "label": "Exterior masonry and building envelope repair",
+      "requiredElements": ["Maconnerie"],
+      "unitType": "fixed",
+      "laborRange": { "low": 5500, "high": 12000 },
+      "materialRange": { "low": 600, "high": 1500 },
+      "durationDays": { "low": 6, "high": 15 },
+      "confidence": "medium",
+      "notes": [
+        "Full exterior repair: repointing, brick replacement, stucco, soffits, paint, balcony concrete, railings.",
+        "Equipment rental (Skyjack, pressure washer) typically 1500-2500$ on top.",
+        "Scope varies widely by building size; use as baseline for 2-3 storey Montreal residential."
+      ]
+    },
+    {
+      "id": "bathroom-full-renovation",
+      "roomKind": "bathroom",
+      "label": "Full bathroom renovation (standard)",
+      "requiredElements": ["Plancher", "Toilettes"],
+      "preferredContext": ["Bain", "Douche", "Meuble lavabo", "Robinetterie", "Tuiles murales", "Eclairage"],
+      "unitType": "fixed",
+      "laborRange": { "low": 8000, "high": 16000 },
+      "materialRange": { "low": 6000, "high": 12000 },
+      "appliancesRange": { "low": 0, "high": 2000 },
+      "ceilingHeightMultipliers": { "8": 1.0, "10": 1.12, "12": 1.20 },
+      "durationDays": { "low": 8, "high": 15 },
+      "confidence": "high",
+      "notes": [
+        "Complete bathroom gut and rebuild: demolition, plumbing, membrane, ceramic (wall+floor), ventilation, electrical, vanity, faucets, toilet, paint.",
+        "Materials: ceramique 800-2500, membrane 300-600, vanite 300-1500, toilette 200-500, robinetterie 200-600, ventilation 150-400, peinture+gypse 200-500.",
+        "Labor: plomberie 1500-3500, electricite 500-1200, pose ceramique 2000-5000, tirage+peinture 400-1000, install vanite+toilette 300-800.",
+        "Total 8': 14 000-30 000$, 10': 15 500-33 500$, 12': 17 000-36 000$.",
+        "Quebec 2026 calibration — Gestion Renovation Prevost, Montreal metro."
+      ]
+    },
+    {
+      "id": "kitchen-full-renovation",
+      "roomKind": "kitchen",
+      "label": "Full kitchen renovation (standard)",
+      "requiredElements": ["Armoires", "Comptoirs", "Dosseret", "Evier", "Robinetterie", "Plancher", "Eclairage"],
+      "preferredContext": [],
+      "unitType": "fixed",
+      "laborRange": { "low": 7000, "high": 15000 },
+      "materialRange": { "low": 9000, "high": 18000 },
+      "appliancesRange": { "low": 3200, "high": 7400 },
+      "ceilingHeightMultipliers": { "8": 1.0, "10": 1.12, "12": 1.20 },
+      "durationDays": { "low": 8, "high": 18 },
+      "confidence": "high",
+      "notes": [
+        "Complete kitchen gut and rebuild: demolition, plumbing, electrical, drywall, cabinets, countertop, backsplash, flooring, paint, appliances optional.",
+        "Materials: armoires 5000-12000, comptoir 1200-4000, plomberie 300-800, electricite 300-1000, dosseret 300-1200, plancher 300-1200, peinture+gypse 300-800.",
+        "Labor: demolition 500-1200, plomberie 800-2000, electricite 800-2000, pose armoires 1000-2500, pose comptoir 300-600, pose plancher 800-1800, peinture 400-1000.",
+        "Appliances: 3200-7400$ (stove, fridge, dishwasher, hood).",
+        "Total 8': 18 000-45 000$, 10': 20 000-50 000$, 12': 22 000-54 000$.",
+        "Quebec 2026 calibration — Gestion Renovation Prevost, Montreal metro."
+      ]
+    },
+    {
+      "id": "livingroom-full-renovation",
+      "roomKind": "livingroom",
+      "label": "Living room / dining room full renovation",
+      "requiredElements": ["Plancher"],
+      "preferredContext": ["Eclairage", "Peinture", "Moulures"],
+      "unitType": "sqft-room",
+      "laborRange": { "low": 20, "high": 40 },
+      "materialRange": { "low": 4, "high": 12 },
+      "overheadPerSqFt": { "low": 36, "high": 68 },
+      "ceilingHeightMultipliers": { "8": 1.0, "10": 1.12, "12": 1.20 },
+      "durationDays": { "low": 3, "high": 8 },
+      "confidence": "high",
+      "notes": [
+        "Includes flooring, painting, mouldings, electrical (recessed, fixtures), drywall/mudding as needed.",
+        "Total 8': 60-120$/pi², 10': 67-134$/pi², 12': 72-144$/pi².",
+        "Quebec 2026 calibration — Gestion Renovation Prevost, Montreal metro."
+      ]
+    },
+    {
+      "id": "bedroom-full-renovation",
+      "roomKind": "bedroom",
+      "label": "Bedroom full renovation",
+      "requiredElements": ["Plancher"],
+      "preferredContext": ["Peinture", "Moulures"],
+      "unitType": "sqft-room",
+      "laborRange": { "low": 15, "high": 30 },
+      "materialRange": { "low": 3, "high": 10 },
+      "overheadPerSqFt": { "low": 22, "high": 50 },
+      "ceilingHeightMultipliers": { "8": 1.0, "10": 1.12, "12": 1.20 },
+      "durationDays": { "low": 2, "high": 5 },
+      "confidence": "high",
+      "notes": [
+        "Includes flooring, painting, mouldings, doors/hardware if included.",
+        "Total 8': 40-90$/pi², 10': 45-101$/pi², 12': 48-108$/pi².",
+        "Quebec 2026 calibration — Gestion Renovation Prevost, Montreal metro."
+      ]
+    },
+    {
+      "id": "basement-finish",
+      "roomKind": "basement",
+      "label": "Finished basement (full build-out)",
+      "requiredElements": ["Plancher"],
+      "preferredContext": ["Eclairage", "Isolation"],
+      "unitType": "sqft-room",
+      "laborRange": { "low": 40, "high": 80 },
+      "materialRange": { "low": 20, "high": 50 },
+      "overheadPerSqFt": { "low": 20, "high": 30 },
+      "ceilingHeightMultipliers": { "8": 1.0, "10": 1.12, "12": 1.20 },
+      "durationDays": { "low": 10, "high": 25 },
+      "confidence": "high",
+      "notes": [
+        "Includes insulation, drywall, flooring, electrical, family room / bedroom layout, mechanical room if included.",
+        "Total 8': 80-160$/pi², 10': 90-179$/pi², 12': 96-192$/pi².",
+        "Quebec 2026 calibration — Gestion Renovation Prevost, Montreal metro."
+      ]
+    },
+    {
+      "id": "kitchen-relooking",
+      "roomKind": "kitchen",
+      "label": "Kitchen relooking (cosmetic refresh)",
+      "requiredElements": ["Peinture"],
+      "excludedElements": ["Armoires", "Comptoirs", "Evier"],
+      "unitType": "fixed",
+      "laborRange": { "low": 800, "high": 2500 },
+      "materialRange": { "low": 600, "high": 2000 },
+      "ceilingHeightMultipliers": { "8": 1.0, "10": 1.0, "12": 1.0 },
+      "durationDays": { "low": 1, "high": 3 },
+      "confidence": "high",
+      "notes": [
+        "Cabinet refinishing, paint, hardware swap, small decor updates. No structural or plumbing work.",
+        "Total: 2 000-6 000$.",
+        "Quebec 2026 calibration — Gestion Renovation Prevost, Montreal metro."
+      ]
+    },
+    {
+      "id": "bathroom-relooking",
+      "roomKind": "bathroom",
+      "label": "Bathroom relooking (cosmetic refresh)",
+      "requiredElements": ["Peinture"],
+      "excludedElements": ["Plancher", "Toilettes", "Douche", "Bain"],
+      "unitType": "fixed",
+      "laborRange": { "low": 600, "high": 1800 },
+      "materialRange": { "low": 400, "high": 1500 },
+      "ceilingHeightMultipliers": { "8": 1.0, "10": 1.0, "12": 1.0 },
+      "durationDays": { "low": 1, "high": 2 },
+      "confidence": "high",
+      "notes": [
+        "Paint, accessories swap, mirror/lighting update. No plumbing or tile work.",
+        "Total: 1 500-4 000$.",
+        "Quebec 2026 calibration — Gestion Renovation Prevost, Montreal metro."
+      ]
+    }
+  ]
+}

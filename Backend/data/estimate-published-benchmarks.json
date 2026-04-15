@@ -1,0 +1,505 @@
+{
+  "catalogVersion": 2,
+  "datasetLabel": "Published estimate benchmark and staging catalog",
+  "currency": "mixed",
+  "region": "Mixed public sources",
+  "entries": [
+    {
+      "id": "thisoldhouse-bathroom-remodel-2026",
+      "sourceKey": "this-old-house",
+      "sourceLabel": "This Old House",
+      "sourceUrl": "https://www.thisoldhouse.com/bathrooms/reviews/bathroom-remodel-cost",
+      "methodology": "This Old House says it combines Homewyse pricing, the 2025 JLC Cost vs. Value Report, and a 2026 survey of 1,000 homeowners.",
+      "sampleBasis": "Published 2026 national cost guide",
+      "evidenceKind": "published-cost-guide",
+      "benchmarkType": "project-range",
+      "roomKinds": ["bathroom"],
+      "roomFamily": "bathroom",
+      "scopeFamily": "full-remodel",
+      "scenarioLabel": "Primary bathroom remodel",
+      "relevantElements": ["Douche", "Bain", "Toilettes", "Meuble lavabo", "Lavabo", "Comptoir lavabo", "Plancher", "Tuiles murales"],
+      "measurementBasis": {
+        "areaSqFt": { "low": 40, "high": 150 }
+      },
+      "observedRange": { "low": 6456, "high": 24715 },
+      "averageCost": 15586,
+      "currency": "USD",
+      "region": "US national",
+      "notes": [
+        "Use as a national public benchmark prior only.",
+        "This is not a contractor quote or closed-job actual."
+      ]
+    },
+    {
+      "id": "angi-bathroom-remodel-2026",
+      "sourceKey": "angi",
+      "sourceLabel": "Angi",
+      "sourceUrl": "https://www.angi.com/articles/how-much-does-bathroom-remodel-cost.htm",
+      "methodology": "Angi says its cost data is informed by surveys of over 10,000 real customers plus research from reputable sources.",
+      "sampleBasis": "Published 2026 national cost guide",
+      "evidenceKind": "published-cost-guide",
+      "benchmarkType": "project-range",
+      "roomKinds": ["bathroom"],
+      "roomFamily": "bathroom",
+      "scopeFamily": "full-remodel",
+      "scenarioLabel": "Bathroom remodel",
+      "relevantElements": ["Douche", "Bain", "Toilettes", "Meuble lavabo", "Lavabo", "Comptoir lavabo", "Plancher", "Tuiles murales"],
+      "measurementBasis": {
+        "costPerSqFt": { "low": 70, "high": 250 }
+      },
+      "observedRange": { "low": 6640, "high": 17623 },
+      "averageCost": 12130,
+      "currency": "USD",
+      "region": "US national",
+      "notes": [
+        "National homeowner-facing benchmark.",
+        "Layout changes and plumbing movement widen variance quickly."
+      ]
+    },
+    {
+      "id": "angi-half-bath-addition-2026",
+      "sourceKey": "angi",
+      "sourceLabel": "Angi",
+      "sourceUrl": "https://www.angi.com/articles/how-much-does-it-cost-to-add-half-bathroom.htm",
+      "methodology": "Angi says its cost data is informed by surveys of over 10,000 real customers plus research from reputable sources.",
+      "sampleBasis": "Published 2026 national cost guide",
+      "evidenceKind": "published-cost-guide",
+      "benchmarkType": "project-range",
+      "roomKinds": ["bathroom"],
+      "roomFamily": "bathroom",
+      "scopeFamily": "addition",
+      "scenarioLabel": "Half bathroom addition",
+      "relevantElements": ["Toilettes", "Lavabo", "Plancher", "Éclairage", "Ventilation"],
+      "measurementBasis": {
+        "costPerSqFt": { "low": 230, "high": 550 },
+        "areaSqFt": { "low": 15, "high": 35 }
+      },
+      "observedRange": { "low": 4500, "high": 12000 },
+      "averageCost": 6500,
+      "currency": "USD",
+      "region": "US national",
+      "notes": [
+        "Best used for powder-room or sink-plus-toilet additions.",
+        "Longer plumbing runs are a primary variance driver."
+      ]
+    },
+    {
+      "id": "angi-galley-kitchen-remodel-2026",
+      "sourceKey": "angi",
+      "sourceLabel": "Angi",
+      "sourceUrl": "https://www.angi.com/articles/galley-kitchen-remodel-cost.htm",
+      "methodology": "Angi says it develops pricing data from research and reputable sources and accepts recent project quotes to improve its cost data.",
+      "sampleBasis": "Published 2026 national cost guide",
+      "evidenceKind": "published-cost-guide",
+      "benchmarkType": "project-range",
+      "roomKinds": ["kitchen"],
+      "roomFamily": "kitchen",
+      "scopeFamily": "full-remodel",
+      "scenarioLabel": "Galley kitchen remodel",
+      "relevantElements": ["Armoires", "Comptoirs", "Dosseret", "Évier", "Robinetterie", "Plancher", "Éclairage"],
+      "measurementBasis": {
+        "typicalAreaSqFt": 100,
+        "costPerSqFt": { "low": 75, "high": 250 }
+      },
+      "observedRange": { "low": 8100, "high": 31600 },
+      "averageCost": 16200,
+      "currency": "USD",
+      "region": "US national",
+      "notes": [
+        "Useful as a coarse public prior for compact kitchens.",
+        "Cabinet choice and layout changes dominate variance."
+      ]
+    },
+    {
+      "id": "angi-laundry-room-remodel-2026",
+      "sourceKey": "angi",
+      "sourceLabel": "Angi",
+      "sourceUrl": "https://www.angi.com/articles/laundry-room-remodel-cost.htm",
+      "methodology": "Angi says it develops pricing data from research and reputable sources and accepts recent project quotes to improve its cost data.",
+      "sampleBasis": "Published 2026 national cost guide",
+      "evidenceKind": "published-cost-guide",
+      "benchmarkType": "project-range",
+      "roomKinds": ["laundry"],
+      "roomFamily": "laundry",
+      "scopeFamily": "remodel",
+      "scenarioLabel": "Laundry room remodel",
+      "relevantElements": ["Laveuse", "Sécheuse", "Évier utilitaire", "Armoires", "Comptoirs", "Plancher", "Éclairage"],
+      "measurementBasis": {
+        "typicalAreaSqFt": 60,
+        "areaSqFt": { "low": 30, "high": 150 }
+      },
+      "observedRange": { "low": 6000, "high": 17000 },
+      "averageCost": 11000,
+      "currency": "USD",
+      "region": "US national",
+      "notes": [
+        "Public benchmark suited to utility-room remodel planning.",
+        "Appliance spend and plumbing relocation are major variance drivers."
+      ]
+    },
+    {
+      "id": "angi-home-office-build-2026",
+      "sourceKey": "angi",
+      "sourceLabel": "Angi",
+      "sourceUrl": "https://www.angi.com/articles/home-office-costs.htm",
+      "methodology": "Angi says it develops pricing data from research and reputable sources and accepts recent project quotes to improve its cost data.",
+      "sampleBasis": "Published 2026 national cost guide",
+      "evidenceKind": "published-cost-guide",
+      "benchmarkType": "project-range",
+      "roomKinds": ["office"],
+      "roomFamily": "office",
+      "scopeFamily": "buildout",
+      "scenarioLabel": "Home office buildout",
+      "relevantElements": ["Fenêtres", "Portes", "Plancher", "Éclairage", "Rangements intégrés"],
+      "measurementBasis": {
+        "costPerSqFt": { "low": 50, "high": 200 },
+        "additionCostPerSqFt": { "low": 80, "high": 200 }
+      },
+      "observedRange": { "low": 2000, "high": 22000 },
+      "averageCost": 15000,
+      "currency": "USD",
+      "region": "US national",
+      "notes": [
+        "Suitable for office conversions and light room buildouts.",
+        "Differentiate remodel pricing from true additions."
+      ]
+    },
+    {
+      "id": "angi-mudroom-addition-2026",
+      "sourceKey": "angi",
+      "sourceLabel": "Angi",
+      "sourceUrl": "https://www.angi.com/articles/mudroom-addition-cost.htm",
+      "methodology": "Angi says it develops pricing data from research and reputable sources and accepts recent project quotes to improve its cost data.",
+      "sampleBasis": "Published 2026 national cost guide",
+      "evidenceKind": "published-cost-guide",
+      "benchmarkType": "project-range",
+      "roomKinds": ["mudroom"],
+      "roomFamily": "mudroom",
+      "scopeFamily": "addition",
+      "scenarioLabel": "Mudroom addition",
+      "relevantElements": ["Plancher", "Portes", "Fenêtres", "Rangements intégrés", "Éclairage"],
+      "measurementBasis": {
+        "costPerSqFt": { "low": 100, "high": 300 },
+        "conversionCostPerSqFt": { "low": 50, "high": 100 }
+      },
+      "observedRange": { "low": 6500, "high": 18000 },
+      "averageCost": 12000,
+      "currency": "USD",
+      "region": "US national",
+      "notes": [
+        "Public prior for drop-zone and mudroom additions.",
+        "New foundations and custom storage drive cost upward."
+      ]
+    },
+    {
+      "id": "angi-entryway-addition-2026",
+      "sourceKey": "angi",
+      "sourceLabel": "Angi",
+      "sourceUrl": "https://www.angi.com/articles/entryway-addition-cost.htm",
+      "methodology": "Angi says it develops pricing data from research and reputable sources and accepts recent project quotes to improve its cost data.",
+      "sampleBasis": "Published 2026 national cost guide",
+      "evidenceKind": "published-cost-guide",
+      "benchmarkType": "project-range",
+      "roomKinds": ["entryway"],
+      "roomFamily": "entryway",
+      "scopeFamily": "addition",
+      "scenarioLabel": "Entryway addition",
+      "relevantElements": ["Portes", "Fenêtres", "Plancher", "Éclairage", "Rangements intégrés"],
+      "measurementBasis": {
+        "costPerSqFt": { "low": 225, "high": 250 },
+        "conversionCostPerSqFt": { "low": 50, "high": 100 }
+      },
+      "observedRange": { "low": 14000, "high": 32000 },
+      "averageCost": 18000,
+      "currency": "USD",
+      "region": "US national",
+      "notes": [
+        "Good public prior for foyer and enclosed entry additions.",
+        "Foundation work and site prep widen total variance."
+      ]
+    },
+    {
+      "id": "angi-custom-pantry-build-2026",
+      "sourceKey": "angi",
+      "sourceLabel": "Angi",
+      "sourceUrl": "https://www.angi.com/articles/how-much-does-it-cost-build-pantry.htm",
+      "methodology": "Angi says it develops pricing data from research and reputable sources and accepts recent project quotes to improve its cost data.",
+      "sampleBasis": "Published 2026 national cost guide",
+      "evidenceKind": "published-cost-guide",
+      "benchmarkType": "project-range",
+      "roomKinds": ["kitchen", "storage"],
+      "roomFamily": "storage",
+      "scopeFamily": "storage-build",
+      "scenarioLabel": "Custom pantry build",
+      "relevantElements": ["Rangements intégrés", "Éclairage", "Comptoirs", "Dosseret"],
+      "measurementBasis": {
+        "costPerSqFt": { "low": 20, "high": 40 },
+        "areaSqFt": { "low": 10, "high": 50 }
+      },
+      "observedRange": { "low": 1100, "high": 2900 },
+      "averageCost": 2000,
+      "currency": "USD",
+      "region": "US national",
+      "notes": [
+        "Useful for pantry conversions and custom storage planning.",
+        "Walk-in pantry extras create a much higher ceiling than reach-in builds."
+      ]
+    },
+    {
+      "id": "angi-galley-kitchen-cabinets-2026",
+      "sourceKey": "angi",
+      "sourceLabel": "Angi",
+      "sourceUrl": "https://www.angi.com/articles/galley-kitchen-remodel-cost.htm",
+      "methodology": "Component pricing summarized from Angi's 2026 galley kitchen remodel guide.",
+      "sampleBasis": "Published component range",
+      "evidenceKind": "published-component-guide",
+      "benchmarkType": "unit-rate",
+      "roomKinds": ["kitchen"],
+      "roomFamily": "kitchen",
+      "scopeFamily": "cabinetry",
+      "scenarioLabel": "Kitchen cabinets",
+      "relevantElements": ["Armoires"],
+      "measurementBasis": {
+        "unit": "linear-foot"
+      },
+      "observedUnitRate": { "low": 100, "high": 1200 },
+      "currency": "USD",
+      "region": "US national",
+      "notes": [
+        "Public linear-foot cabinet benchmark.",
+        "Use for allowance framing, not final quote substitution."
+      ]
+    },
+    {
+      "id": "angi-galley-kitchen-backsplash-2026",
+      "sourceKey": "angi",
+      "sourceLabel": "Angi",
+      "sourceUrl": "https://www.angi.com/articles/galley-kitchen-remodel-cost.htm",
+      "methodology": "Component pricing summarized from Angi's 2026 galley kitchen remodel guide.",
+      "sampleBasis": "Published component range",
+      "evidenceKind": "published-component-guide",
+      "benchmarkType": "unit-rate",
+      "roomKinds": ["kitchen"],
+      "roomFamily": "kitchen",
+      "scopeFamily": "backsplash",
+      "scenarioLabel": "Kitchen backsplash",
+      "relevantElements": ["Dosseret"],
+      "measurementBasis": {
+        "unit": "sqft"
+      },
+      "observedUnitRate": { "low": 15, "high": 40 },
+      "currency": "USD",
+      "region": "US national",
+      "notes": [
+        "Public backsplash unit-rate prior for early planning."
+      ]
+    },
+    {
+      "id": "angi-half-bath-flooring-2026",
+      "sourceKey": "angi",
+      "sourceLabel": "Angi",
+      "sourceUrl": "https://www.angi.com/articles/how-much-does-it-cost-to-add-half-bathroom.htm",
+      "methodology": "Component pricing summarized from Angi's 2026 half bathroom addition guide.",
+      "sampleBasis": "Published component range",
+      "evidenceKind": "published-component-guide",
+      "benchmarkType": "unit-rate",
+      "roomKinds": ["bathroom"],
+      "roomFamily": "bathroom",
+      "scopeFamily": "flooring",
+      "scenarioLabel": "Half bathroom flooring",
+      "relevantElements": ["Plancher"],
+      "measurementBasis": {
+        "unit": "sqft"
+      },
+      "observedUnitRate": { "low": 3, "high": 25 },
+      "currency": "USD",
+      "region": "US national",
+      "notes": [
+        "Public flooring unit-rate benchmark spanning laminate through higher-end finishes."
+      ]
+    },
+    {
+      "id": "angi-custom-pantry-sqft-2026",
+      "sourceKey": "angi",
+      "sourceLabel": "Angi",
+      "sourceUrl": "https://www.angi.com/articles/how-much-does-it-cost-build-pantry.htm",
+      "methodology": "Component pricing summarized from Angi's 2026 custom pantry guide.",
+      "sampleBasis": "Published unit-rate range",
+      "evidenceKind": "published-component-guide",
+      "benchmarkType": "unit-rate",
+      "roomKinds": ["kitchen", "storage"],
+      "roomFamily": "storage",
+      "scopeFamily": "storage-build",
+      "scenarioLabel": "Custom pantry square-foot allowance",
+      "relevantElements": ["Rangements intégrés"],
+      "measurementBasis": {
+        "unit": "sqft"
+      },
+      "observedUnitRate": { "low": 20, "high": 40 },
+      "currency": "USD",
+      "region": "US national",
+      "notes": [
+        "Useful for rough pantry sizing before custom fixture detail exists."
+      ]
+    },
+    {
+      "id": "nerdwallet-bathroom-remodel-canada-2024",
+      "sourceKey": "nerdwallet-ca",
+      "sourceLabel": "NerdWallet Canada",
+      "sourceUrl": "https://www.nerdwallet.com/ca/mortgages/bathroom-remodel-cost-canada",
+      "sourceClass": "published-benchmark",
+      "rightsStatus": "facts-only-extracted",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "methodology": "NerdWallet Canada says its bathroom remodel ranges reflect averages sourced from RenovationFind, HomeStars, Canadian Home Trends, Home Depot, and KitchenandBath.ca.",
+      "sampleBasis": "Published 2024 Canadian bathroom remodel guide",
+      "evidenceKind": "published-cost-guide",
+      "benchmarkType": "project-range",
+      "roomKinds": ["bathroom"],
+      "roomFamily": "bathroom",
+      "scopeFamily": "full-remodel",
+      "scenarioLabel": "Bathroom remodel in Canada",
+      "relevantElements": ["Toilettes", "Meuble lavabo", "Lavabo", "Comptoir lavabo", "Bain", "Douche", "Plancher"],
+      "observedRange": { "low": 5000, "high": 15000 },
+      "currency": "CAD",
+      "region": "Canada national",
+      "notes": [
+        "Aggregated Canadian range compiled from multiple home-improvement sources.",
+        "Use as a broad national prior, not as a local contractor quote."
+      ]
+    },
+    {
+      "id": "homestars-bathroom-remodel-vancouver-2026",
+      "sourceKey": "homestars",
+      "sourceLabel": "HomeStars",
+      "sourceUrl": "https://homestars.com/bathroom-sanitary/price-guides/bathroom-remodel-cost",
+      "sourceClass": "published-benchmark",
+      "rightsStatus": "facts-only-extracted",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "methodology": "HomeStars publishes marketplace pricing guides and recently completed quote ranges from its contractor network.",
+      "sampleBasis": "Updated 2026 bathroom renovation guide",
+      "evidenceKind": "published-price-guide",
+      "benchmarkType": "project-range",
+      "roomKinds": ["bathroom"],
+      "roomFamily": "bathroom",
+      "scopeFamily": "full-remodel",
+      "scenarioLabel": "Bathroom renovation guide average",
+      "relevantElements": ["Toilettes", "Meuble lavabo", "Lavabo", "Comptoir lavabo", "Bain", "Douche", "Plancher", "Éclairage"],
+      "observedRange": { "low": 7785, "high": 19338 },
+      "averageCost": 13393,
+      "currency": "CAD",
+      "region": "Vancouver, BC",
+      "notes": [
+        "Guide text describes a Vancouver market benchmark.",
+        "Smaller updates are noted at 4587 to 9174 CAD, but the main range is more useful as a full-room prior."
+      ]
+    },
+    {
+      "id": "rochon-bathroom-remodel-quebec-2025",
+      "sourceKey": "rochon",
+      "sourceLabel": "ROCHON",
+      "sourceUrl": "https://cuisinesrochon.com/en/blog/bathroom-remodel-price-quebec/",
+      "sourceClass": "published-benchmark",
+      "rightsStatus": "facts-only-extracted",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "methodology": "ROCHON republishes a 2025 bathroom summary table credited to experts at RénoAssistance.",
+      "sampleBasis": "Published 2025 Quebec bathroom tier table",
+      "evidenceKind": "published-tiered-cost-table",
+      "benchmarkType": "project-range",
+      "roomKinds": ["bathroom"],
+      "roomFamily": "bathroom",
+      "scopeFamily": "full-remodel",
+      "scenarioLabel": "Bathroom remodel in Quebec",
+      "relevantElements": ["Toilettes", "Bain", "Douche", "Plancher", "Électricité", "Plomberie", "Meuble lavabo", "Lavabo"],
+      "observedRange": { "low": 15500, "high": 36000 },
+      "currency": "CAD",
+      "region": "Quebec",
+      "notes": [
+        "Tiered table spans baseline through premium bathroom remodel budgets.",
+        "Best used as a Quebec public prior for full-room bathroom planning."
+      ]
+    },
+    {
+      "id": "canadian-tile-pro-standard-bathroom-renovation-2025",
+      "sourceKey": "canadian-tile-pro",
+      "sourceLabel": "Canadian Tile Pro",
+      "sourceUrl": "https://www.canadiantilepro.ca/bathroom-renovation-cost/",
+      "sourceClass": "contractor-published-observation",
+      "rightsStatus": "review-only",
+      "reviewStatus": "pending-review",
+      "confidenceLabel": "medium",
+      "methodology": "Contractor-authored article describing standard bathroom quotes and example projects.",
+      "sampleBasis": "Published 2025 contractor cost article",
+      "evidenceKind": "contractor-blog-range",
+      "benchmarkType": "project-range",
+      "roomKinds": ["bathroom"],
+      "roomFamily": "bathroom",
+      "scopeFamily": "full-remodel",
+      "scenarioLabel": "Standard 3 or 4 piece bathroom renovation",
+      "relevantElements": ["Toilettes", "Douche", "Bain", "Meuble lavabo", "Lavabo", "Plancher", "Tuiles murales"],
+      "observedRange": { "low": 15000, "high": 25000 },
+      "currency": "CAD",
+      "region": "Greater Toronto / Golden Horseshoe",
+      "notes": [
+        "Staged for review only until the contractor-published ranges are cross-checked against independent sources.",
+        "The same article reports a recent standard-bath example at 20000 CAD."
+      ]
+    },
+    {
+      "id": "homestars-bathroom-quote-painting-cabinets-2026",
+      "sourceKey": "homestars",
+      "sourceLabel": "HomeStars",
+      "sourceUrl": "https://www.homestars.com/job/1900843/install-or-renovate-bathroom-painting-of-walls-and-cabinets-recau",
+      "sourceClass": "public-quote-board",
+      "rightsStatus": "review-only",
+      "reviewStatus": "pending-review",
+      "confidenceLabel": "low",
+      "methodology": "HomeStars displays a recent marketplace quote range for a bathroom painting and cabinets job.",
+      "sampleBasis": "Published recent quote board range",
+      "evidenceKind": "published-quote-board",
+      "benchmarkType": "project-range",
+      "roomKinds": ["bathroom"],
+      "roomFamily": "bathroom",
+      "scopeFamily": "cosmetic-refresh",
+      "scenarioLabel": "Bathroom paint and cabinet refresh quote board",
+      "relevantElements": ["Peinture", "Armoires"],
+      "observedRange": { "low": 2300, "high": 2900 },
+      "currency": "CAD",
+      "region": "Canada marketplace / unspecified",
+      "notes": [
+        "Marketplace quote-board observation only.",
+        "Keep staged until enough similar cosmetic bathroom quotes exist to validate the signal."
+      ]
+    },
+    {
+      "id": "homestars-bathroom-quote-complete-under-50-sqft-2026",
+      "sourceKey": "homestars",
+      "sourceLabel": "HomeStars",
+      "sourceUrl": "https://www.homestars.com/job/2007535/install-or-renovate-bathroom-complete-renovation-less-than-50-sq-ft",
+      "sourceClass": "public-quote-board",
+      "rightsStatus": "review-only",
+      "reviewStatus": "pending-review",
+      "confidenceLabel": "low",
+      "methodology": "HomeStars displays a recent marketplace quote range for a complete bathroom renovation under 50 square feet.",
+      "sampleBasis": "Published recent quote board range",
+      "evidenceKind": "published-quote-board",
+      "benchmarkType": "project-range",
+      "roomKinds": ["bathroom"],
+      "roomFamily": "bathroom",
+      "scopeFamily": "full-remodel",
+      "scenarioLabel": "Bathroom complete renovation under 50 square feet quote board",
+      "measurementBasis": {
+        "areaSqFt": { "high": 50 }
+      },
+      "observedRange": { "low": 3500, "high": 4500 },
+      "currency": "CAD",
+      "region": "Canada marketplace / unspecified",
+      "notes": [
+        "Marketplace quote-board observation only.",
+        "Keep staged until additional under-50-square-foot bathroom quotes are reviewed for scope completeness."
+      ]
+    }
+  ]
+}

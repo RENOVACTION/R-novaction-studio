@@ -1,0 +1,138 @@
+{
+  "catalogVersion": 1,
+  "profiles": [
+    {
+      "id": "grand-montreal-default",
+      "region": "Grand Montreal",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 1,
+      "materialMultiplier": 1,
+      "logisticsRisk": "standard",
+      "notes": ["Baseline residential profile for the active labor-rate catalog."]
+    },
+    {
+      "id": "grand-montreal-condo-occupied",
+      "region": "Grand Montreal",
+      "propertyType": "condo",
+      "occupancyState": "occupied",
+      "laborMultiplier": 1.08,
+      "materialMultiplier": 1.02,
+      "logisticsRisk": "elevated",
+      "notes": [
+        "Condo protections, elevator booking, and work-hour constraints usually add labor coordination.",
+        "Useful when the project is in an occupied multi-unit building."
+      ]
+    },
+    {
+      "id": "grand-montreal-house-vacant",
+      "region": "Grand Montreal",
+      "propertyType": "house",
+      "occupancyState": "vacant",
+      "laborMultiplier": 0.96,
+      "materialMultiplier": 1,
+      "logisticsRisk": "reduced",
+      "notes": [
+        "Vacant detached homes tend to reduce setup friction and schedule interruptions."
+      ]
+    },
+    {
+      "id": "capitale-nationale-default",
+      "region": "Capitale-Nationale",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 0.97,
+      "materialMultiplier": 0.96,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Fallback adjustment when the chantier resolves to Quebec City or Levis but only the Grand Montreal reviewed book is available.",
+        "Used to keep labor and material references region-aware without pretending Montreal rates apply unchanged."
+      ]
+    },
+    {
+      "id": "capitale-nationale-condo-occupied",
+      "region": "Capitale-Nationale",
+      "propertyType": "condo",
+      "occupancyState": "occupied",
+      "laborMultiplier": 1.02,
+      "materialMultiplier": 0.97,
+      "logisticsRisk": "elevated",
+      "notes": [
+        "Quebec City condos still carry access and protection friction, but the base market stays slightly below Grand Montreal.",
+        "Useful when the project city or postal code resolves to Capitale-Nationale."
+      ]
+    },
+    {
+      "id": "estrie-default",
+      "region": "Estrie",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 0.95,
+      "materialMultiplier": 0.94,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Fallback regional profile for Sherbrooke and nearby Estrie markets."
+      ]
+    },
+    {
+      "id": "outaouais-default",
+      "region": "Outaouais",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 1.04,
+      "materialMultiplier": 1.03,
+      "logisticsRisk": "elevated",
+      "notes": [
+        "Outaouais pricing can run above the current Grand Montreal baseline on selected trades and supply lines."
+      ]
+    },
+    {
+      "id": "mauricie-centre-default",
+      "region": "Mauricie-Centre-du-Quebec",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 0.94,
+      "materialMultiplier": 0.93,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Fallback regional profile for Trois-Rivieres, Drummondville, and nearby markets."
+      ]
+    },
+    {
+      "id": "bas-saint-laurent-default",
+      "region": "Bas-Saint-Laurent",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 0.96,
+      "materialMultiplier": 0.95,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Fallback regional profile for Rimouski and Bas-Saint-Laurent projects."
+      ]
+    },
+    {
+      "id": "saguenay-default",
+      "region": "Saguenay-Lac-Saint-Jean",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 0.97,
+      "materialMultiplier": 0.94,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Fallback regional profile for Saguenay and Lac-Saint-Jean projects."
+      ]
+    },
+    {
+      "id": "quebec-regional-default",
+      "region": "Quebec Regional",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 0.97,
+      "materialMultiplier": 0.95,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Province-wide fallback when the chantier is outside the current reviewed metro books but still inside Quebec."
+      ]
+    }
+  ]
+}

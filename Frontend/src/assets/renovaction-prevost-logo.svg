@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" fill="none">
+  <defs>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4f5f8"/>
+      <stop offset="0.28" stop-color="#b8bec7"/>
+      <stop offset="0.5" stop-color="#ffffff"/>
+      <stop offset="0.74" stop-color="#9ea5af"/>
+      <stop offset="1" stop-color="#eef1f6"/>
+    </linearGradient>
+    <linearGradient id="redGloss" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff3a2f"/>
+      <stop offset="0.45" stop-color="#f10000"/>
+      <stop offset="1" stop-color="#8d0000"/>
+    </linearGradient>
+    <linearGradient id="blueGloss" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#61b4ff"/>
+      <stop offset="0.5" stop-color="#0d61c6"/>
+      <stop offset="1" stop-color="#07347a"/>
+    </linearGradient>
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#softShadow)">
+    <path d="M45 118H330" stroke="url(#metal)" stroke-width="8" stroke-linecap="round"/>
+    <path d="M52 253H1138" stroke="url(#metal)" stroke-width="8" stroke-linecap="round"/>
+    <path d="M144 295H966" stroke="url(#metal)" stroke-width="8" stroke-linecap="round"/>
+    <path d="M642 58l120-40 126 72 89-31 118 79 96 2" stroke="url(#metal)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <text x="108" y="76" fill="#101010" font-family="Segoe UI, Arial, sans-serif" font-size="28" font-style="italic" font-weight="800" letter-spacing="0.5">
+    ENTREPRENEUR GÉNÉRAL SPÉCIALISÉ
+  </text>
+  <text x="715" y="160" fill="#101010" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="800">
+    R.B.Q 5598-7556-01
+  </text>
+
+  <g transform="translate(88 98) skewX(-18)">
+    <text x="0" y="0" fill="#0b0b0b" font-family="Segoe UI, Arial, sans-serif" font-size="78" font-weight="900">RENOV</text>
+    <text x="2" y="-2" fill="url(#redGloss)" font-family="Segoe UI, Arial, sans-serif" font-size="78" font-weight="900">RENOV</text>
+  </g>
+
+  <g transform="translate(330 212)">
+    <path d="M0 42c25-33 55-51 89-51 32 0 53 10 69 31 18-45 54-74 110-89l8 30c-46 11-74 32-90 66 16 16 31 35 48 57l-31 10c-14-20-25-34-36-47-18 31-47 47-88 47-32 0-58-13-79-39zm50-3c12 17 27 26 45 26 22 0 39-13 52-39-12-15-29-23-50-23-17 0-33 7-47 20-13 13-13 13 0 16z" fill="url(#blueGloss)" stroke="url(#metal)" stroke-width="10" stroke-linejoin="round"/>
+  </g>
+
+  <g transform="translate(456 195) skewX(-18)">
+    <text x="0" y="0" fill="#0b0b0b" font-family="Segoe UI, Arial, sans-serif" font-size="92" font-weight="900">ACTION</text>
+    <text x="2" y="-2" fill="url(#redGloss)" font-family="Segoe UI, Arial, sans-serif" font-size="92" font-weight="900">ACTION</text>
+  </g>
+
+  <g transform="translate(662 286) skewX(-18)">
+    <text x="0" y="0" fill="#04111f" font-family="Segoe UI, Arial, sans-serif" font-size="42" font-style="italic" font-weight="900">PRÉVOST INC.</text>
+    <text x="2" y="-2" fill="url(#blueGloss)" font-family="Segoe UI, Arial, sans-serif" font-size="42" font-style="italic" font-weight="900">PRÉVOST INC.</text>
+  </g>
+</svg>

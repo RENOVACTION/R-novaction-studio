@@ -1,0 +1,299 @@
+{
+  "catalogVersion": 1,
+  "datasetLabel": "Residential renovation estimate submission playbook catalog",
+  "region": "Quebec",
+  "paymentModels": [
+    {
+      "id": "indicative-validation-first",
+      "label": "Cadre indicatif avant validation chantier",
+      "summaryLine": "Modalites de paiement a confirmer apres releve chantier, selections verrouillees et validation du scope.",
+      "stages": [
+        "Depot et jalons a confirmer apres validation chantier",
+        "Approvisionnement et planning a confirmer avant engagement final"
+      ]
+    },
+    {
+      "id": "milestone-30-40-20-10",
+      "label": "Jalons 30-40-20-10",
+      "summaryLine": "30% a la signature, 40% au demarrage et aux achats, 20% a l'avancement substantiel, 10% a la livraison.",
+      "stages": [
+        "30% a la signature",
+        "40% au demarrage et aux achats majeurs",
+        "20% a l'avancement substantiel",
+        "10% a la livraison finale"
+      ]
+    },
+    {
+      "id": "milestone-35-45-20",
+      "label": "Jalons 35-45-20",
+      "summaryLine": "35% a la signature, 45% a l'installation et aux achats sur mesure, 20% a la livraison.",
+      "stages": [
+        "35% a la signature et au lancement des achats",
+        "45% a l'installation ou a l'avancement substantiel",
+        "20% a la livraison finale"
+      ]
+    }
+  ],
+  "contractModels": [
+    {
+      "id": "budgetary-range-validation",
+      "label": "Estimation budgetaire avec validation chantier",
+      "fitSummary": "A utiliser quand la portee est utile pour cadrer le budget mais reste trop ouverte pour une soumission forfaitaire finale.",
+      "watchouts": [
+        "Distinguer clairement les postes connus des allowances et validations chantier.",
+        "Ne pas presenter cette sortie comme un contrat final tant que les mesures, selections et ouvertures ne sont pas confirmees."
+      ]
+    },
+    {
+      "id": "fixed-price-defined-scope",
+      "label": "Prix forfaitaire a portee definie",
+      "fitSummary": "Convient aux pieces dont le scope, les selections et les raccords principaux sont suffisamment cadres pour une soumission client detaillee.",
+      "watchouts": [
+        "Chaque exclusion et hypothese doit etre ecrite noir sur blanc.",
+        "Toute variation de selection ou decouverte chantier doit passer par un avenant ecrit."
+      ]
+    },
+    {
+      "id": "time-materials-with-cap",
+      "label": "Temps et materiaux avec plafond",
+      "fitSummary": "Utile quand les ouvertures chantier et les inconnues techniques restent trop fortes pour un prix forfaitaire defendable.",
+      "watchouts": [
+        "Tracer les heures, achats et sous-traitants avec une piece de justification.",
+        "Fixer un plafond ou un jalon de revalidation avant d'aller plus loin."
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "id": "submission-playbook-bathroom-budgetary",
+      "roomKinds": ["bathroom"],
+      "pricingScenarioKeys": ["bathroom-renovation", "full-room-renovation", "targeted-update"],
+      "transitionKinds": ["partial", "complete", "conversion"],
+      "submissionKind": "budgetary-estimate",
+      "sourceKind": "internal-playbook",
+      "rightsStatus": "internal-use",
+      "reviewStatus": "approved",
+      "confidenceLabel": "high",
+      "artifactLabel": "Estimation budgetaire salle de bain",
+      "summary": "Cadre budgetaire prudent tant que l'etancheite, la ventilation et l'etat des supports ne sont pas completement verifies.",
+      "contractModelId": "budgetary-range-validation",
+      "paymentModelId": "indicative-validation-first",
+      "proposalSections": [
+        "resume-projet",
+        "portee-travaux",
+        "hypotheses-et-validations",
+        "postes-budgetaires",
+        "exclusions-et-limites",
+        "prochaines-validations"
+      ],
+      "assumptions": [
+        "Les raccordements principaux restent dans leur zone actuelle jusqu'au releve chantier final.",
+        "L'etancheite, la ventilation et l'etat du sous-plancher doivent encore etre confirmes sur place.",
+        "Les selections finales de robinetterie et de mobilier peuvent encore faire bouger la fourchette."
+      ],
+      "exclusions": [
+        "Moisissure, pourriture, reprise majeure de structure et remediation hazardous hors portee tant que l'ouverture n'est pas faite.",
+        "Permis municipaux, frais de stationnement et occupation du domaine public a confirmer selon l'adresse exacte.",
+        "Corrections majeures de ventilation ou de panneau electrique exclues jusqu'a validation technique."
+      ],
+      "changeOrderMethodSummary": "Toute decouverte apres demolition ou toute selection client modifiee doit faire l'objet d'un avenant avant execution.",
+      "changeOrderTriggers": [
+        "ouverture des murs humides qui revele pourriture, moisissure ou support non conforme",
+        "deplacement de drain, douche, bain ou vanite hors zone actuelle",
+        "ajout de plancher chauffant, niche, banc ou robinetterie speciale apres emission"
+      ],
+      "clientTerms": [
+        "La fourchette reste conditionnelle au releve chantier final et aux validations techniques.",
+        "Les selections proprietaire non verrouillees seront traitees comme allowances ou avenants."
+      ],
+      "quoteExpiryDays": 10,
+      "notes": [
+        "A utiliser tant que la confiance decisionnelle reste prudente ou moderee.",
+        "Convient aussi aux conversions et ajouts de salle d'eau en sous-sol avant ouverture."
+      ]
+    },
+    {
+      "id": "submission-playbook-bathroom-client-quote",
+      "roomKinds": ["bathroom"],
+      "pricingScenarioKeys": ["bathroom-renovation", "full-room-renovation", "targeted-update"],
+      "transitionKinds": ["partial", "complete"],
+      "submissionKind": "client-quote",
+      "sourceKind": "internal-playbook",
+      "rightsStatus": "internal-use",
+      "reviewStatus": "approved",
+      "confidenceLabel": "high",
+      "artifactLabel": "Soumission client salle de bain",
+      "summary": "Version detaillee a prix cadre pour une salle de bain dont la portee, les selections et les raccords majeurs sont deja assez lisibles.",
+      "contractModelId": "fixed-price-defined-scope",
+      "paymentModelId": "milestone-30-40-20-10",
+      "proposalSections": [
+        "resume-projet",
+        "portee-travaux",
+        "detail-couts",
+        "exclusions-et-limites",
+        "delais-et-phasage",
+        "conditions-paiement",
+        "clauses-revision"
+      ],
+      "assumptions": [
+        "Les dimensions, les ouvertures et les selections majeures sont consideres verrouilles pour le prix emis.",
+        "Les raccords principaux plomberie et electricite demeurent compatibles sans reprise lourde hors poste explicitement nomme.",
+        "La protection, la demolition locale, le nettoyage et la remise en service font partie de la portee emise."
+      ],
+      "exclusions": [
+        "Remediation asbestos ou lead, reprises structurales majeures et corrections completes de services existants hors poste specifique.",
+        "Travaux hors salle de bain, peinture de zones adjacentes et acces specialise non decrits dans la portee.",
+        "Selections proprietaire ajoutees apres emission hors allowances et avenants signes."
+      ],
+      "changeOrderMethodSummary": "Toute variation de portee, selection, acces ou condition cachee doit etre chiffree et approuvee par avenant avant travaux additionnels.",
+      "changeOrderTriggers": [
+        "reprise de support humide, sous-plancher ou membrane decouverte a la demolition",
+        "changement de modele de douche, bain, vanite ou format de ceramique apres emission",
+        "ajout de niche, banc, chauffage de sol ou miroir eclaire hors portee initiale"
+      ],
+      "clientTerms": [
+        "Soumission valable pour un scope, des selections et un acces correspondant au releve valide.",
+        "Les avenants signes deviennent la seule voie de modification de prix ou de delai."
+      ],
+      "quoteExpiryDays": 14,
+      "notes": [
+        "A privilegier quand la confiance decisionnelle et la couverture materiaux sont solides."
+      ]
+    },
+    {
+      "id": "submission-playbook-kitchen-budgetary",
+      "roomKinds": ["kitchen"],
+      "pricingScenarioKeys": ["kitchen-renovation", "full-room-renovation", "targeted-update", "compact-kitchenette-installation", "bathroom-to-kitchenette-conversion"],
+      "transitionKinds": ["partial", "complete", "conversion"],
+      "submissionKind": "budgetary-estimate",
+      "sourceKind": "internal-playbook",
+      "rightsStatus": "internal-use",
+      "reviewStatus": "approved",
+      "confidenceLabel": "high",
+      "artifactLabel": "Estimation budgetaire cuisine",
+      "summary": "Cadre budgetaire prudent quand l'etat des services, du plancher, des murs porteurs et des selections d'armoires reste encore a verrouiller.",
+      "contractModelId": "budgetary-range-validation",
+      "paymentModelId": "indicative-validation-first",
+      "proposalSections": [
+        "resume-projet",
+        "portee-travaux",
+        "hypotheses-et-validations",
+        "postes-budgetaires",
+        "exclusions-et-limites",
+        "prochaines-validations"
+      ],
+      "assumptions": [
+        "Les alimentations, evacuations et circuits principaux restent reutilisables ou adaptables localement.",
+        "Le nivellement du plancher, l'etat des murs et la configuration du conduit de hotte doivent encore etre verifies.",
+        "Les armoires, comptoirs et electro-menagers definitifs peuvent encore deplacer la fourchette budgetaire."
+      ],
+      "exclusions": [
+        "Poutre, mur porteur, relocalisation majeure de services et remplacement de panneau electrique exclus jusqu'a validation.",
+        "Permis, frais de condo, occupation de stationnement ou gestion de conteneur a confirmer selon l'immeuble et la municipalite.",
+        "Corrections majeures de plancher, support de comptoir ou ventilation hors portee tant qu'elles ne sont pas confirmees."
+      ],
+      "changeOrderMethodSummary": "Toute evolution de plan, d'ilot, de comptoir ou de service apres validation budgetaire doit passer par un avenant de prix et delai.",
+      "changeOrderTriggers": [
+        "deplacement d'evier, lave-vaisselle, frigo avec eau ou hotte hors implantation initiale",
+        "decouverte de mur porteur, de plancher hors niveau ou de support de comptoir insuffisant",
+        "passage d'armoires standard a sur mesure, quartz epais ou dosseret pleine hauteur apres emission"
+      ],
+      "clientTerms": [
+        "La fourchette doit etre revalidee apres releve complet, selections verrouillees et validation des services.",
+        "Les allowances et selections proprietaire non fermees restent a confirmer avant soumission finale."
+      ],
+      "quoteExpiryDays": 10,
+      "notes": [
+        "Bon point de depart pour remodel complet ou kitchenette tant que le scope reste ouvert."
+      ]
+    },
+    {
+      "id": "submission-playbook-kitchen-client-quote",
+      "roomKinds": ["kitchen"],
+      "pricingScenarioKeys": ["kitchen-renovation", "targeted-update", "compact-kitchenette-installation"],
+      "transitionKinds": ["partial", "complete"],
+      "submissionKind": "client-quote",
+      "sourceKind": "internal-playbook",
+      "rightsStatus": "internal-use",
+      "reviewStatus": "approved",
+      "confidenceLabel": "high",
+      "artifactLabel": "Soumission client cuisine",
+      "summary": "Version detaillee a prix cadre pour une cuisine dont les armoires, comptoirs, raccords et protections sont deja assez cadres pour un engagement client.",
+      "contractModelId": "fixed-price-defined-scope",
+      "paymentModelId": "milestone-35-45-20",
+      "proposalSections": [
+        "resume-projet",
+        "portee-travaux",
+        "detail-couts",
+        "exclusions-et-limites",
+        "delais-et-phasage",
+        "conditions-paiement",
+        "clauses-revision"
+      ],
+      "assumptions": [
+        "Le scope d'armoires, de comptoirs, de dosseret et de raccordements est considere defini pour le prix emis.",
+        "Les selections majeures et l'implantation generale sont verrouillees pour l'achat et la fabrication.",
+        "La protection des zones adjacentes, la demolition ciblee et les raccords de finition visibles sont inclus comme decrits."
+      ],
+      "exclusions": [
+        "Travaux structuraux majeurs, remediation hazardous, reprise complete de services et frais de condo non decrits dans la portee.",
+        "Electromenagers, selections client hors allowances et accessibilite speciale non documentee exclus sauf mention contraire.",
+        "Modifications du plan, de l'ilot, de la hotte ou des alimentations apres emission hors avenant signe."
+      ],
+      "changeOrderMethodSummary": "Chaque modification de selection, de gabarit ou de service apres emission doit etre chiffree et signe avant commande ou execution.",
+      "changeOrderTriggers": [
+        "changement de gamme d'armoires, comptoir ou dosseret apres approbation",
+        "ajout d'eclairage, de bande DEL, de prises, de hotte speciale ou de plomberie supplementaire",
+        "adaptation structurelle ou technique decouverte apres demolition ou prises de gabarit"
+      ],
+      "clientTerms": [
+        "Les achats sur mesure, gabarits et commandes se lancent apres acceptation du scope et du calendrier.",
+        "Toute modification apres commande peut impacter le delai, les retours et le cout global."
+      ],
+      "quoteExpiryDays": 14,
+      "notes": [
+        "A utiliser quand les selections et la lecture technique permettent de sortir d'une simple fourchette budgetaire."
+      ]
+    },
+    {
+      "id": "submission-playbook-conversion-time-materials",
+      "roomKinds": ["kitchen", "bathroom"],
+      "pricingScenarioKeys": ["bathroom-to-kitchenette-conversion", "full-room-renovation"],
+      "transitionKinds": ["conversion"],
+      "submissionKind": "time-and-materials-watch",
+      "sourceKind": "internal-playbook",
+      "rightsStatus": "internal-use",
+      "reviewStatus": "pending-review",
+      "confidenceLabel": "medium",
+      "artifactLabel": "Cadre temps et materiaux avec plafond",
+      "summary": "A reserver aux conversions et chantiers avec inconnues techniques trop fortes pour un forfait defendable.",
+      "contractModelId": "time-materials-with-cap",
+      "paymentModelId": "indicative-validation-first",
+      "proposalSections": [
+        "resume-projet",
+        "portee-initiale",
+        "cadre-horaires-et-achats",
+        "plafond-et-revalidation",
+        "conditions-paiement",
+        "clauses-revision"
+      ],
+      "assumptions": [
+        "Les ouvertures chantier peuvent modifier fortement le mix d'heures et d'achats."
+      ],
+      "exclusions": [
+        "Tout plafond, NTE ou bascule vers forfait doit etre confirme avant lancement."
+      ],
+      "changeOrderMethodSummary": "Les travaux hors plafond ou hors lot suivi doivent etre revalides par ecrit avant poursuite.",
+      "changeOrderTriggers": [
+        "decouvertes structurelles, techniques ou de code incompatibles avec le scope initial"
+      ],
+      "clientTerms": [
+        "Le client recoit un suivi regulier des heures, achats et ecarts au plafond."
+      ],
+      "quoteExpiryDays": 7,
+      "notes": [
+        "Stage en revue tant que le produit n'expose pas encore ce mode contractuel proprement."
+      ]
+    }
+  ]
+}

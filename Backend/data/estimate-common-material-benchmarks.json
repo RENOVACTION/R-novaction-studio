@@ -1,0 +1,103 @@
+{
+  "catalogVersion": 1,
+  "region": "Grand Montreal",
+  "benchmarks": [
+    {
+      "id": "drywall-standard-4x8",
+      "label": "Gypse standard 1/2 po 4x8",
+      "materialLabel": "Gypse et panneaux de soutien",
+      "unitType": "sheet-4x8",
+      "coverageSqFtPerUnit": 32,
+      "wasteFactor": 1.12,
+      "observedUnitCostRange": { "low": 18, "high": 26 },
+      "appliesToRoomKinds": ["kitchen", "bathroom"],
+      "appliesToElements": ["Armoires", "Dosseret", "Meuble lavabo", "Comptoir lavabo", "Lavabo", "Évier", "Robinetterie"]
+    },
+    {
+      "id": "cement-board-wet-zone",
+      "label": "Panneau cimentaire zone humide",
+      "materialLabel": "Gypse et panneaux de soutien",
+      "unitType": "sqft",
+      "wasteFactor": 1.08,
+      "observedUnitCostRange": { "low": 2.9, "high": 5.4 },
+      "minimumRange": { "low": 96, "high": 260 },
+      "appliesToRoomKinds": ["bathroom"],
+      "appliesToElements": ["Douche", "Tuiles murales"]
+    },
+    {
+      "id": "joint-compound-and-tape",
+      "label": "Plâtre, ruban et coins",
+      "materialLabel": "Plâtre et composés à joints",
+      "unitType": "sqft",
+      "wasteFactor": 1.05,
+      "observedUnitCostRange": { "low": 0.55, "high": 1.35 },
+      "minimumRange": { "low": 48, "high": 120 },
+      "appliesToRoomKinds": ["kitchen", "bathroom"],
+      "appliesToElements": ["Armoires", "Dosseret", "Douche", "Tuiles murales", "Meuble lavabo", "Comptoir lavabo"]
+    },
+    {
+      "id": "primer-and-paint-touchups",
+      "label": "Apprêt et peinture de reprise",
+      "materialLabel": "Apprêt et peinture",
+      "unitType": "sqft",
+      "wasteFactor": 1.08,
+      "observedUnitCostRange": { "low": 1.25, "high": 2.75 },
+      "minimumRange": { "low": 68, "high": 170 },
+      "appliesToRoomKinds": ["kitchen", "bathroom"],
+      "appliesToElements": ["Armoires", "Dosseret", "Meuble lavabo", "Comptoir lavabo"]
+    },
+    {
+      "id": "tile-consumables",
+      "label": "Colle, coulis et profilés",
+      "materialLabel": "Adhésifs et consommables céramique",
+      "unitType": "sqft",
+      "wasteFactor": 1.06,
+      "observedUnitCostRange": { "low": 3.5, "high": 8 },
+      "minimumRange": { "low": 90, "high": 220 },
+      "appliesToRoomKinds": ["kitchen", "bathroom"],
+      "appliesToElements": ["Dosseret", "Plancher", "Tuiles murales", "Douche"]
+    },
+    {
+      "id": "wet-zone-waterproofing-materials",
+      "label": "Membranes et accessoires d'étanchéité",
+      "materialLabel": "Membranes et étanchéité - matériaux",
+      "unitType": "sqft",
+      "wasteFactor": 1.08,
+      "observedUnitCostRange": { "low": 4.5, "high": 10.5 },
+      "minimumRange": { "low": 180, "high": 620 },
+      "appliesToRoomKinds": ["bathroom"],
+      "appliesToElements": ["Douche", "Tuiles murales"]
+    },
+    {
+      "id": "countertop-install-consumables",
+      "label": "Scellants et consommables comptoir",
+      "materialLabel": "Consommables comptoir et scellement",
+      "unitType": "sqft",
+      "wasteFactor": 1.05,
+      "observedUnitCostRange": { "low": 8, "high": 16 },
+      "minimumRange": { "low": 95, "high": 240 },
+      "appliesToRoomKinds": ["kitchen", "bathroom"],
+      "appliesToElements": ["Comptoirs", "Comptoir lavabo"]
+    },
+    {
+      "id": "plumbing-connectors-and-sealants",
+      "label": "Raccords plomberie, valves et scellement",
+      "materialLabel": "Raccords plomberie et scellement",
+      "unitType": "fixture",
+      "observedUnitCostRange": { "low": 85, "high": 220 },
+      "minimumRange": { "low": 85, "high": 220 },
+      "appliesToRoomKinds": ["kitchen", "bathroom"],
+      "appliesToElements": ["Évier", "Robinetterie", "Lavabo", "Toilettes", "Bain", "Douche", "Meuble lavabo", "Comptoir lavabo"]
+    },
+    {
+      "id": "electrical-small-parts-kitchen",
+      "label": "Petits matériaux électriques cuisine",
+      "materialLabel": "Électricité - matériaux",
+      "unitType": "allowance",
+      "observedUnitCostRange": { "low": 85, "high": 260 },
+      "minimumRange": { "low": 85, "high": 260 },
+      "appliesToRoomKinds": ["kitchen"],
+      "appliesToElements": ["Hotte", "Cuisinière / Plaque", "Éclairage", "Armoires"]
+    }
+  ]
+}

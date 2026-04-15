@@ -1,0 +1,914 @@
+{
+  "catalogVersion": 1,
+  "datasetLabel": "Room-by-room renovation estimation blueprint catalog",
+  "region": "Quebec",
+  "pricingModel": {
+    "pricingBlocks": [
+      {
+        "id": "materials",
+        "label": "Materiaux",
+        "description": "Materiaux principaux, accessoires, consommables et fournitures specifiques au poste."
+      },
+      {
+        "id": "labor",
+        "label": "Main-d'oeuvre",
+        "description": "Heures de production par metier et coordination directe de chantier."
+      },
+      {
+        "id": "overhead",
+        "label": "Overhead",
+        "description": "Camion, outils, assurances, administration, supervision et couts fixes d'entreprise."
+      },
+      {
+        "id": "contingency",
+        "label": "Contingence",
+        "description": "Reserve pour imprevus, travaux caches, decouvertes en demolition et variation de chantier."
+      },
+      {
+        "id": "profit",
+        "label": "Profit",
+        "description": "Marge nette recherchee apres couts directs, overhead et reserve."
+      }
+    ],
+    "formulas": [
+      {
+        "id": "full-sale-price",
+        "expression": "(materials + labor + overhead) * (1 + contingencyRate) * (1 + profitRate)",
+        "description": "Formule de vente type pour un projet reno complet quand l'overhead est decompose en bloc distinct."
+      },
+      {
+        "id": "layered-sale-price",
+        "expression": "(materials + labor) * (1 + overheadRate) * (1 + contingencyRate) * (1 + profitRate)",
+        "description": "Formule equivalent utile lorsque l'overhead est applique comme pourcentage du cout direct."
+      }
+    ],
+    "benchmarkRanges": {
+      "laborShareOfTotal": { "low": 0.4, "high": 0.6 },
+      "overheadRate": { "low": 0.1, "high": 0.2 },
+      "contingencyRate": { "low": 0.1, "high": 0.2 },
+      "profitRate": { "low": 0.1, "high": 0.2 }
+    },
+    "qualityTiers": [
+      {
+        "id": "economy",
+        "label": "Economique",
+        "materialMultiplierRange": { "low": 0.75, "high": 0.95 },
+        "notes": [
+          "Convient aux selections d'entree de gamme et aux remises a niveau simples.",
+          "Doit rester separe des hypotheses de pose ou de complexite technique."
+        ]
+      },
+      {
+        "id": "standard",
+        "label": "Standard",
+        "materialMultiplierRange": { "low": 0.95, "high": 1.1 },
+        "notes": [
+          "Base par defaut pour les selections residencielles courantes.",
+          "Bon point de depart pour comparer les variantes client."
+        ]
+      },
+      {
+        "id": "premium",
+        "label": "Premium",
+        "materialMultiplierRange": { "low": 1.15, "high": 1.45 },
+        "notes": [
+          "A utiliser pour les finis plus robustes ou signatures comme quartz, ceramique plus complexe et quincaillerie montee en gamme."
+        ]
+      },
+      {
+        "id": "luxury",
+        "label": "Luxe",
+        "materialMultiplierRange": { "low": 1.5, "high": 2.2 },
+        "notes": [
+          "A reserver aux selections tres haut de gamme et aux details speciaux qui forcent souvent la main-d'oeuvre a monter aussi."
+        ]
+      }
+    ],
+    "proposalSections": [
+      "resume-projet",
+      "portee-travaux",
+      "detail-couts",
+      "exclusions-et-limites",
+      "delais-et-phasage",
+      "conditions-paiement",
+      "clauses-revision"
+    ]
+  },
+  "entries": [
+    {
+      "id": "bathroom-renovation-blueprint",
+      "roomKinds": ["bathroom"],
+      "scopeFamilies": ["full-remodel", "partial-remodel", "fixture-package"],
+      "transitionKinds": ["partial", "complete", "conversion"],
+      "reviewStatus": "approved",
+      "confidenceLabel": "high",
+      "summary": "Modele d'estimation salle de bain avec sequence complete de chantier, zones humides, coordination technique et reserve renforcee sur infiltrations, deplacements et scenarios speciaux.",
+      "typicalPhases": [
+        {
+          "id": "planning-and-protection",
+          "label": "Preparation, releves et protection",
+          "typicalTasks": ["Inspection humidite et structure", "Releves exacts et choix materiaux", "Plan plomberie et electricite", "Protection planchers et circulations"],
+          "tradeHints": ["project-manager", "designer", "general-labor"],
+          "measurementBasis": ["room-dimensions", "fixture-count", "existing-services"]
+        },
+        {
+          "id": "demolition",
+          "label": "Demolition et gestion des dechets",
+          "typicalTasks": ["Retrait accessoires et vanite", "Depose bain ou douche", "Ouverture du plancher ou des murs si necessaire", "Tri, evacuation et conteneur"],
+          "tradeHints": ["general-labor", "carpenter"],
+          "measurementBasis": ["sqft-floor", "sqft-wall-tile", "fixture-count", "waste-hauls"]
+        },
+        {
+          "id": "structure",
+          "label": "Structure et renforts",
+          "typicalTasks": ["Verification et renfort des solives", "Correction des pentes", "Reconstruction de cloisons", "Renforts pour niche, verre ou barres d'appui"],
+          "tradeHints": ["carpenter", "engineer-review"],
+          "measurementBasis": ["sqft-floor", "linear-feet-partitions", "support-count"]
+        },
+        {
+          "id": "plumbing-rough-in",
+          "label": "Plomberie et drains",
+          "typicalTasks": ["Remplacement valves et drains", "Ajustement arrivées d'eau", "Deplacement toilette, bain ou douche si requis", "Verification pentes et acces"],
+          "tradeHints": ["plumber"],
+          "measurementBasis": ["fixture-count", "rough-in-points", "drain-relocation-count"]
+        },
+        {
+          "id": "electrical-and-ventilation",
+          "label": "Electricite et ventilation",
+          "typicalTasks": ["Circuit dedie et prises GFCI", "Encastres et eclairage miroir", "Ventilateur et conduit isole", "Sortie exterieure ou colonne commune conforme"],
+          "tradeHints": ["electrician", "hvac"],
+          "measurementBasis": ["point-count", "fixture-count", "vent-route-count"]
+        },
+        {
+          "id": "insulation-and-drywall",
+          "label": "Isolation, gypse et joints",
+          "typicalTasks": ["Isolation murs exterieurs ou acoustiques", "Gypse resistant a l'humidite", "Double support en zone douche si requis", "Bandes et tirage de joints"],
+          "tradeHints": ["insulator", "drywall-finisher"],
+          "measurementBasis": ["sqft-wall", "sqft-ceiling", "wet-zone-count"]
+        },
+        {
+          "id": "wet-zone-envelope",
+          "label": "Membrane et impermeabilisation",
+          "typicalTasks": ["Membrane liquide ou feuille", "Niche et banc etanches", "Drain lineaire ou standard", "Test du plancher chauffant si prevu"],
+          "tradeHints": ["tile-setter", "carpenter", "electrician"],
+          "measurementBasis": ["sqft-shower-walls", "sqft-floor", "wet-zone-count"]
+        },
+        {
+          "id": "tile-and-finish-surfaces",
+          "label": "Ceramique et surfaces de finition",
+          "typicalTasks": ["Pose ceramique plancher", "Pose murs de douche", "Decoupes niches et robinetterie", "Jointement et scellant"],
+          "tradeHints": ["tile-setter"],
+          "measurementBasis": ["sqft-floor", "sqft-wall-tile", "tile-pattern-complexity"]
+        },
+        {
+          "id": "fixture-installation",
+          "label": "Installation des appareils",
+          "typicalTasks": ["Installation bain ou douche", "Pose vanite et comptoir", "Installation toilette", "Mise en service robinetterie et siphons"],
+          "tradeHints": ["plumber", "carpenter", "glass-installer"],
+          "measurementBasis": ["fixture-count", "glass-panel-count", "countertop-length"]
+        },
+        {
+          "id": "paint-finish-delivery",
+          "label": "Peinture, finitions et livraison",
+          "typicalTasks": ["Peinture anti-humidite", "Moulures et silicone", "Installation accessoires et miroir", "Tests plomberie, electricite et ventilation"],
+          "tradeHints": ["painter", "finish-carpenter", "plumber", "electrician"],
+          "measurementBasis": ["sqft-paint", "linear-feet-trim", "fixture-count"]
+        }
+      ],
+      "hiddenWorkFamilies": [
+        "moisture-damage",
+        "waterproofing-failure",
+        "rough-in-relocation",
+        "ventilation-missing",
+        "older-home-hazard-screening"
+      ],
+      "typicalTrades": [
+        { "id": "carpenter", "label": "Charpentier-menuisier", "role": "Structure, cloisons, supports, renforts et finition" },
+        { "id": "plumber", "label": "Plombier", "role": "Rough-ins, drains, appareils, raccords et mise en service" },
+        { "id": "electrician", "label": "Electricien", "role": "Circuits, eclairage, ventilateur, GFCI, plancher chauffant" },
+        { "id": "hvac", "label": "Ventilation", "role": "Conduit, sortie exterieure et extraction conforme" },
+        { "id": "drywall-finisher", "label": "Poseur gypse et joints", "role": "Supports, joints et fermeture des cloisons" },
+        { "id": "tile-setter", "label": "Ceramiste", "role": "Membrane, ceramique, coulis et details humides" },
+        { "id": "painter", "label": "Peintre", "role": "Appret, peinture et finition locale" }
+      ],
+      "materialCostDrivers": [
+        { "elementGroup": "protective-prep-and-disposal", "measurementUnit": "room-or-demo-package" },
+        { "elementGroup": "gypse-hydrofuge", "measurementUnit": "sheets-or-sqft" },
+        { "elementGroup": "waterproofing-membrane", "measurementUnit": "sqft" },
+        { "elementGroup": "tile-system", "measurementUnit": "sqft-installed" },
+        { "elementGroup": "bath-or-shower-package", "measurementUnit": "fixture-count" },
+        { "elementGroup": "vanity-and-top", "measurementUnit": "fixed-or-linear-feet" },
+        { "elementGroup": "plumbing-fixtures", "measurementUnit": "fixture-count" },
+        { "elementGroup": "ventilation-and-electrical-points", "measurementUnit": "point-count" }
+      ],
+      "planningChecklist": [
+        "Inspecter humidite, structure, ventilation, electricite et plomberie existantes avant d'ouvrir.",
+        "Figer le plan d'amenagement, les selections de bain ou douche, la vanite et la robinetterie avant demolition.",
+        "Prendre les mesures exactes et confirmer les points techniques qui forcent rough-in, membrane ou niveau de plancher.",
+        "Commander les materiaux longs delais avant l'ouverture de la salle de bain.",
+        "Proteger les planchers, escaliers, meubles et isoler la zone de chantier avant la demolition.",
+        "Couper et identifier les arrivees d'eau et l'alimentation electrique avant depose des appareils."
+      ],
+      "alternateScenarios": [
+        {
+          "id": "bathroom-plumbing-relocation-scenario",
+          "label": "Scenario de deplacement de plomberie",
+          "triggerSummary": "Quand toilette, douche, bain ou vanite changent de zone, la plomberie et les ouvertures de plancher montent vite.",
+          "transitionKinds": ["complete", "conversion"],
+          "requiredElements": ["Douche", "Bain", "Toilettes", "Meuble lavabo"],
+          "watchouts": [
+            "Ouvrir le plancher et verifier la pente, les vents et l'acces au drain principal.",
+            "Prevoir plus de coordination rough-in avant gypse et membrane."
+          ],
+          "additionalSteps": [
+            "Valider les deplacements de drains et d'arrivées d'eau avant commande des appareils.",
+            "Confirmer si un deuxieme lavabo ou une reconfiguration complete force des rough-ins supplementaires."
+          ]
+        },
+        {
+          "id": "bathroom-older-home-scenario",
+          "label": "Scenario maison ancienne",
+          "triggerSummary": "Les maisons anciennes ajoutent souvent plancher hors niveau, plomberie legacy, electricite non conforme et murs hors equerre.",
+          "constructionPeriods": ["unknown", "pre-1960", "1960-1989"],
+          "watchouts": [
+            "Verifier les vieux drains, la fonte ou le cuivre legacy avant de figer le rough-in.",
+            "Controler les finis susceptibles de contenir des materiaux a risque avant demolition humide."
+          ],
+          "additionalSteps": [
+            "Prevoir nivellement ou reprise locale de structure si le plancher ne peut pas recevoir ceramique ou douche italienne.",
+            "Confirmer la conformite du filage et des boites avant fermeture des murs."
+          ]
+        },
+        {
+          "id": "bathroom-condo-scenario",
+          "label": "Scenario condo",
+          "triggerSummary": "En condo, bruit, drains, dalle et restrictions de copropriete limitent souvent les deplacements et l'acces chantier.",
+          "propertyTypes": ["condo", "apartment"],
+          "watchouts": [
+            "Verifier les restrictions de bruit, horaires et acces communs avant la demolition.",
+            "Confirmer les limites de deplacement de drain sur dalle ou colonne commune."
+          ],
+          "additionalSteps": [
+            "Valider la sortie de ventilation et les restrictions de colonne commune avant de commander les finis.",
+            "Confirmer les exigences de protection des parties communes et l'evacuation des dechets."
+          ]
+        },
+        {
+          "id": "bathroom-walkin-shower-scenario",
+          "label": "Scenario douche italienne",
+          "triggerSummary": "Une douche italienne force une pente parfaite, un drainage mieux coordonne et une membrane plus exigeante.",
+          "requiredElements": ["Douche", "Tuiles murales", "Plancher"],
+          "watchouts": [
+            "Prevoir la pente, la hauteur de plancher et le drain avant la fermeture des supports.",
+            "Coordonner membrane, seuil, banc ou niche avant pose de ceramique."
+          ],
+          "additionalSteps": [
+            "Valider si un drain lineaire ou un grand format de ceramique augmente le temps et la precision de pose.",
+            "Verifier la rigidite du plancher et les renforts avant la pose finale."
+          ]
+        },
+        {
+          "id": "bathroom-humidity-remediation-scenario",
+          "label": "Scenario humidite et remediation",
+          "triggerSummary": "Quand l'humidite ou la moisissure est deja presente, la sequence doit s'arreter avant les finis pour traiter les supports.",
+          "watchouts": [
+            "Ne pas refermer avant d'avoir confirme l'etat du sous-plancher, des murs et de l'isolation.",
+            "Prioriser la correction de ventilation avant peinture et accessoires."
+          ],
+          "additionalSteps": [
+            "Prevoir ouverture, assainissement, reprise d'isolant et verification des supports avant membrane.",
+            "Revalider le budget des finis apres remediation plutot qu'avant."
+          ]
+        }
+      ],
+      "closeoutChecklist": [
+        "Tester plomberie, electricite et ventilation avant la livraison.",
+        "Verifier joints, silicone, pente de douche et etancheite visible avant remise.",
+        "Controler l'ajustement des portes de verre, accessoires, miroirs et luminaires.",
+        "Confirmer le nivellement apparent du plancher et la qualite des finitions visibles.",
+        "Nettoyer completement la salle de bain et retirer toutes les protections avant livraison client."
+      ],
+      "recommendedContingencyRate": { "low": 0.12, "high": 0.2 },
+      "executionProfile": {
+        "disruptionLevel": "eleve",
+        "disruptionSummary": "La salle de bain devient vite inutilisable et la coordination plomberie, membrane, electricite et sechage doit rester serree du rough-in a la livraison.",
+        "occupancyAdvice": "Prevoir une salle de bain de rechange ou phaser les coupures d'eau et l'acces douche-toilette avant demolition complete.",
+        "proRequiredTasks": [
+          "rough-in plomberie et drains",
+          "membrane d'etancheite et pente de douche",
+          "circuits GFCI, ventilateur et chauffage de plancher"
+        ],
+        "diyFriendlyTasks": [
+          "depose des accessoires hors service",
+          "peinture finale hors zone humide apres sechage",
+          "installation accessoires et rangement apres verification finale"
+        ]
+      },
+      "notes": [
+        "La salle de bain doit rester l'une des familles les plus prudentes pour la reserve a cause des zones humides.",
+        "Les deltas de budget viennent souvent des assemblages caches, du rough-in et de la ventilation plus que du fini visible.",
+        "Le blueprint couvre ici la sequence complete du simple remplacement jusqu'au scenario plus complexe type maison ancienne, condo ou douche italienne."
+      ]
+    },
+    {
+      "id": "kitchen-renovation-blueprint",
+      "roomKinds": ["kitchen"],
+      "scopeFamilies": ["full-remodel", "partial-remodel", "layout-reset", "kitchenette-conversion"],
+      "transitionKinds": ["partial", "complete", "conversion"],
+      "reviewStatus": "approved",
+      "confidenceLabel": "high",
+      "summary": "Modele d'estimation cuisine avec sequence complete de chantier, coordination forte des services, ventilation de hotte, armoires, comptoirs et mise en service des appareils.",
+      "typicalPhases": [
+        {
+          "id": "planning-and-logistics",
+          "label": "Preparation, releves et logistique",
+          "typicalTasks": ["Mesures exactes et verification des murs porteurs", "Plan plomberie, electricite et ventilation", "Choix des materiaux et electrodomestiques", "Protection des surfaces et coordination des livraisons"],
+          "tradeHints": ["project-manager", "designer", "general-labor"],
+          "measurementBasis": ["room-dimensions", "appliance-count", "existing-services"]
+        },
+        {
+          "id": "demo-and-prep",
+          "label": "Demolition et ouverture",
+          "typicalTasks": ["Retrait armoires et comptoirs", "Depose dosseret et evier", "Retrait hotte et luminaires", "Ouverture des murs ou du plancher si les services bougent"],
+          "tradeHints": ["general-labor", "carpenter"],
+          "measurementBasis": ["linear-feet-cabinets", "sqft-backsplash", "sqft-floor"]
+        },
+        {
+          "id": "structure-and-leveling",
+          "label": "Structure et nivellement",
+          "typicalTasks": ["Correction murs pas d'equerre", "Correction plancher pas droit", "Renfort pour comptoir pierre ou hotte", "Verification ou modification de mur porteur"],
+          "tradeHints": ["carpenter", "engineer-review"],
+          "measurementBasis": ["sqft-floor", "linear-feet-walls", "opening-count"]
+        },
+        {
+          "id": "layout-and-services",
+          "label": "Plomberie, electricite et ventilation",
+          "typicalTasks": ["Rough-in evier, lave-vaisselle et frigo", "Circuits dedies et prises comptoir", "Hotte et conduit exterieur ou recirculation", "Gaz ou induction selon la cuisiniere"],
+          "tradeHints": ["carpenter", "plumber", "electrician", "hvac", "engineer-review"],
+          "measurementBasis": ["rough-in-points", "appliance-count", "opening-count"]
+        },
+        {
+          "id": "drywall-and-flooring",
+          "label": "Gypse, peinture de base et plancher",
+          "typicalTasks": ["Refermeture gypse et joints", "Preparation murs finis", "Nivellement de plancher", "Pose du revetement de sol"],
+          "tradeHints": ["drywall-finisher", "painter", "flooring-installer", "tile-setter"],
+          "measurementBasis": ["sqft-wall", "sqft-floor", "sqft-paint"]
+        },
+        {
+          "id": "surfaces-and-install",
+          "label": "Armoires, comptoirs et dosseret",
+          "typicalTasks": ["Nivellement et pose armoires", "Gabarit et installation comptoir", "Pose evier et robinetterie", "Installation dosseret"],
+          "tradeHints": ["cabinet-installer", "countertop-installer", "plumber", "tile-setter"],
+          "measurementBasis": ["linear-feet-cabinets", "sqft-countertops", "sqft-backsplash"]
+        },
+        {
+          "id": "finish-and-commissioning",
+          "label": "Finition et remise en service",
+          "typicalTasks": ["Peinture et retouches", "Moulures et quincaillerie", "Branchement des appareils", "Tests plomberie, electricite et ventilation"],
+          "tradeHints": ["painter", "finish-carpenter", "plumber", "electrician"],
+          "measurementBasis": ["linear-feet-trim", "appliance-count", "fixture-count"]
+        }
+      ],
+      "hiddenWorkFamilies": [
+        "load-bearing-review",
+        "electrical-capacity-review",
+        "floor-level-correction",
+        "sink-and-service-relocation",
+        "kitchen-ventilation-route-review",
+        "gas-line-and-high-output-cooking-review",
+        "older-home-hazard-screening"
+      ],
+      "typicalTrades": [
+        { "id": "carpenter", "label": "Charpentier-menuisier", "role": "Structure, cloisons, appuis, finition" },
+        { "id": "plumber", "label": "Plombier", "role": "Evier, lave-vaisselle, frigo, rough-ins et raccords" },
+        { "id": "electrician", "label": "Electricien", "role": "Circuits comptoir, hotte, eclairage, appareils" },
+        { "id": "hvac", "label": "Ventilation", "role": "Hotte, conduit, sortie exterieure et correction de recirculation" },
+        { "id": "gas-technician", "label": "Technicien gaz", "role": "Branchement gaz, valve accessible et verification des appareils mixtes" },
+        { "id": "cabinet-installer", "label": "Installateur d'armoires", "role": "Pose et ajustement des caissons" },
+        { "id": "countertop-installer", "label": "Installateur de comptoir", "role": "Gabarit, coupe et pose du comptoir" },
+        { "id": "flooring-installer", "label": "Poseur de plancher", "role": "Nivellement, membrane et finition de sol" },
+        { "id": "painter", "label": "Peintre", "role": "Preparation, peinture et retouches finales" }
+      ],
+      "materialCostDrivers": [
+        { "elementGroup": "cabinetry", "measurementUnit": "linear-feet-or-package" },
+        { "elementGroup": "countertops", "measurementUnit": "sqft" },
+        { "elementGroup": "backsplash", "measurementUnit": "sqft" },
+        { "elementGroup": "flooring", "measurementUnit": "sqft" },
+        { "elementGroup": "lighting-and-receptacles", "measurementUnit": "point-count" },
+        { "elementGroup": "ventilation-and-hood-system", "measurementUnit": "hood-or-duct-route" },
+        { "elementGroup": "appliance-hookups", "measurementUnit": "appliance-count" }
+      ],
+      "planningChecklist": [
+        "Confirmer les mesures, le triangle de travail et les murs porteurs avant de figer le plan d'amenagement.",
+        "Valider le plan plomberie, electricite, hotte et gaz ou induction avant de commander armoires et comptoirs.",
+        "Figer les electrodomestiques, l'evier, la robinetterie, la hotte et les percements techniques avant fabrication des armoires.",
+        "Planifier les livraisons et proteger les surfaces, circulations et zones habitees avant la demolition.",
+        "Verifier les restrictions de condo ou d'immeuble sur bruit, ventilation, plomberie et fenetres de sortie si applicable.",
+        "Couper, identifier et securiser les branchements eau, electricite, gaz et appareils avant depose des composantes existantes."
+      ],
+      "alternateScenarios": [
+        {
+          "id": "kitchen-service-relocation-scenario",
+          "label": "Scenario de deplacement des services",
+          "triggerSummary": "Quand l'evier, le lave-vaisselle, le frigo ou la cuisiniere changent de zone, la plomberie, l'electricite et la hotte montent vite en coordination.",
+          "transitionKinds": ["complete", "conversion"],
+          "requiredElements": ["Armoires", "Comptoirs", "Évier", "Robinetterie"],
+          "watchouts": [
+            "Verifier si les drains, valves, circuits dedies et conduits suivent le nouvel amenagement avant fermeture des murs.",
+            "Prevoir plus d'ouverture locale quand l'evier ou la cuisson quittent leur emplacement existant."
+          ],
+          "additionalSteps": [
+            "Confirmer les rough-ins avant gabarit de comptoir et fabrication d'armoires.",
+            "Valider la place du frigo avec eau, du lave-vaisselle et des points electriques speciaux avant installation finale."
+          ]
+        },
+        {
+          "id": "kitchen-older-home-scenario",
+          "label": "Scenario maison ancienne",
+          "triggerSummary": "Les maisons anciennes ajoutent souvent filage non conforme, plomberie legacy, plancher hors niveau et murs pas d'equerre.",
+          "constructionPeriods": ["unknown", "pre-1960", "1960-1989"],
+          "watchouts": [
+            "Controler les vieux circuits, la capacite du panneau et les murs en platre avant de figer les appareils.",
+            "Verifier la plomberie en fonte ou cuivre legacy et les finis susceptibles de contenir des materiaux a risque."
+          ],
+          "additionalSteps": [
+            "Prevoir nivellement ou renfort si le plancher doit recevoir pierre, porcelaine grand format ou ilot lourd.",
+            "Reconfirmer les percements ventilation et les alignements d'armoires avant fabrication finale."
+          ]
+        },
+        {
+          "id": "kitchen-condo-scenario",
+          "label": "Scenario condo",
+          "triggerSummary": "En condo, bruit, ventilation, dalle et restrictions de copropriete limitent souvent les deplacements et les sorties exterieures.",
+          "propertyTypes": ["condo", "apartment"],
+          "watchouts": [
+            "Verifier les restrictions de bruit, horaires, acces et protection des parties communes avant demolition.",
+            "Confirmer si la hotte doit rester en recirculation et si les deplacements de plomberie sont limites."
+          ],
+          "additionalSteps": [
+            "Valider les autorisations de syndicat et les limites techniques avant commande des appareils et armoires.",
+            "Prevoir la logistique de livraison et d'evacuation des dechets dans les parties communes."
+          ]
+        },
+        {
+          "id": "kitchen-gas-and-hood-scenario",
+          "label": "Scenario cuisson gaz ou hotte forte capacite",
+          "triggerSummary": "Les cuisinieres gaz, mixtes ou professionnelles augmentent vite les exigences de ligne gaz, ventilation et compensation d'air.",
+          "requiredElements": ["Cuisinière", "Hotte"],
+          "watchouts": [
+            "Verifier la ligne gaz, la valve accessible, le 120V d'allumage et la sortie de hotte avant fermeture.",
+            "Confirmer si le debit de hotte force une compensation d'air ou une revue code supplementaire."
+          ],
+          "additionalSteps": [
+            "Valider le diametre de conduit, la sortie exterieure et le clapet anti-retour avant pose finale.",
+            "Confirmer l'alimentation 240V des appareils induction ou dual fuel selon le modele choisi."
+          ]
+        },
+        {
+          "id": "kitchen-structural-opening-scenario",
+          "label": "Scenario agrandissement ou ouverture structurale",
+          "triggerSummary": "Quand la cuisine s'ouvre ou s'agrandit, les verifications de mur porteur, de poutre et de reprise de finis deviennent prioritaires.",
+          "transitionKinds": ["complete", "conversion"],
+          "watchouts": [
+            "Verifier mur porteur, soutien temporaire et finition des raccords avant demolition lourde.",
+            "Coordonner structure, electricite et ventilation avant de refermer les nouvelles ouvertures."
+          ],
+          "additionalSteps": [
+            "Valider le besoin de plan d'ingenierie ou de revue structurale avant chantier.",
+            "Prevoir plus de reprise plafond, plancher et moulures autour de l'ouverture finale."
+          ]
+        }
+      ],
+      "closeoutChecklist": [
+        "Tester plomberie, electricite, gaz et ventilation avant livraison client.",
+        "Verifier le debit de hotte, les circuits dedies et les prises comptoir avant remise en service complete.",
+        "Controler alignement des armoires, tiroirs, portes et quincaillerie avant acceptation finale.",
+        "Verifier l'etancheite de l'evier, des raccords lave-vaisselle et du frigo avec eau avant fermeture de dossier.",
+        "Nettoyer la cuisine, retirer les protections et confirmer la mise en service de chaque appareil avant livraison."
+      ],
+      "recommendedContingencyRate": { "low": 0.1, "high": 0.18 },
+      "executionProfile": {
+        "disruptionLevel": "eleve",
+        "disruptionSummary": "La cuisine devient rapidement partiellement ou totalement hors service; livraisons, gabarits et coupures de services doivent etre coordonnes de pres.",
+        "occupancyAdvice": "Prevoir une cuisine temporaire et valider les fenetres sans eau, cuisson ou hotte pendant rough-ins, gypse et pose comptoir.",
+        "proRequiredTasks": [
+          "relocation eau, drain, circuits dedies et hotte",
+          "gabarit et pose du comptoir",
+          "mise en service appareils, gaz ou induction"
+        ],
+        "diyFriendlyTasks": [
+          "depose du contenu et rangement mobile",
+          "peinture finale hors zones techniques",
+          "pose quincaillerie et organisation interieure apres ajustements"
+        ]
+      },
+      "notes": [
+        "Le cout cuisine monte vite avec les deplacements de services, la hotte, le gaz et les composantes sur mesure.",
+        "La hotte, le gaz ou l'induction et les circuits dedies doivent rester distincts des postes purement esthetiques.",
+        "Le blueprint couvre ici la sequence complete de la renovation partielle jusqu'au reset complet, incluant condo, maison ancienne et appareils de cuisson plus exigeants."
+      ]
+    },
+    {
+      "id": "basement-finish-blueprint",
+      "roomKinds": ["basement"],
+      "scopeFamilies": ["full-remodel", "finish-out", "conversion"],
+      "transitionKinds": ["partial", "complete", "conversion"],
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "summary": "Modele sous-sol axe d'abord sur humidite, enveloppe, radon et hauteur libre avant les finis.",
+      "typicalPhases": [
+        {
+          "id": "moisture-and-envelope-check",
+          "label": "Humidite et enveloppe",
+          "typicalTasks": ["Verification infiltration", "Drainage", "Fissures", "Radon", "Fenestration"],
+          "tradeHints": ["foundation-specialist", "waterproofing", "hvac"],
+          "measurementBasis": ["wall-length", "slab-area", "opening-count"]
+        },
+        {
+          "id": "insulation-and-division",
+          "label": "Isolation et divisions",
+          "typicalTasks": ["Isolation murs", "Cloisons", "Plafond", "Sous-plancher"],
+          "tradeHints": ["carpenter", "drywall"],
+          "measurementBasis": ["sqft-wall", "sqft-floor", "linear-feet-partitions"]
+        },
+        {
+          "id": "mechanicals-and-finishes",
+          "label": "Mecaniques et finis",
+          "typicalTasks": ["Salle de bain", "Buanderie", "Eclairage", "Plancher", "Portes et peinture"],
+          "tradeHints": ["plumber", "electrician", "painter", "flooring-installer"],
+          "measurementBasis": ["fixture-count", "point-count", "sqft-finish-floor"]
+        }
+      ],
+      "hiddenWorkFamilies": [
+        "moisture-damage",
+        "radon-screening",
+        "height-clearance-review",
+        "foundation-repair",
+        "window-and-egress-review"
+      ],
+      "typicalTrades": [
+        { "id": "foundation-specialist", "label": "Specialiste fondation", "role": "Infiltration, fissures, fondations" },
+        { "id": "carpenter", "label": "Charpentier-menuisier", "role": "Divisions et structure" },
+        { "id": "electrician", "label": "Electricien", "role": "Circuits et eclairage" },
+        { "id": "plumber", "label": "Plombier", "role": "Salle de bain ou buanderie" }
+      ],
+      "materialCostDrivers": [
+        { "elementGroup": "insulation-system", "measurementUnit": "sqft" },
+        { "elementGroup": "subfloor-system", "measurementUnit": "sqft" },
+        { "elementGroup": "finish-floor", "measurementUnit": "sqft" }
+      ],
+      "planningChecklist": [
+        "Confirmer humidite, infiltration, hauteur libre, radon et etat des ouvertures avant de figer divisions, plafonds et finis.",
+        "Valider strategie d'isolation, sous-plancher, chauffage, ventilation et eclairage avant fermeture des murs et plafonds.",
+        "Coordonner salle de bain, buanderie, rangement et circuits dedies avant de couler, ouvrir ou reconfigurer la dalle et les cloisons.",
+        "Verifier les exigences de permis, separation coupe-feu, egress et detecteurs avant demolition complete ou conversion habitable."
+      ],
+      "alternateScenarios": [
+        {
+          "id": "basement-habitable-conversion-scenario",
+          "label": "Scenario conversion habitable",
+          "triggerSummary": "Quand le sous-sol passe d'espace brut ou rangement a piece habitable, l'egress, la ventilation, le chauffage et la securite incendie deviennent structurants.",
+          "transitionKinds": ["conversion"],
+          "watchouts": [
+            "Verifier hauteur libre, fenetres de secours, detecteurs, separation coupe-feu et chauffage avant de figer les divisions.",
+            "Prevoir plus de coordination pour escaliers, portes, plafonds techniques et sorties mecaniques avant fermeture."
+          ],
+          "additionalSteps": [
+            "Valider le programme cible et les exigences d'occupation avant commande des materiaux de finition.",
+            "Revoir le budget si l'usage final impose nouvelles ouvertures, isolation ou mecanique additionnelle."
+          ]
+        },
+        {
+          "id": "basement-older-home-moisture-scenario",
+          "label": "Scenario humidite maison ancienne",
+          "triggerSummary": "Dans un sous-sol ancien, l'humidite, la dalle froide, les fissures, le radon et les finis legacy doivent etre traites avant tout fini neuf.",
+          "constructionPeriods": ["unknown", "pre-1960", "1960-1989"],
+          "watchouts": [
+            "Ne pas refermer avant verification de la dalle, des murs de fondation, de la membrane et des sources d'infiltration ou de condensation.",
+            "Controler les vieux finis, les isolants existants et les materiaux a risque avant demolition et assainissement."
+          ],
+          "additionalSteps": [
+            "Prevoir tests locaux ou ouverture exploratoire avant de confirmer la solution de sous-plancher et d'isolation.",
+            "Reporter les finis sensibles tant que l'enveloppe et l'assainissement ne sont pas stabilises."
+          ]
+        },
+        {
+          "id": "basement-wet-zone-scenario",
+          "label": "Scenario salle de bain ou buanderie",
+          "triggerSummary": "L'ajout ou la reprise d'une zone humide au sous-sol augmente vite la coordination drainage, ventilation, dalle et protection contre les retours d'eau.",
+          "requiredElements": ["Salle de bain", "Buanderie"],
+          "watchouts": [
+            "Verifier pente, drains, clapets, ventilation et possibilite de coupe de dalle avant de commander les appareils et cloisons.",
+            "Confirmer la sequence plomberie, beton, sechage et fermeture avant de lancer les finis autour de la zone humide."
+          ],
+          "additionalSteps": [
+            "Planifier rough-ins et acces d'entretien avant coulage, sous-plancher et finition des murs.",
+            "Revoir la reserve si l'etat de la dalle ou des evacuations existantes est inconnu."
+          ]
+        },
+        {
+          "id": "basement-opening-egress-scenario",
+          "label": "Scenario fenetre ou sortie",
+          "triggerSummary": "Quand les ouvertures changent, structure, drainage exterieur et conformite egress doivent etre coordonnes avant les finis interieurs.",
+          "requiredElements": ["Fenêtres", "Portes"],
+          "watchouts": [
+            "Verifier dimensions egress, linteaux, margelles et drainage avant decoupe de fondation ou modification d'ouverture.",
+            "Ne pas lancer les joints, cadrages et planchers definitifs avant la fermeture complete de l'enveloppe."
+          ],
+          "additionalSteps": [
+            "Confirmer la sequence excavation, structure, fenestration et reprise interieure avant commande des moulures et des portes.",
+            "Proteger les zones existantes contre eau et poussiere pendant les travaux d'ouverture."
+          ]
+        }
+      ],
+      "closeoutChecklist": [
+        "Verifier humidite, confort, chauffage, ventilation et absence d'odeurs avant livraison de la zone amenagee.",
+        "Tester prises, eclairage, detecteurs, pompes ou drains concernes avant de retirer les protections du chantier.",
+        "Confirmer nivellement du sous-plancher, stabilite du revetement et finition complete des transitions, portes et cadrages."
+      ],
+      "recommendedContingencyRate": { "low": 0.15, "high": 0.22 },
+      "executionProfile": {
+        "disruptionLevel": "eleve",
+        "disruptionSummary": "Le sous-sol doit souvent rester ouvert plus longtemps pour humidite, radon, dalle et sorties avant toute fermeture des finis.",
+        "occupancyAdvice": "Eviter de stocker ou d'occuper la zone tant que humidite, chauffage, ventilation et chemins d'evacuation ne sont pas stabilises.",
+        "proRequiredTasks": [
+          "diagnostic humidite, radon et enveloppe",
+          "ouvertures, egress ou coupe de dalle",
+          "mecaniques et zones humides avant fermeture"
+        ],
+        "diyFriendlyTasks": [
+          "depose des rangements amovibles",
+          "peinture finale apres assainissement",
+          "installation de rangements non structuraux apres validation"
+        ]
+      },
+      "notes": [
+        "Le blueprint actif garde l'humidite, l'enveloppe et la conformite comme priorites avant les finis.",
+        "Ne pas laisser les finis masquer les risques de dalle, de fondation, d'egress ou de mecanique au sous-sol."
+      ]
+    },
+    {
+      "id": "dry-room-refresh-blueprint",
+      "roomKinds": ["bedroom", "living-room", "dining-room", "office", "hallway"],
+      "scopeFamilies": ["finish-refresh", "partial-remodel"],
+      "transitionKinds": ["partial", "complete"],
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "summary": "Modele de piece seche pour chambres, salon, bureau et couloir: plus leger techniquement, plus centre sur enveloppe, plinthes, peinture et planchers.",
+      "typicalPhases": [
+        {
+          "id": "opening-and-prep",
+          "label": "Preparation locale",
+          "typicalTasks": ["Retrait plancher", "Ouverture locale", "Correction gypse"],
+          "tradeHints": ["general-labor", "drywall"],
+          "measurementBasis": ["sqft-floor", "sqft-wall"]
+        },
+        {
+          "id": "envelope-and-electrical",
+          "label": "Enveloppe et electricite",
+          "typicalTasks": ["Isolation mur exterieur", "Ajout prises", "Luminaires"],
+          "tradeHints": ["insulation", "electrician"],
+          "measurementBasis": ["sqft-wall", "point-count"]
+        },
+        {
+          "id": "finish-pass",
+          "label": "Finitions",
+          "typicalTasks": ["Peinture", "Moulures", "Portes", "Plancher"],
+          "tradeHints": ["painter", "finish-carpenter", "flooring-installer"],
+          "measurementBasis": ["sqft-floor", "sqft-paint", "linear-feet-trim"]
+        }
+      ],
+      "hiddenWorkFamilies": [
+        "missing-insulation",
+        "non-compliant-wiring",
+        "mould-behind-drywall"
+      ],
+      "typicalTrades": [
+        { "id": "electrician", "label": "Electricien", "role": "Ajouts de prises, luminaires, verification circuits" },
+        { "id": "drywall", "label": "Poseur gypse ou tireur de joints", "role": "Corrections et fermeture" },
+        { "id": "painter", "label": "Peintre", "role": "Preparation, appret et peinture" },
+        { "id": "flooring-installer", "label": "Poseur de plancher", "role": "Revêtement et sous-couche" }
+      ],
+      "materialCostDrivers": [
+        { "elementGroup": "paint-system", "measurementUnit": "sqft-paint" },
+        { "elementGroup": "flooring-system", "measurementUnit": "sqft" },
+        { "elementGroup": "trim-and-doors", "measurementUnit": "linear-feet-or-door-count" }
+      ],
+      "planningChecklist": [
+        "Confirmer les surfaces a reprendre, le niveau du plancher et l'etat des moulures, portes et cadrages avant de figer les finis.",
+        "Valider prises, luminaires, commandes et besoins de mobilier integre avant ouverture locale ou fermeture des murs.",
+        "Verifier isolation, pare-air et etat des murs exterieurs si une face perimetrique est reprise avec gypse ou finition neuve.",
+        "Planifier la protection des meubles, de la poussiere et des circulations avant demolition partielle, sablage ou peinture."
+      ],
+      "alternateScenarios": [
+        {
+          "id": "dry-room-older-home-scenario",
+          "label": "Scenario maison ancienne",
+          "triggerSummary": "Dans une piece seche ancienne, platre, vieux circuits, sous-plancher irregulier et anciens finis peuvent rapidement sortir du simple refresh.",
+          "constructionPeriods": ["unknown", "pre-1960", "1960-1989"],
+          "watchouts": [
+            "Controler le platre, les vieux circuits, la mise a la terre et les finis potentiellement a risque avant demolition ou poncage.",
+            "Verifier si le plancher existant peut etre conserve, sable ou doit etre repris avant commande des nouveaux finis."
+          ],
+          "additionalSteps": [
+            "Prevoir ouverture locale et verification electrique avant de refermer ou de peinturer en finition.",
+            "Revalider le budget apres inspection des murs et du support plutot qu'apres la pose des finis."
+          ]
+        },
+        {
+          "id": "dry-room-exterior-wall-scenario",
+          "label": "Scenario mur exterieur",
+          "triggerSummary": "Quand un mur exterieur est repris, l'isolation, l'etancheite a l'air et la finition interieure doivent etre verifies ensemble avant fermeture.",
+          "requiredElements": ["Murs", "Isolation"],
+          "watchouts": [
+            "Ne pas fermer avant d'avoir confirme isolation, pare-vapeur ou membrane, et correction des infiltrations d'air locales.",
+            "Prevoir les ajustements de plinthes, cadrages et prises si l'epaisseur du mur ou la finition change."
+          ],
+          "additionalSteps": [
+            "Verifier les details autour des fenetres, plinthes et boitiers electriques avant les joints et la peinture.",
+            "Revoir l'ordre de pose du plancher si les corrections d'enveloppe retardent les finis muraux."
+          ]
+        },
+        {
+          "id": "dry-room-condo-scenario",
+          "label": "Scenario condo",
+          "triggerSummary": "En condo, protection acoustique, livraisons, dechets et horaires de travaux peuvent rallonger un refresh apparemment leger.",
+          "propertyTypes": ["condo", "apartment"],
+          "watchouts": [
+            "Verifier les exigences de protection acoustique, les horaires permis et l'acces ascenseur ou corridor avant la depose.",
+            "Confirmer les restrictions de coupe, de sablage ou de revetement flottant avant de choisir le systeme de plancher."
+          ],
+          "additionalSteps": [
+            "Planifier livraison, evacuation et protections des parties communes avant le debut du chantier.",
+            "Valider les sous-couches et criteres de bruit d'impact avant approvisionnement du plancher."
+          ]
+        }
+      ],
+      "closeoutChecklist": [
+        "Verifier joints, peinture, retouches, aplomb des plinthes et fonctionnement des portes avant livraison.",
+        "Tester prises, interrupteurs, luminaires et commandes remplacees avant de retirer les protections.",
+        "Confirmer la stabilite du plancher, la proprete du chantier et la reprise complete des cadrages et quincailleries visibles."
+      ],
+      "recommendedContingencyRate": { "low": 0.08, "high": 0.15 },
+      "executionProfile": {
+        "disruptionLevel": "modere",
+        "disruptionSummary": "La piece peut souvent etre phasee, mais poussiere, planchers et reprises d'enveloppe perturbent vite l'usage quotidien.",
+        "occupancyAdvice": "Planifier une zone tampon pour mobilier, poussiere et circulation si la piece reste occupee pendant peinture, sablage ou reprises murales.",
+        "proRequiredTasks": [
+          "correction electrique et mise a la terre",
+          "reprises d'isolation ou d'enveloppe",
+          "nivellement ou pose finale du plancher"
+        ],
+        "diyFriendlyTasks": [
+          "depose du mobilier",
+          "peinture finale simple",
+          "installation tringles, tablettes et accessoires apres livraison"
+        ]
+      },
+      "notes": [
+        "Plus simple qu'une cuisine ou salle de bain, mais peut cacher isolation, cablage vieillissant, acoustique et reprises locales d'enveloppe.",
+        "Le blueprint actif couvre maintenant la sequence de refresh sec pour chambre, salon, salle a manger, bureau et couloir sans toucher au calcul de prix de base."
+      ]
+    },
+    {
+      "id": "laundry-refresh-blueprint",
+      "roomKinds": ["laundry"],
+      "scopeFamilies": ["finish-refresh", "partial-remodel"],
+      "transitionKinds": ["partial", "complete"],
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "summary": "Modele de buanderie pour rafraichissement ou reconfiguration legere de la zone laveuse-secheuse, avec attention aux services et aux sols resistants.",
+      "typicalPhases": [
+        {
+          "id": "service-check",
+          "label": "Services et preparation",
+          "typicalTasks": ["Verification eau et drain", "Ventilation secheuse", "Circuits dedies", "Protection locale"],
+          "tradeHints": ["plumber", "electrician", "hvac"],
+          "measurementBasis": ["fixture-count", "point-count", "opening-count"]
+        },
+        {
+          "id": "storage-and-surfaces",
+          "label": "Rangements et surfaces",
+          "typicalTasks": ["Armoires", "Comptoir", "Evier utilitaire", "Dosseret"],
+          "tradeHints": ["carpenter", "plumber", "tile-installer"],
+          "measurementBasis": ["linear-feet-cabinetry", "sqft-countertop", "sqft-backsplash"]
+        },
+        {
+          "id": "finish-pass",
+          "label": "Finitions et remise en service",
+          "typicalTasks": ["Plancher", "Peinture", "Raccord final des appareils", "Eclairage"],
+          "tradeHints": ["flooring-installer", "painter", "electrician"],
+          "measurementBasis": ["sqft-floor", "sqft-paint", "point-count"]
+        }
+      ],
+      "hiddenWorkFamilies": [
+        "drain-and-vent-adaptation",
+        "legacy-flooring-screening",
+        "moisture-repair"
+      ],
+      "typicalTrades": [
+        { "id": "plumber", "label": "Plombier", "role": "Drain, arrivées d'eau, évier utilitaire" },
+        { "id": "electrician", "label": "Electricien", "role": "Circuits dédiés et éclairage" },
+        { "id": "hvac", "label": "Specialiste ventilation", "role": "Conduit de sécheuse et évacuation" },
+        { "id": "carpenter", "label": "Menuisier", "role": "Rangements, comptoir et supports" }
+      ],
+      "materialCostDrivers": [
+        { "elementGroup": "laundry-cabinetry", "measurementUnit": "linear-feet" },
+        { "elementGroup": "durable-flooring", "measurementUnit": "sqft" },
+        { "elementGroup": "utility-sink-station", "measurementUnit": "fixture-count" }
+      ],
+      "planningChecklist": [
+        "Confirmer l'emplacement laveuse-secheuse, le degagement des portes et le format superpose ou cote a cote avant de figer le plan.",
+        "Valider drain, valves, bac de retention, conduit de secheuse et circuits dedies avant demolition locale.",
+        "Confirmer evier utilitaire, comptoir, rangement et appareils avant commande des caissons et du plan de travail.",
+        "Verifier niveau du plancher, vibrations, humidite locale et accessibilite des services avant de fermer les murs ou les caissons.",
+        "Proteger les circulations et planifier la coupure d'eau et d'electricite avant la depose des appareils existants."
+      ],
+      "alternateScenarios": [
+        {
+          "id": "laundry-service-relocation-scenario",
+          "label": "Scenario de deplacement des services",
+          "triggerSummary": "Quand laveuse, secheuse ou evier utilitaire changent de zone, drain, eau, electricite et ventilation montent vite en coordination.",
+          "transitionKinds": ["complete"],
+          "requiredElements": ["Laveuse", "Sécheuse", "Évier utilitaire"],
+          "watchouts": [
+            "Verifier si le drain, les valves, le conduit de secheuse et les circuits dedies suivent le nouvel amenagement avant fermeture.",
+            "Prevoir plus d'ouverture locale quand l'evier utilitaire ou les appareils quittent leur position existante."
+          ],
+          "additionalSteps": [
+            "Confirmer les rough-ins et la longueur de conduit avant fabrication des armoires et du comptoir.",
+            "Verifier la place des appareils, du bac de retention et des acces d'entretien avant installation finale."
+          ]
+        },
+        {
+          "id": "laundry-condo-scenario",
+          "label": "Scenario condo",
+          "triggerSummary": "En condo, bruit, vibrations, evacuation et restrictions de copropriete limitent souvent les deplacements et la ventilation de secheuse.",
+          "propertyTypes": ["condo", "apartment"],
+          "watchouts": [
+            "Verifier les restrictions de bruit, vibrations, horaires et acces communs avant la depose des appareils.",
+            "Confirmer si la sortie de secheuse, le drain ou les deplacements de plomberie sont limites par la copropriete."
+          ],
+          "additionalSteps": [
+            "Valider les autorisations de syndicat et les protections requises avant chantier.",
+            "Prevoir la logistique de livraison et d'evacuation des dechets dans les parties communes."
+          ]
+        },
+        {
+          "id": "laundry-older-home-scenario",
+          "label": "Scenario maison ancienne",
+          "triggerSummary": "Les maisons anciennes ajoutent souvent drain legacy, circuits sous-dimensionnes, plancher hors niveau et humidite cachee dans la zone buanderie.",
+          "constructionPeriods": ["unknown", "pre-1960", "1960-1989"],
+          "watchouts": [
+            "Verifier vieux drains, fonte ou cuivre legacy et la capacite des circuits avant de reconnecter les appareils.",
+            "Controler les finis susceptibles de contenir des materiaux a risque avant demolition locale."
+          ],
+          "additionalSteps": [
+            "Prevoir nivellement ou reprise locale si le plancher vibre ou ne peut pas recevoir appareils et rangements.",
+            "Revalider la ventilation de secheuse et les protections anti-debordement avant fermeture finale."
+          ]
+        },
+        {
+          "id": "laundry-moisture-overflow-scenario",
+          "label": "Scenario humidite et debordement",
+          "triggerSummary": "Quand humidite, debordement ou dommage de plancher sont deja visibles, la sequence doit prioriser assainissement, retention et drainage avant les finis.",
+          "requiredElements": ["Laveuse", "Sécheuse", "Plancher"],
+          "watchouts": [
+            "Ne pas refermer avant d'avoir confirme l'etat du sous-plancher, des bases de mur et du drain de plancher si present.",
+            "Prioriser bac de retention, sol resistant et verification du debit d'evacuation avant remise en service."
+          ],
+          "additionalSteps": [
+            "Prevoir ouverture locale, assainissement et reprise de supports avant finition du plancher ou des caissons.",
+            "Revalider le budget de finition apres correction des dommages plutot qu'avant."
+          ]
+        }
+      ],
+      "closeoutChecklist": [
+        "Tester alimentation eau, evacuation, siphon et absence de fuite sur un cycle court avant livraison.",
+        "Verifier debit et etancheite du conduit de secheuse ou la strategie de recirculation permise avant remise en service.",
+        "Controler niveau des appareils, vibrations, alignement des caissons et fonctionnement des circuits dedies.",
+        "Nettoyer la zone, retirer les protections et confirmer acces aux valves et raccords d'entretien avant livraison."
+      ],
+      "recommendedContingencyRate": { "low": 0.1, "high": 0.18 },
+      "executionProfile": {
+        "disruptionLevel": "moyen",
+        "disruptionSummary": "La zone laveuse-secheuse devient indisponible pendant rough-ins, sechage et remise en service, avec ventilation et evacuation a surveiller de pres.",
+        "occupancyAdvice": "Prevoir une alternative de lessive et maintenir l'acces aux valves, au drain et au conduit de secheuse pendant tout le chantier.",
+        "proRequiredTasks": [
+          "drain, valves et evier utilitaire",
+          "circuits dedies et verification des vibrations",
+          "ventilation secheuse et remise en service"
+        ],
+        "diyFriendlyTasks": [
+          "montage de rangement leger",
+          "peinture finale",
+          "installation accessoires hors reseaux"
+        ]
+      },
+      "notes": [
+        "La ventilation de secheuse, le drain et les contraintes de vibration elargissent vite la portee.",
+        "Le blueprint couvre ici la sequence complete du simple refresh jusqu'au scenario plus sensible type condo, maison ancienne ou debordement."
+      ]
+    }
+  ]
+}

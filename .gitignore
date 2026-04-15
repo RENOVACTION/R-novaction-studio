@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Environment files (contain secrets)
+.env
+.env.local
+.env.production
+
+# Build output
+Frontend/dist/
+
+# Local-only generated files
+.tmp/
+Frontend/public/active-backend.json
+
+# SQLite local database
+Backend/data/*.sqlite
+Backend/data/*.sqlite-journal
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# IDE
+.vscode/.history
+*.swp
+*.swo
+
+# Logs
+*.log
+npm-debug.log*

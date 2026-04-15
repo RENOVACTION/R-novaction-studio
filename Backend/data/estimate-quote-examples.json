@@ -1,0 +1,636 @@
+{
+  "catalogVersion": 1,
+  "datasetLabel": "Illustrative renovation quote example catalog",
+  "region": "Quebec",
+  "entries": [
+    {
+      "id": "quote-example-bathroom-standard-plus-8x10",
+      "sourceKind": "user-provided-example",
+      "sourceLabel": "User-provided illustrative quote examples",
+      "rightsStatus": "internal-use",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "roomKinds": ["bathroom"],
+      "roomFamily": "bathroom",
+      "scopeFamily": "standard-plus-remodel",
+      "qualityLabel": "standard-plus",
+      "summary": "Salle de bain 8 x 10 avec douche ceramique, bain autoportant et vanite quartz.",
+      "changedElements": ["Douche", "Bain", "Vanite", "Comptoir lavabo", "Plancher", "Peinture", "Electricite", "Plomberie"],
+      "dimensions": {
+        "widthFt": 8,
+        "lengthFt": 10,
+        "floorAreaSqFt": 80
+      },
+      "lineItems": [
+        { "label": "Demolition", "amount": 1250, "category": "demolition" },
+        { "label": "Plomberie (douche, bain, vanite, ajustements)", "amount": 3800, "category": "plumbing" },
+        { "label": "Electricite (eclairage, ventilateur, prises GFCI)", "amount": 1450, "category": "electrical" },
+        { "label": "Douche en ceramique (base, membrane, ceramique, niche)", "amount": 4900, "category": "wet-zone" },
+        { "label": "Bain autoportant + installation", "amount": 2150, "category": "fixtures" },
+        { "label": "Vanite 48 pouces + comptoir quartz + lavabo + robinet", "amount": 3600, "category": "vanity-package" },
+        { "label": "Plancher ceramique (fourniture + pose)", "amount": 2000, "category": "flooring" },
+        { "label": "Peinture + petites finitions", "amount": 850, "category": "finishes" }
+      ],
+      "notes": [
+        "Exemple fourni par l utilisateur.",
+        "Pas un job reel, pas une vente approuvee, pas un closed job.",
+        "Utile pour la structure de soumission et les comparables de forme seulement."
+      ]
+    },
+    {
+      "id": "quote-example-bathroom-economy-5x8",
+      "sourceKind": "user-provided-example",
+      "sourceLabel": "User-provided illustrative quote examples",
+      "rightsStatus": "internal-use",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "roomKinds": ["bathroom"],
+      "roomFamily": "bathroom",
+      "scopeFamily": "economy-refresh",
+      "qualityLabel": "economique",
+      "summary": "Salle de bain economique sans deplacement de plomberie.",
+      "changedElements": ["Bain", "Murs douche-bain", "Vanite", "Plancher", "Peinture", "Electricite", "Plomberie"],
+      "dimensions": {
+        "widthFt": 5,
+        "lengthFt": 8,
+        "floorAreaSqFt": 40
+      },
+      "lineItems": [
+        { "label": "Demolition partielle", "amount": 750, "category": "demolition" },
+        { "label": "Plomberie (remplacement robinets, toilette, raccords)", "amount": 1600, "category": "plumbing" },
+        { "label": "Remplacement bain standard + tablier + robinet", "amount": 1900, "category": "fixtures" },
+        { "label": "Mur autour du bain en panneaux muraux", "amount": 1400, "category": "wet-zone" },
+        { "label": "Vanite 36 pouces melamine + lavabo + robinet", "amount": 1150, "category": "vanity-package" },
+        { "label": "Plancher vinyle clic", "amount": 900, "category": "flooring" },
+        { "label": "Electricite (ajustements mineurs, luminaire, GFCI)", "amount": 650, "category": "electrical" },
+        { "label": "Peinture", "amount": 600, "category": "finishes" }
+      ],
+      "notes": [
+        "Exemple de refresh economique sans relocalisation majeure.",
+        "Reste une reference illustrative uniquement."
+      ]
+    },
+    {
+      "id": "quote-example-bathroom-design-9x9",
+      "sourceKind": "user-provided-example",
+      "sourceLabel": "User-provided illustrative quote examples",
+      "rightsStatus": "internal-use",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "roomKinds": ["bathroom"],
+      "roomFamily": "bathroom",
+      "scopeFamily": "design-remodel",
+      "qualityLabel": "design",
+      "summary": "Salle de bain design avec douche italienne et plancher chauffant.",
+      "changedElements": ["Douche", "Vanite", "Plancher", "Electricite", "Plomberie", "Finitions"],
+      "dimensions": {
+        "widthFt": 9,
+        "lengthFt": 9,
+        "floorAreaSqFt": 81
+      },
+      "lineItems": [
+        { "label": "Demolition complete", "amount": 1400, "category": "demolition" },
+        { "label": "Plomberie (douche, vanite, drain plancher)", "amount": 4200, "category": "plumbing" },
+        { "label": "Douche italienne 42x60 ceramique + drain lineaire", "amount": 6200, "category": "wet-zone" },
+        { "label": "Vanite 60 pouces sur mesure + quartz + 2 lavabos", "amount": 4800, "category": "vanity-package" },
+        { "label": "Plancher ceramique chauffant", "amount": 3200, "category": "flooring" },
+        { "label": "Electricite (encastres, miroir lumineux, ventilateur)", "amount": 2000, "category": "electrical" },
+        { "label": "Menuiserie et finitions", "amount": 1100, "category": "finishes" },
+        { "label": "Peinture", "amount": 750, "category": "finishes" }
+      ]
+    },
+    {
+      "id": "quote-example-bathroom-basement-6x8",
+      "sourceKind": "user-provided-example",
+      "sourceLabel": "User-provided illustrative quote examples",
+      "rightsStatus": "internal-use",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "roomKinds": ["bathroom", "basement"],
+      "roomFamily": "bathroom",
+      "scopeFamily": "basement-addition",
+      "qualityLabel": "standard",
+      "summary": "Ajout de salle de bain au sous-sol dans espace existant.",
+      "changedElements": ["Structure", "Plomberie", "Douche", "Vanite", "Plancher", "Electricite", "Gypse", "Peinture"],
+      "dimensions": {
+        "widthFt": 6,
+        "lengthFt": 8,
+        "floorAreaSqFt": 48
+      },
+      "lineItems": [
+        { "label": "Ouverture et preparation de la structure", "amount": 1300, "category": "structure" },
+        { "label": "Plomberie complete", "amount": 5200, "category": "plumbing" },
+        { "label": "Douche prefabriquee 36x48 + installation", "amount": 2300, "category": "fixtures" },
+        { "label": "Vanite 30 pouces + lavabo + robinet", "amount": 1000, "category": "vanity-package" },
+        { "label": "Plancher ceramique", "amount": 1400, "category": "flooring" },
+        { "label": "Electricite (circuit dedie, eclairage, ventilateur)", "amount": 1350, "category": "electrical" },
+        { "label": "Cloisons, gypse, tirage de joints", "amount": 2100, "category": "wall-and-ceiling" },
+        { "label": "Peinture", "amount": 650, "category": "finishes" }
+      ]
+    },
+    {
+      "id": "quote-example-bathroom-high-end-8x10",
+      "sourceKind": "user-provided-example",
+      "sourceLabel": "User-provided illustrative quote examples",
+      "rightsStatus": "internal-use",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "roomKinds": ["bathroom"],
+      "roomFamily": "bathroom",
+      "scopeFamily": "high-end-remodel",
+      "qualityLabel": "haut-de-gamme",
+      "summary": "Salle de bain haut de gamme avec douche grand format, bain design et vanite sur mesure.",
+      "changedElements": ["Douche", "Bain", "Vanite", "Plancher", "Electricite", "Plomberie", "Finitions"],
+      "dimensions": {
+        "widthFt": 8,
+        "lengthFt": 10,
+        "floorAreaSqFt": 80
+      },
+      "lineItems": [
+        { "label": "Demolition soignee", "amount": 1800, "category": "demolition" },
+        { "label": "Plomberie (douche multi-jets, bain, vanite double)", "amount": 5500, "category": "plumbing" },
+        { "label": "Douche 48x60 ceramique grand format + niche + banc", "amount": 7200, "category": "wet-zone" },
+        { "label": "Bain autoportant design + robinetterie murale", "amount": 3200, "category": "fixtures" },
+        { "label": "Vanite 60 pouces sur mesure bois + quartz haut de gamme", "amount": 5200, "category": "vanity-package" },
+        { "label": "Plancher ceramique grand format + chauffage", "amount": 3600, "category": "flooring" },
+        { "label": "Electricite (encastres, miroir retroeclaire, ventilateur silencieux)", "amount": 2400, "category": "electrical" },
+        { "label": "Finitions decoratives", "amount": 1300, "category": "finishes" }
+      ]
+    },
+    {
+      "id": "quote-example-kitchen-partial-10x12",
+      "sourceKind": "user-provided-example",
+      "sourceLabel": "User-provided illustrative quote examples",
+      "rightsStatus": "internal-use",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "roomKinds": ["kitchen"],
+      "roomFamily": "kitchen",
+      "scopeFamily": "partial-refresh",
+      "qualityLabel": "standard",
+      "summary": "Cuisine 10 x 12 en reno partielle avec armoires existantes conservees.",
+      "changedElements": ["Comptoirs", "Dosseret", "Evier", "Robinetterie", "Electricite", "Peinture", "Armoires"],
+      "dimensions": {
+        "widthFt": 10,
+        "lengthFt": 12,
+        "floorAreaSqFt": 120
+      },
+      "lineItems": [
+        { "label": "Demolition comptoirs + dosseret", "amount": 650, "category": "demolition" },
+        { "label": "Comptoir stratifie sur mesure", "amount": 1800, "category": "countertops" },
+        { "label": "Nouveau dosseret ceramique", "amount": 1400, "category": "backsplash" },
+        { "label": "Plomberie (evier, robinet, lave-vaisselle)", "amount": 950, "category": "plumbing" },
+        { "label": "Electricite (ajout 2 circuits comptoir, prises, ajustements)", "amount": 1500, "category": "electrical" },
+        { "label": "Peinture murs et plafond", "amount": 900, "category": "finishes" },
+        { "label": "Ajustements d armoires", "amount": 1000, "category": "cabinetry" }
+      ]
+    },
+    {
+      "id": "quote-example-kitchen-melamine-12x14",
+      "sourceKind": "user-provided-example",
+      "sourceLabel": "User-provided illustrative quote examples",
+      "rightsStatus": "internal-use",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "roomKinds": ["kitchen"],
+      "roomFamily": "kitchen",
+      "scopeFamily": "new-cabinet-install",
+      "qualityLabel": "economique-standard",
+      "summary": "Cuisine 12 x 14 avec armoires neuves en melamine et ilot simple.",
+      "changedElements": ["Armoires", "Comptoirs", "Evier", "Robinetterie", "Electricite", "Dosseret", "Plancher", "Peinture"],
+      "dimensions": {
+        "widthFt": 12,
+        "lengthFt": 14,
+        "floorAreaSqFt": 168
+      },
+      "lineItems": [
+        { "label": "Demolition complete cuisine existante", "amount": 1500, "category": "demolition" },
+        { "label": "Armoires melamine (ligne droite + ilot simple)", "amount": 9500, "category": "cabinetry" },
+        { "label": "Comptoir stratifie", "amount": 2200, "category": "countertops" },
+        { "label": "Plomberie (evier, lave-vaisselle, frigo avec eau)", "amount": 1400, "category": "plumbing" },
+        { "label": "Electricite (encastres, hotte, circuits comptoir)", "amount": 2400, "category": "electrical" },
+        { "label": "Dosseret ceramique", "amount": 1600, "category": "backsplash" },
+        { "label": "Plancher flottant ou vinyle clic", "amount": 2100, "category": "flooring" },
+        { "label": "Peinture", "amount": 900, "category": "finishes" }
+      ]
+    },
+    {
+      "id": "quote-example-kitchen-polyester-quartz-12x16",
+      "sourceKind": "user-provided-example",
+      "sourceLabel": "User-provided illustrative quote examples",
+      "rightsStatus": "internal-use",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "roomKinds": ["kitchen"],
+      "roomFamily": "kitchen",
+      "scopeFamily": "premium-remodel",
+      "qualityLabel": "premium",
+      "summary": "Cuisine polyester et quartz avec ilot.",
+      "changedElements": ["Armoires", "Comptoirs", "Evier", "Robinetterie", "Electricite", "Dosseret", "Plancher", "Peinture"],
+      "dimensions": {
+        "widthFt": 12,
+        "lengthFt": 16,
+        "floorAreaSqFt": 192
+      },
+      "lineItems": [
+        { "label": "Demolition", "amount": 1600, "category": "demolition" },
+        { "label": "Armoires polyester (en L + ilot)", "amount": 13500, "category": "cabinetry" },
+        { "label": "Comptoir quartz", "amount": 5800, "category": "countertops" },
+        { "label": "Plomberie", "amount": 1700, "category": "plumbing" },
+        { "label": "Electricite", "amount": 2800, "category": "electrical" },
+        { "label": "Dosseret ceramique", "amount": 1900, "category": "backsplash" },
+        { "label": "Plancher ceramique", "amount": 3000, "category": "flooring" },
+        { "label": "Peinture + petites finitions", "amount": 1050, "category": "finishes" }
+      ]
+    },
+    {
+      "id": "quote-example-kitchen-condo-8x10",
+      "sourceKind": "user-provided-example",
+      "sourceLabel": "User-provided illustrative quote examples",
+      "rightsStatus": "internal-use",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "roomKinds": ["kitchen"],
+      "roomFamily": "kitchen",
+      "scopeFamily": "condo-optimization",
+      "qualityLabel": "premium-refresh",
+      "summary": "Cuisine de condo optimise sans reconstruction complete.",
+      "changedElements": ["Comptoirs", "Quincaillerie", "Evier", "Robinetterie", "Electricite", "Dosseret", "Peinture"],
+      "dimensions": {
+        "widthFt": 8,
+        "lengthFt": 10,
+        "floorAreaSqFt": 80
+      },
+      "lineItems": [
+        { "label": "Retrait comptoirs + dosseret", "amount": 550, "category": "demolition" },
+        { "label": "Comptoir quartz (surface limitee)", "amount": 3200, "category": "countertops" },
+        { "label": "Remplacement poignees + quincaillerie", "amount": 650, "category": "cabinetry" },
+        { "label": "Plomberie (evier + robinet + lave-vaisselle)", "amount": 900, "category": "plumbing" },
+        { "label": "Electricite (ajout prises comptoir, ajustements)", "amount": 1100, "category": "electrical" },
+        { "label": "Dosseret ceramique metro", "amount": 1200, "category": "backsplash" },
+        { "label": "Peinture", "amount": 700, "category": "finishes" }
+      ]
+    },
+    {
+      "id": "quote-example-kitchen-luxury-14x16",
+      "sourceKind": "user-provided-example",
+      "sourceLabel": "User-provided illustrative quote examples",
+      "rightsStatus": "internal-use",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "roomKinds": ["kitchen"],
+      "roomFamily": "kitchen",
+      "scopeFamily": "luxury-remodel",
+      "qualityLabel": "luxe",
+      "summary": "Cuisine haut de gamme en bois sur mesure avec grand ilot et quartz premium.",
+      "changedElements": ["Armoires", "Comptoirs", "Evier", "Robinetterie", "Electricite", "Dosseret", "Plancher", "Peinture"],
+      "dimensions": {
+        "widthFt": 14,
+        "lengthFt": 16,
+        "floorAreaSqFt": 224
+      },
+      "lineItems": [
+        { "label": "Demolition complete", "amount": 1900, "category": "demolition" },
+        { "label": "Armoires bois sur mesure (en L + grand ilot)", "amount": 22000, "category": "cabinetry" },
+        { "label": "Comptoir quartz haut de gamme", "amount": 9500, "category": "countertops" },
+        { "label": "Plomberie (evier, lave-vaisselle, frigo, pot filler)", "amount": 2300, "category": "plumbing" },
+        { "label": "Electricite (encastres, suspensions, bande LED, circuits)", "amount": 3600, "category": "electrical" },
+        { "label": "Dosseret pleine hauteur en ceramique ou pierre", "amount": 3200, "category": "backsplash" },
+        { "label": "Plancher bois ou ceramique haut de gamme", "amount": 4200, "category": "flooring" },
+        { "label": "Peinture + finitions", "amount": 1400, "category": "finishes" }
+      ]
+    },
+    {
+      "id": "quote-example-bathroom-window-replacement",
+      "sourceKind": "user-provided-example",
+      "sourceLabel": "Contractor devis — bathroom window replacement",
+      "rightsStatus": "customer-consented",
+      "reviewStatus": "approved",
+      "confidenceLabel": "high",
+      "roomKinds": ["bathroom"],
+      "roomFamily": "bathroom",
+      "scopeFamily": "targeted-update",
+      "qualityLabel": "standard",
+      "summary": "Remplacement d'une fenetre PVC 15x34.5 pouces, auvent, verre energetique depoli, dans une salle de bain existante.",
+      "changedElements": ["Fenetre"],
+      "dimensions": {
+        "widthFt": null,
+        "lengthFt": null,
+        "floorAreaSqFt": 5
+      },
+      "lineItems": [
+        { "label": "Fenêtre PVC 15\" x 34½\" (auvent, verre énergétique dépoli, cadre blanc)", "amount": 350, "category": "fixtures" },
+        { "label": "Installation (retrait ancienne, préparation ouverture, isolation, solin, étanchéité, finitions int/ext, nettoyage)", "amount": 350, "category": "installation" }
+      ],
+      "notes": [
+        "Basé sur devis réel Rénovaction Prévost #26, avril 2026, Montréal.",
+        "Ratio matériaux/main-d'œuvre 50/50 typique pour remplacement de fenêtre simple.",
+        "Total avant taxes: 700$, total TTC: 808.32$."
+      ]
+    },
+    {
+      "id": "quote-example-kitchen-hood-vent-outlet",
+      "sourceKind": "user-provided-example",
+      "sourceLabel": "Contractor devis — kitchen hood ventilation outlet",
+      "rightsStatus": "customer-consented",
+      "reviewStatus": "approved",
+      "confidenceLabel": "high",
+      "roomKinds": ["kitchen"],
+      "roomFamily": "kitchen",
+      "scopeFamily": "targeted-update",
+      "qualityLabel": "standard",
+      "summary": "Installation sortie de ventilation pour hotte de cuisine a travers mur de brique, conduit rigide galvanise avec clapet exterieur.",
+      "changedElements": ["Ventilation", "Hotte"],
+      "dimensions": {
+        "widthFt": null,
+        "lengthFt": null,
+        "floorAreaSqFt": 4
+      },
+      "lineItems": [
+        { "label": "Matériaux (conduit galvanisé, coudes, colliers, ruban alu, mousse isolante, clapet extérieur, silicone, mortier brique, visserie)", "amount": 200, "category": "materials" },
+        { "label": "Main d'œuvre (percements armoire/mur int/mur ext, conduit rigide, clapet, retouches brique, rejointoiement, étanchéité, test)", "amount": 450, "category": "installation" }
+      ],
+      "notes": [
+        "Basé sur devis réel Rénovaction Prévost #27, avril 2026, Montréal.",
+        "Percement mur brique augmente le coût vs cloison sèche seule.",
+        "Total avant taxes: 650$, total TTC: 750.58$."
+      ]
+    },
+    {
+      "id": "quote-example-full-bathroom-reno-standard",
+      "sourceKind": "user-provided-example",
+      "sourceLabel": "Contractor devis — full bathroom renovation (standard)",
+      "rightsStatus": "customer-consented",
+      "reviewStatus": "approved",
+      "confidenceLabel": "high",
+      "roomKinds": ["bathroom"],
+      "roomFamily": "bathroom",
+      "scopeFamily": "bathroom-renovation",
+      "qualityLabel": "standard",
+      "summary": "Rénovation complète salle de bain incluant électricité, structure, étanchéité, céramique, toilette, robinetterie, bain/douche, meuble lavabo, miroir, convecteur. Prix unitaire par salle de bain.",
+      "changedElements": ["Electricite", "Gypse", "Etancheite", "Ceramique", "Plancher", "Peinture", "Toilette", "Robinetterie", "Bain", "Douche", "Vanite", "Miroir", "Convecteur"],
+      "dimensions": {
+        "widthFt": 5,
+        "lengthFt": 8,
+        "floorAreaSqFt": 40
+      },
+      "lineItems": [
+        { "label": "Électricité (encastrés, gradateur, câblage, conduits, clapet)", "amount": 500, "category": "electrical" },
+        { "label": "Murs et structure (Duroc, gypse)", "amount": 450, "category": "structure" },
+        { "label": "Étanchéité (mortier, coulis, autonivelant, profils, croisillons, scellant)", "amount": 375, "category": "wet-zone" },
+        { "label": "Tuiles murales et tuiles de sol", "amount": 800, "category": "wet-zone" },
+        { "label": "Plâtre et peinture", "amount": 400, "category": "finishes" },
+        { "label": "Toilette", "amount": 250, "category": "fixtures" },
+        { "label": "Robinetterie lavabo", "amount": 150, "category": "fixtures" },
+        { "label": "Robinetterie bain/douche", "amount": 200, "category": "fixtures" },
+        { "label": "Bain", "amount": 300, "category": "fixtures" },
+        { "label": "Pharmacie / miroir", "amount": 150, "category": "fixtures" },
+        { "label": "Meuble lavabo", "amount": 250, "category": "vanity-package" },
+        { "label": "Convectair", "amount": 100, "category": "fixtures" },
+        { "label": "Main d'œuvre forfaitaire", "amount": 9075, "category": "labor" }
+      ],
+      "notes": [
+        "Basé sur devis réel Rénovaction Prévost #25, avril 2026, Montréal.",
+        "Prix par salle de bain: matériaux construction 2525$ + accessoires 1400$ + main d'œuvre 9075$ = 13 000$ avant taxes.",
+        "Devis pour 2 salles de bain identiques (2e et 3e étages), total 26 000$ avant taxes.",
+        "Ratio main d'œuvre/matériaux environ 70/30 typique pour rénovation complète SDB Québec."
+      ]
+    },
+    {
+      "id": "quote-example-exterior-masonry-envelope",
+      "sourceKind": "user-provided-example",
+      "sourceLabel": "Contractor devis — exterior masonry and envelope repair",
+      "rightsStatus": "customer-consented",
+      "reviewStatus": "approved",
+      "confidenceLabel": "high",
+      "roomKinds": ["exterior"],
+      "roomFamily": "exterior",
+      "scopeFamily": "exterior-envelope-repair",
+      "qualityLabel": "standard",
+      "summary": "Réfection extérieure complète: maçonnerie, rejointoiement, stucco, soffite, peinture, balcons béton, garde-corps. Bâtiment multi-étages Montréal.",
+      "changedElements": ["Maconnerie", "Rejointoiement", "Stucco", "Soffite", "Peinture exterieure", "Balcons", "Fenetres calfeutrage"],
+      "dimensions": {
+        "widthFt": null,
+        "lengthFt": null,
+        "floorAreaSqFt": 100
+      },
+      "lineItems": [
+        { "label": "Matériaux maçonnerie (mortier, briques remplacement, scellant polyuréthane, nettoyage efflorescence)", "amount": 200, "category": "materials" },
+        { "label": "Matériaux fenêtres (calfeutrage, mortier polymère appuis béton)", "amount": 50, "category": "materials" },
+        { "label": "Matériaux stucco (enduit réparation, treillis renfort, scellant jonction)", "amount": 75, "category": "materials" },
+        { "label": "Matériaux soffite et peinture (peinture architecturale, apprêt, scellant jonctions)", "amount": 200, "category": "materials" },
+        { "label": "Matériaux balcons (mortier structural, scellant dalle, antirouille, peinture métal)", "amount": 175, "category": "materials" },
+        { "label": "Consommables (plastique protection, ruban masquage, sacs débris, abrasifs)", "amount": 50, "category": "materials" },
+        { "label": "Location équipement (Skyjack + machine à pression)", "amount": 1880, "category": "equipment" },
+        { "label": "Main d'œuvre (2 compagnons × 55$/h × 144 heures)", "amount": 7920, "category": "labor" }
+      ],
+      "notes": [
+        "Basé sur devis réel Rénovaction Prévost #24, avril 2026, Montréal.",
+        "Taux horaire compagnon: 55$/h, typique Montréal 2026.",
+        "Location nacelle Skyjack nécessaire pour travail en hauteur.",
+        "Total avant taxes: 10 550$, total TTC: 12 182.48$."
+      ]
+    },
+    {
+      "id": "quote-example-kitchen-full-renovation-standard",
+      "sourceKind": "contractor-grid",
+      "sourceLabel": "Gestion Rénovation Prévost — grille interne estimateur, Montréal 2026",
+      "rightsStatus": "customer-consented",
+      "reviewStatus": "approved",
+      "confidenceLabel": "high",
+      "roomKinds": ["kitchen"],
+      "roomFamily": "kitchen",
+      "scopeFamily": "kitchen-renovation",
+      "qualityLabel": "standard",
+      "summary": "Cuisine complète standard 10×12 plafond 8' — démolition, plomberie, électricité, gypse, armoires mélamine, comptoir quartz, dosseret, plancher, peinture.",
+      "changedElements": ["Armoires", "Comptoirs", "Dosseret", "Plancher", "Evier", "Robinetterie", "Eclairage"],
+      "dimensions": { "widthFt": 10, "lengthFt": 12, "ceilingHeightFt": 8 },
+      "totalBeforeTax": { "low": 18000, "high": 45000 },
+      "lineItems": [
+        { "label": "Armoires (mélamine ou bois)", "amount": 8500, "category": "material", "range": { "low": 5000, "high": 12000 } },
+        { "label": "Comptoir (quartz ou stratifié)", "amount": 2600, "category": "material", "range": { "low": 1200, "high": 4000 } },
+        { "label": "Plomberie matériaux", "amount": 550, "category": "material", "range": { "low": 300, "high": 800 } },
+        { "label": "Électricité matériaux (circuits, prises, encastrés)", "amount": 650, "category": "material", "range": { "low": 300, "high": 1000 } },
+        { "label": "Dosseret", "amount": 750, "category": "material", "range": { "low": 300, "high": 1200 } },
+        { "label": "Plancher (vinyle, bois, céramique)", "amount": 750, "category": "material", "range": { "low": 300, "high": 1200 } },
+        { "label": "Peinture + gypse matériaux", "amount": 550, "category": "material", "range": { "low": 300, "high": 800 } },
+        { "label": "Démolition", "amount": 850, "category": "labor", "range": { "low": 500, "high": 1200 } },
+        { "label": "Plomberie main d'œuvre", "amount": 1400, "category": "labor", "range": { "low": 800, "high": 2000 } },
+        { "label": "Électricité main d'œuvre", "amount": 1400, "category": "labor", "range": { "low": 800, "high": 2000 } },
+        { "label": "Pose armoires", "amount": 1750, "category": "labor", "range": { "low": 1000, "high": 2500 } },
+        { "label": "Pose comptoir", "amount": 450, "category": "labor", "range": { "low": 300, "high": 600 } },
+        { "label": "Pose plancher", "amount": 1300, "category": "labor", "range": { "low": 800, "high": 1800 } },
+        { "label": "Peinture main d'œuvre", "amount": 700, "category": "labor", "range": { "low": 400, "high": 1000 } },
+        { "label": "Électroménagers", "amount": 5300, "category": "appliances", "range": { "low": 3200, "high": 7400 } }
+      ],
+      "notes": [
+        "Grille terrain Gestion Rénovation Prévost, calibrée Montréal 2026.",
+        "Plafond 8': 18 000-45 000$, 10' (+12%): 20 000-50 000$, 12' (+20%): 22 000-54 000$.",
+        "Électroménagers inclus dans le budget global; optionnels selon forfait."
+      ]
+    },
+    {
+      "id": "quote-example-bathroom-full-renovation-grid",
+      "sourceKind": "contractor-grid",
+      "sourceLabel": "Gestion Rénovation Prévost — grille interne estimateur, Montréal 2026",
+      "rightsStatus": "customer-consented",
+      "reviewStatus": "approved",
+      "confidenceLabel": "high",
+      "roomKinds": ["bathroom"],
+      "roomFamily": "bathroom",
+      "scopeFamily": "bathroom-renovation",
+      "qualityLabel": "standard",
+      "summary": "Salle de bain complète standard 5×8 plafond 8' — démolition, plomberie, membrane, céramique murale+plancher, ventilation, électricité, vanité, robinetterie, toilette, peinture.",
+      "changedElements": ["Douche", "Bain", "Toilettes", "Meuble lavabo", "Robinetterie", "Tuiles murales", "Plancher", "Eclairage"],
+      "dimensions": { "widthFt": 5, "lengthFt": 8, "ceilingHeightFt": 8 },
+      "totalBeforeTax": { "low": 14000, "high": 30000 },
+      "lineItems": [
+        { "label": "Céramique (murale + plancher)", "amount": 1650, "category": "material", "range": { "low": 800, "high": 2500 } },
+        { "label": "Membrane d'étanchéité", "amount": 450, "category": "material", "range": { "low": 300, "high": 600 } },
+        { "label": "Vanité", "amount": 900, "category": "material", "range": { "low": 300, "high": 1500 } },
+        { "label": "Toilette", "amount": 350, "category": "material", "range": { "low": 200, "high": 500 } },
+        { "label": "Robinetterie", "amount": 400, "category": "material", "range": { "low": 200, "high": 600 } },
+        { "label": "Ventilation", "amount": 275, "category": "material", "range": { "low": 150, "high": 400 } },
+        { "label": "Peinture + gypse matériaux", "amount": 350, "category": "material", "range": { "low": 200, "high": 500 } },
+        { "label": "Plomberie main d'œuvre", "amount": 2500, "category": "labor", "range": { "low": 1500, "high": 3500 } },
+        { "label": "Électricité main d'œuvre", "amount": 850, "category": "labor", "range": { "low": 500, "high": 1200 } },
+        { "label": "Pose céramique", "amount": 3500, "category": "labor", "range": { "low": 2000, "high": 5000 } },
+        { "label": "Tirage + peinture", "amount": 700, "category": "labor", "range": { "low": 400, "high": 1000 } },
+        { "label": "Installation vanité + toilette", "amount": 550, "category": "labor", "range": { "low": 300, "high": 800 } }
+      ],
+      "notes": [
+        "Grille terrain Gestion Rénovation Prévost, calibrée Montréal 2026.",
+        "Plafond 8': 14 000-30 000$, 10' (+12%): 15 500-33 500$, 12' (+20%): 17 000-36 000$.",
+        "Appareils 0-2 000$ en option selon choix client (bain autoportant, douchette, etc.)."
+      ]
+    },
+    {
+      "id": "quote-example-livingroom-full-renovation",
+      "sourceKind": "contractor-grid",
+      "sourceLabel": "Gestion Rénovation Prévost — grille interne estimateur, Montréal 2026",
+      "rightsStatus": "customer-consented",
+      "reviewStatus": "approved",
+      "confidenceLabel": "high",
+      "roomKinds": ["livingroom"],
+      "roomFamily": "livingroom",
+      "scopeFamily": "full-room-renovation",
+      "qualityLabel": "standard",
+      "summary": "Salon / salle à manger standard — plancher, peinture, moulures, électricité, gypse si nécessaire. Tarification au pied carré.",
+      "changedElements": ["Plancher", "Peinture", "Eclairage", "Moulures"],
+      "dimensions": { "widthFt": 12, "lengthFt": 18, "ceilingHeightFt": 8 },
+      "totalBeforeTax": { "low": 12960, "high": 25920 },
+      "lineItems": [
+        { "label": "Matériaux (plancher, peinture, moulures, gypse)", "amount": 1728, "category": "material", "range": { "low": 864, "high": 2592 }, "note": "4-12$/pi² × 216 pi²" },
+        { "label": "Main d'œuvre (pose plancher, peinture, moulures, électricité, gypse)", "amount": 6480, "category": "labor", "range": { "low": 4320, "high": 8640 }, "note": "20-40$/pi² × 216 pi²" },
+        { "label": "Frais généraux et coordination", "amount": 5184, "category": "overhead", "range": { "low": 7776, "high": 14688 }, "note": "36-68$/pi² × 216 pi²" }
+      ],
+      "notes": [
+        "Grille terrain Gestion Rénovation Prévost, calibrée Montréal 2026.",
+        "8': 60-120$/pi², 10': 67-134$/pi², 12': 72-144$/pi².",
+        "Superficie exemple 12×18 = 216 pi²."
+      ]
+    },
+    {
+      "id": "quote-example-bedroom-full-renovation",
+      "sourceKind": "contractor-grid",
+      "sourceLabel": "Gestion Rénovation Prévost — grille interne estimateur, Montréal 2026",
+      "rightsStatus": "customer-consented",
+      "reviewStatus": "approved",
+      "confidenceLabel": "high",
+      "roomKinds": ["bedroom"],
+      "roomFamily": "bedroom",
+      "scopeFamily": "full-room-renovation",
+      "qualityLabel": "standard",
+      "summary": "Chambre standard — plancher, peinture, moulures, portes/quincaillerie. Tarification au pied carré.",
+      "changedElements": ["Plancher", "Peinture", "Moulures"],
+      "dimensions": { "widthFt": 10, "lengthFt": 12, "ceilingHeightFt": 8 },
+      "totalBeforeTax": { "low": 4800, "high": 10800 },
+      "lineItems": [
+        { "label": "Matériaux (plancher, peinture, moulures, portes)", "amount": 780, "category": "material", "range": { "low": 360, "high": 1200 }, "note": "3-10$/pi² × 120 pi²" },
+        { "label": "Main d'œuvre (pose plancher, peinture, moulures)", "amount": 2700, "category": "labor", "range": { "low": 1800, "high": 3600 }, "note": "15-30$/pi² × 120 pi²" },
+        { "label": "Frais généraux et coordination", "amount": 1920, "category": "overhead", "range": { "low": 2640, "high": 6000 }, "note": "22-50$/pi² × 120 pi²" }
+      ],
+      "notes": [
+        "Grille terrain Gestion Rénovation Prévost, calibrée Montréal 2026.",
+        "8': 40-90$/pi², 10': 45-101$/pi², 12': 48-108$/pi².",
+        "Superficie exemple 10×12 = 120 pi²."
+      ]
+    },
+    {
+      "id": "quote-example-basement-finish",
+      "sourceKind": "contractor-grid",
+      "sourceLabel": "Gestion Rénovation Prévost — grille interne estimateur, Montréal 2026",
+      "rightsStatus": "customer-consented",
+      "reviewStatus": "approved",
+      "confidenceLabel": "high",
+      "roomKinds": ["basement"],
+      "roomFamily": "basement",
+      "scopeFamily": "full-room-renovation",
+      "qualityLabel": "standard",
+      "summary": "Sous-sol fini complet — isolation, gypse, plancher, électricité, salle familiale/chambre, salle mécanique si incluse. Tarification au pied carré.",
+      "changedElements": ["Plancher", "Isolation", "Eclairage"],
+      "dimensions": { "widthFt": 20, "lengthFt": 30, "ceilingHeightFt": 8 },
+      "totalBeforeTax": { "low": 48000, "high": 96000 },
+      "lineItems": [
+        { "label": "Matériaux (isolation, gypse, plancher, électrique)", "amount": 21000, "category": "material", "range": { "low": 12000, "high": 30000 }, "note": "20-50$/pi² × 600 pi²" },
+        { "label": "Main d'œuvre (isolation, gypse, plancher, électricité, finition)", "amount": 36000, "category": "labor", "range": { "low": 24000, "high": 48000 }, "note": "40-80$/pi² × 600 pi²" },
+        { "label": "Frais généraux et coordination", "amount": 15000, "category": "overhead", "range": { "low": 12000, "high": 18000 }, "note": "20-30$/pi² × 600 pi²" }
+      ],
+      "notes": [
+        "Grille terrain Gestion Rénovation Prévost, calibrée Montréal 2026.",
+        "8': 80-160$/pi², 10': 90-179$/pi², 12': 96-192$/pi².",
+        "Superficie exemple 20×30 = 600 pi²."
+      ]
+    },
+    {
+      "id": "quote-example-kitchen-relooking",
+      "sourceKind": "contractor-grid",
+      "sourceLabel": "Gestion Rénovation Prévost — grille interne estimateur, Montréal 2026",
+      "rightsStatus": "customer-consented",
+      "reviewStatus": "approved",
+      "confidenceLabel": "high",
+      "roomKinds": ["kitchen"],
+      "roomFamily": "kitchen",
+      "scopeFamily": "cosmetic-refresh",
+      "qualityLabel": "standard",
+      "summary": "Relooking cuisine — peinture armoires, quincaillerie, petit décor. Sans rénovation structurelle.",
+      "changedElements": ["Peinture"],
+      "dimensions": {},
+      "totalBeforeTax": { "low": 2000, "high": 6000 },
+      "lineItems": [
+        { "label": "Peinture armoires + quincaillerie", "amount": 2000, "category": "material", "range": { "low": 600, "high": 2000 } },
+        { "label": "Main d'œuvre relooking", "amount": 2000, "category": "labor", "range": { "low": 800, "high": 2500 } },
+        { "label": "Accessoires / décor", "amount": 500, "category": "material", "range": { "low": 200, "high": 1000 } }
+      ],
+      "notes": [
+        "Grille terrain Gestion Rénovation Prévost, calibrée Montréal 2026.",
+        "La hauteur de plafond n'a presque aucun impact sur le coût."
+      ]
+    },
+    {
+      "id": "quote-example-bathroom-relooking",
+      "sourceKind": "contractor-grid",
+      "sourceLabel": "Gestion Rénovation Prévost — grille interne estimateur, Montréal 2026",
+      "rightsStatus": "customer-consented",
+      "reviewStatus": "approved",
+      "confidenceLabel": "high",
+      "roomKinds": ["bathroom"],
+      "roomFamily": "bathroom",
+      "scopeFamily": "cosmetic-refresh",
+      "qualityLabel": "standard",
+      "summary": "Relooking salle de bain — peinture, accessoires, miroir, luminaire. Sans plomberie ni céramique.",
+      "changedElements": ["Peinture"],
+      "dimensions": {},
+      "totalBeforeTax": { "low": 1500, "high": 4000 },
+      "lineItems": [
+        { "label": "Peinture + matériaux", "amount": 800, "category": "material", "range": { "low": 400, "high": 1500 } },
+        { "label": "Main d'œuvre", "amount": 1200, "category": "labor", "range": { "low": 600, "high": 1800 } },
+        { "label": "Accessoires (miroir, luminaire, déco)", "amount": 500, "category": "material", "range": { "low": 200, "high": 700 } }
+      ],
+      "notes": [
+        "Grille terrain Gestion Rénovation Prévost, calibrée Montréal 2026.",
+        "La hauteur de plafond n'a presque aucun impact sur le coût."
+      ]
+    }
+  ]
+}

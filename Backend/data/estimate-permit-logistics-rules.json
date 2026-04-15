@@ -1,0 +1,272 @@
+{
+  "catalogVersion": 1,
+  "rules": [
+    {
+      "id": "electrical-circuit-review",
+      "roomKind": "kitchen",
+      "requiredElements": ["Éclairage"],
+      "category": "code",
+      "severity": "medium",
+      "note": "Lighting changes are usually cosmetic, but circuit modifications should be reviewed against local code.",
+      "dossierPending": "Valider les circuits modifies et les verifications de code avant la fermeture du plafond ou des murs."
+    },
+    {
+      "id": "kitchen-layout-technical-review",
+      "roomKind": "kitchen",
+      "requiredElements": ["Armoires", "Évier", "Robinetterie"],
+      "requiredPlumbingDisposition": ["moved", "uncertain"],
+      "category": "permit",
+      "severity": "high",
+      "note": "Resetting cabinets around the sink usually means plumbing and often electrical coordination that should be reviewed against municipal permit and licensed-trade requirements.",
+      "dossierPending": "Valider le permis municipal et les interventions techniques sous licence avant de deplacer l'evier et les armoires."
+    },
+    {
+      "id": "kitchen-occupied-water-shutdown",
+      "roomKind": "kitchen",
+      "requiredElements": ["Évier", "Robinetterie"],
+      "category": "logistics",
+      "severity": "medium",
+      "occupancyState": "occupied",
+      "note": "Occupied kitchen work usually needs water shutoff planning, dust protection, and a temporary service plan during the sink-offline window.",
+      "dossierPending": "Prevoir les coupures d'eau, la protection poussiere et le service temporaire pendant les travaux de cuisine."
+    },
+    {
+      "id": "wet-zone-opening-review",
+      "roomKind": "bathroom",
+      "requiredElements": ["Douche", "Tuiles murales"],
+      "category": "inspection",
+      "severity": "high",
+      "note": "Opening wet-zone assemblies may require a more formal waterproofing and inspection sequence.",
+      "dossierPending": "Prevoir la sequence d'inspection et d'etancheite avant de refermer la zone humide."
+    },
+    {
+      "id": "bathroom-ventilation-route-review",
+      "roomKind": "bathroom",
+      "requiredElements": ["Douche", "Tuiles murales"],
+      "category": "inspection",
+      "severity": "high",
+      "note": "Shower-area rebuilds should confirm the exhaust route and extraction strategy before walls and ceilings are closed again.",
+      "dossierPending": "Confirmer le parcours d'extraction et la strategie de ventilation avant la fermeture de la salle de bain."
+    },
+    {
+      "id": "bathroom-plumbing-layout-review",
+      "roomKind": "bathroom",
+      "requiredElements": ["Douche", "Toilettes"],
+      "requiredPlumbingDisposition": ["moved", "uncertain"],
+      "category": "permit",
+      "severity": "high",
+      "note": "When multiple bathroom fixtures are opened or moved together, municipal review and licensed plumbing coordination become more likely than in a like-for-like refresh.",
+      "dossierPending": "Valider le permis municipal et la coordination plomberie avant de deplacer plusieurs appareils sanitaires."
+    },
+    {
+      "id": "bathroom-demo-hazard-screen",
+      "roomKind": "bathroom",
+      "requiredElements": ["Tuiles murales", "Plancher"],
+      "constructionPeriods": ["unknown", "pre-1960", "1960-1989"],
+      "category": "hazard",
+      "severity": "medium",
+      "note": "If the home predates 1990 or the assembly age is unknown, heavy tile demolition should trigger lead and asbestos screening plus containment review before pricing is finalized.",
+      "dossierPending": "Si la maison est plus ancienne ou d'age inconnu, prevoir le depistage plomb ou amiante avant une demolition lourde."
+    },
+    {
+      "id": "kitchen-demo-hazard-screen",
+      "roomKind": "kitchen",
+      "requiredElements": ["Dosseret", "Plancher"],
+      "constructionPeriods": ["unknown", "pre-1960", "1960-1989"],
+      "category": "hazard",
+      "severity": "medium",
+      "note": "If the kitchen finishes or adhesives are older, tile and backsplash demolition can justify lead and asbestos screening plus containment planning before the budget is locked.",
+      "dossierPending": "Si les finis sont anciens ou d'age inconnu, valider le depistage plomb ou amiante avant la depose du plancher et du dosseret."
+    },
+    {
+      "id": "bathroom-qualified-hazard-review",
+      "roomKind": "bathroom",
+      "requiredElements": ["Douche", "Tuiles murales"],
+      "constructionPeriods": ["unknown", "pre-1960", "1960-1989"],
+      "category": "hazard",
+      "severity": "high",
+      "note": "Older or unknown-age wet-zone demolition should be reviewed for qualified asbestos or lead assessment before the final demolition sequence and reserve are approved.",
+      "dossierPending": "Salle de bain ancienne ou age inconnu: prevoir une evaluation qualifiee plomb ou amiante avant la demolition de la zone humide."
+    },
+    {
+      "id": "kitchen-qualified-hazard-review",
+      "roomKind": "kitchen",
+      "requiredElements": ["Plancher"],
+      "constructionPeriods": ["unknown", "pre-1960", "1960-1989"],
+      "category": "hazard",
+      "severity": "high",
+      "note": "Older or unknown-age kitchen floor demolition should confirm whether legacy floor layers, mastics, or debris call for qualified asbestos screening before removal.",
+      "dossierPending": "Cuisine ancienne ou age inconnu: confirmer le depistage amiante du plancher avant de lancer la demolition."
+    },
+    {
+      "id": "kitchen-indoor-air-finish-review",
+      "roomKind": "kitchen",
+      "requiredElements": ["Armoires"],
+      "category": "indoor-air",
+      "severity": "medium",
+      "note": "Kitchen resets that add new cabinets, panels, adhesives, and coatings should confirm low-emission finish choices and a ventilation or airing plan before installation is treated as final.",
+      "dossierPending": "Cuisine: valider les finis faibles en emissions et le plan d'aeration avant la pose des nouvelles armoires."
+    },
+    {
+      "id": "basement-demo-hazard-screen",
+      "roomKinds": ["basement"],
+      "requiredElements": ["Plancher", "Murs"],
+      "constructionPeriods": ["unknown", "pre-1960", "1960-1989"],
+      "category": "hazard",
+      "severity": "medium",
+      "note": "If a basement finish-out opens slab-adjacent floors or wall finishes in an older or unknown-age home, legacy materials should be screened before the strip-out budget is fixed.",
+      "dossierPending": "Sous-sol ancien ou age inconnu: prevoir le depistage des materiaux a risque avant la demolition des finis."
+    },
+    {
+      "id": "basement-qualified-hazard-review",
+      "roomKinds": ["basement"],
+      "requiredElements": ["Plancher", "Murs"],
+      "constructionPeriods": ["unknown", "pre-1960", "1960-1989"],
+      "category": "hazard",
+      "severity": "high",
+      "note": "Older basement strip-outs should be reviewed for qualified asbestos or lead assessment before approving the demolition sequence, reserve, or indoor-air assumptions.",
+      "dossierPending": "Sous-sol ancien ou age inconnu: prevoir une evaluation qualifiee plomb ou amiante avant le strip-out."
+    },
+    {
+      "id": "basement-envelope-moisture-sequencing",
+      "roomKinds": ["basement"],
+      "requiredElements": ["Plancher", "Murs"],
+      "category": "inspection",
+      "severity": "high",
+      "note": "Basement finish budgets should keep drainage, crack repair, waterproofing, and slab-moisture verification ahead of insulation and finishes instead of assuming a dry envelope.",
+      "dossierPending": "Sous-sol: confirmer drainage, fissures, etancheite et humidite avant isolation et finis."
+    },
+    {
+      "id": "basement-indoor-air-remediation-review",
+      "roomKinds": ["basement"],
+      "requiredElements": ["Plancher", "Murs"],
+      "category": "indoor-air",
+      "severity": "high",
+      "note": "Basement rebuilds should confirm that moisture causes, mould residues, and air-drying steps are resolved before insulation, drywall, or finish materials are priced as ready to install.",
+      "dossierPending": "Sous-sol: confirmer assainissement, sechage et qualite d'air avant d'isoler ou refermer les murs."
+    },
+    {
+      "id": "basement-window-egress-review",
+      "roomKinds": ["basement"],
+      "requiredElements": ["Fenetres"],
+      "category": "code",
+      "severity": "high",
+      "note": "Basement window work should confirm opening size, waterproofing rebuild, and habitable-use constraints before the final envelope scope is approved.",
+      "dossierPending": "Sous-sol: verifier ouvertures, etancheite et exigences d'usage habitable avant de fermer le scope fenetres."
+    },
+    {
+      "id": "dry-room-demo-hazard-screen",
+      "roomKinds": ["bedroom", "living-room", "dining-room", "office", "hallway"],
+      "requiredElements": ["Plancher"],
+      "constructionPeriods": ["unknown", "pre-1960", "1960-1989"],
+      "category": "hazard",
+      "severity": "medium",
+      "note": "If a pre-1990 dry room refresh includes floor tear-out, older adhesives and underlayments should be screened before the budget is fixed.",
+      "dossierPending": "Si la piece seche est ancienne ou d'age inconnu, prevoir le depistage plomb ou amiante avant la depose du plancher."
+    },
+    {
+      "id": "dry-room-qualified-hazard-review",
+      "roomKinds": ["bedroom", "living-room", "dining-room", "office", "hallway"],
+      "requiredElements": ["Murs"],
+      "constructionPeriods": ["unknown", "pre-1960", "1960-1989"],
+      "category": "hazard",
+      "severity": "high",
+      "note": "Older dry-room wall opening should confirm lead-painted surfaces, suspect plaster systems, or legacy insulation before demolition sequencing and reserve are approved.",
+      "dossierPending": "Piece seche ancienne ou age inconnu: prevoir une evaluation qualifiee plomb ou amiante avant l'ouverture des murs."
+    },
+    {
+      "id": "dry-room-exterior-wall-open-review",
+      "roomKinds": ["bedroom", "living-room", "dining-room", "office", "hallway"],
+      "requiredElements": ["Murs"],
+      "category": "inspection",
+      "severity": "medium",
+      "note": "Dry-room wall openings on exterior faces should confirm insulation, air-sealing, and moisture correction before the close-up sequence and allowance are approved.",
+      "dossierPending": "Piece seche: si le mur ouvert est exterieur, confirmer isolation, etancheite a l'air et correctifs avant fermeture."
+    },
+    {
+      "id": "dry-room-indoor-air-finish-review",
+      "roomKinds": ["bedroom", "living-room", "dining-room", "office", "hallway"],
+      "requiredElements": ["Murs"],
+      "category": "indoor-air",
+      "severity": "medium",
+      "note": "Dry-room refreshes that replace wall finishes, trim, or built-ins should confirm low-emission paint, coatings, adhesives, and a staged airing plan before the room is treated as ready to occupy.",
+      "dossierPending": "Piece seche: confirmer les finis faibles en emissions et un plan d'aeration avant remise en service."
+    },
+    {
+      "id": "laundry-mechanical-review",
+      "roomKinds": ["laundry"],
+      "requiredElements": ["Laveuse", "Sécheuse"],
+      "category": "permit",
+      "severity": "high",
+      "note": "Laundry refreshes that reset the appliance wall should review drain, venting, water shutoffs, and dedicated electrical service before final pricing is approved.",
+      "dossierPending": "Valider drain, ventilation et circuits dedies avant de deplacer la zone buanderie."
+    },
+    {
+      "id": "laundry-demo-hazard-screen",
+      "roomKinds": ["laundry"],
+      "requiredElements": ["Plancher"],
+      "constructionPeriods": ["unknown", "pre-1960", "1960-1989"],
+      "category": "hazard",
+      "severity": "medium",
+      "note": "If the laundry room is older or of unknown age, floor demolition should trigger screening for legacy materials and moisture damage before pricing is fixed.",
+      "dossierPending": "Buanderie ancienne ou d'age inconnu: prevoir le depistage des materiaux a risque avant la depose du plancher."
+    },
+    {
+      "id": "laundry-qualified-hazard-review",
+      "roomKinds": ["laundry"],
+      "requiredElements": ["Plancher"],
+      "constructionPeriods": ["unknown", "pre-1960", "1960-1989"],
+      "category": "hazard",
+      "severity": "high",
+      "note": "Older laundry strip-outs should be reviewed for qualified asbestos or lead assessment before demolition sequencing and reserve assumptions are approved.",
+      "dossierPending": "Buanderie ancienne ou age inconnu: prevoir une evaluation qualifiee plomb ou amiante avant la demolition."
+    },
+    {
+      "id": "laundry-dryer-exhaust-route-review",
+      "roomKinds": ["laundry"],
+      "requiredElements": ["Sécheuse"],
+      "category": "code",
+      "severity": "high",
+      "note": "Laundry updates should confirm the dryer exhaust route, exterior discharge, and service conditions before the appliance wall is closed and priced as final.",
+      "dossierPending": "Buanderie: confirmer le parcours d'evacuation de la secheuse et sa sortie exterieure avant fermeture."
+    },
+    {
+      "id": "laundry-overflow-protection-review",
+      "roomKinds": ["laundry"],
+      "requiredElements": ["Laveuse", "Plancher"],
+      "category": "logistics",
+      "severity": "medium",
+      "note": "Laundry refreshes should confirm overflow protection, shutoff access, and floor resilience before the final finish package and reserve are approved.",
+      "dossierPending": "Buanderie: confirmer protection contre debordement, acces aux vannes et resilience du plancher avant budget final."
+    },
+    {
+      "id": "laundry-indoor-air-humidity-review",
+      "roomKinds": ["laundry"],
+      "requiredElements": ["Laveuse", "Sécheuse"],
+      "category": "indoor-air",
+      "severity": "medium",
+      "note": "Laundry work should confirm humidity control, dryer exhaust performance, and finish choices that can tolerate recurring moisture without trapping odours or pollutants.",
+      "dossierPending": "Buanderie: confirmer gestion d'humidite, evacuation de la secheuse et finis resistants avant fermeture."
+    },
+    {
+      "id": "condo-protection-package",
+      "roomKind": "any",
+      "requiredElements": [],
+      "category": "logistics",
+      "severity": "medium",
+      "propertyType": "condo",
+      "occupancyState": "occupied",
+      "note": "Expect protection package requirements, elevator coordination, and debris movement limits in occupied condos."
+    },
+    {
+      "id": "plumbing-fixture-like-for-like",
+      "roomKind": "bathroom",
+      "requiredElements": ["Toilettes"],
+      "requiredPlumbingDisposition": ["maintained"],
+      "category": "permit",
+      "severity": "low",
+      "note": "Like-for-like fixture swaps usually avoid permit escalation, but rough-in movement does not.",
+      "dossierPending": "Verifier si le remplacement reste vraiment like-for-like ou si le rough-in est deplace."
+    }
+  ]
+}

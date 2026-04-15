@@ -1,0 +1,615 @@
+{
+  "catalogVersion": 1,
+  "datasetLabel": "Quebec renovation market context catalog",
+  "region": "Quebec",
+  "entries": [
+    {
+      "id": "qc-market-macro-interior-2026",
+      "entryKind": "macro",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "label": "Contexte interieur residentiel Quebec",
+      "summary": "Le marche interieur residentiel reste surtout sensible a la disponibilite des corps de metier, a la qualite du releve et a la coordination des sequences plus qu'a la seule finition.",
+      "regions": ["any"],
+      "roomKinds": ["any"],
+      "propertyTypes": ["any"],
+      "constructionPeriods": ["any"],
+      "transitionKinds": ["any"],
+      "pricingScenarioKeys": ["any"],
+      "marketTempo": "firm",
+      "laborPressure": "elevated",
+      "materialPressure": "moderate",
+      "coordinationPressure": "elevated",
+      "timingSignals": [
+        "Les calendriers se resserrent surtout autour des slots plomberie, electricite, membrane et pose finale.",
+        "Les releves et selections confirmes en amont reduisent mieux la variance que la simple chasse au meilleur prix."
+      ],
+      "dominantCostDrivers": [
+        "coordination multi-corps de metier",
+        "qualite du releve et des hypotheses de depart",
+        "logistique chantier et protection en site occupe"
+      ],
+      "riskSignals": [
+        "les petites portees techniques sortent vite du refresh quand les services bougent",
+        "un angle photo ou un releve incomplet maintient une part de variance meme si les finis semblent choisis"
+      ],
+      "opportunitySignals": [
+        "figer la sequence et les selections principales avant achat comprime la derive",
+        "calibrer la region chantier par ville ou code postal renforce la lecture des reperes prix"
+      ],
+      "programSignals": [
+        "Garder les aides, subventions ou programmes d'efficacite dans une lane distincte du budget brut client."
+      ],
+      "roiSignal": "La valeur percue vient surtout de la lisibilite du scope, de la durabilite et de la reduction des reprises.",
+      "budgetSignals": [
+        "Distinguer budget brut client, sous-total travaux, taxes, permis et reserve avant de comparer les scenarios.",
+        "Les petits projets techniques paraissent vite chers au pied carre parce que mobilisation, protection et coordination y pesent davantage."
+      ],
+      "costCompositionSignals": [
+        "Assembler le chiffrage par blocs: demolition-protection, structure-supports, services, enveloppe-finition, coordination-closeout.",
+        "Dans les interieurs techniques, la part main-d'oeuvre et coordination depasse vite la simple lecture materiaux."
+      ],
+      "unitPriceSignals": [
+        "Utiliser les ratios ou prix unitaires comme garde-fou, pas comme moteur unique de soumission sur petits interieurs techniques.",
+        "Quelques points de service ou de support peuvent deformer le ratio au pied carre plus qu'un choix de finition standard."
+      ],
+      "taxPermitSignals": [
+        "Presenter TPS-TVQ, frais de permis, stationnement, occupation ou logistique hors sous-total travaux pour garder la comparaison lisible."
+      ],
+      "methodologySignals": [
+        "Monter une fourchette par scenario avec hypotheses explicites, puis ajouter une reserve distincte selon risque cache, age du batiment et precision du releve.",
+        "Croiser benchmarks publics, baremes regionaux, paniers materiaux dates et cas reels revus plutot qu'un unique proxy."
+      ],
+      "sourceNotes": [
+        "Corpus technique utilisateur - signaux macro Quebec"
+      ],
+      "effectiveDate": "2026-01-01",
+      "validThrough": "2026-12-31"
+    },
+    {
+      "id": "qc-market-region-grand-montreal-2026",
+      "entryKind": "regional-profile",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "label": "Grand Montreal",
+      "summary": "La pression se concentre sur la coordination en immeuble, la protection des lieux et les fenetres d'intervention serrees.",
+      "regions": ["Grand Montreal"],
+      "roomKinds": ["any"],
+      "propertyTypes": ["any"],
+      "constructionPeriods": ["any"],
+      "transitionKinds": ["any"],
+      "pricingScenarioKeys": ["any"],
+      "marketTempo": "firm",
+      "laborPressure": "elevated",
+      "materialPressure": "moderate",
+      "coordinationPressure": "elevated",
+      "timingSignals": [
+        "Les fenetres en condo ou milieu dense se comparent davantage sur l'acces et les horaires que sur le seul panier materiau."
+      ],
+      "dominantCostDrivers": [
+        "logistique condo ou milieu dense",
+        "protections et manutention",
+        "coordination corps de metier"
+      ],
+      "riskSignals": [
+        "les restrictions d'acces et de bruit rallongent vite les petites portees",
+        "la disponibilite installateurs pese davantage que la variation de finition sur les interieurs techniques"
+      ],
+      "opportunitySignals": [
+        "un scope fige et une validation d'acces tot permettent de mieux tenir la fourchette"
+      ],
+      "programSignals": [
+        "Verifier separement les couts de stationnement, occupation domaine public ou ascenseur reserve si applicables."
+      ],
+      "roiSignal": "La perception de qualite depend fortement d'une execution propre sans accrocs logistiques visibles.",
+      "sourceNotes": [
+        "Corpus technique utilisateur - signal regional Grand Montreal"
+      ],
+      "effectiveDate": "2026-01-01",
+      "validThrough": "2026-12-31"
+    },
+    {
+      "id": "qc-market-region-capitale-nationale-2026",
+      "entryKind": "regional-profile",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "label": "Capitale-Nationale",
+      "summary": "Le marche reste lisible mais la coordination des services et la reservation des fenetres d'installation demeurent structurantes sur les pieces techniques.",
+      "regions": ["Capitale-Nationale"],
+      "roomKinds": ["any"],
+      "propertyTypes": ["any"],
+      "constructionPeriods": ["any"],
+      "transitionKinds": ["any"],
+      "pricingScenarioKeys": ["any"],
+      "marketTempo": "stable",
+      "laborPressure": "moderate",
+      "materialPressure": "moderate",
+      "coordinationPressure": "moderate",
+      "timingSignals": [
+        "Les delais sont plus lisibles quand les selections et gabarits sont bloques avant demolition."
+      ],
+      "dominantCostDrivers": [
+        "coordination des services",
+        "fabrication sur mesure et gabarits",
+        "sequencement propre des reprises"
+      ],
+      "riskSignals": [
+        "les changements tardifs de selection creent plus de derive que la base regionale elle-meme"
+      ],
+      "opportunitySignals": [
+        "les validations de chantier amont et la conservation des implantations existantes tiennent mieux la fourchette"
+      ],
+      "programSignals": [
+        "Isoler les aides eventuelles pour electrification, enveloppe ou efficacite de la comparaison budgetaire brute."
+      ],
+      "roiSignal": "La valeur est mieux preservee quand les interventions techniques restent lisibles et documentees.",
+      "sourceNotes": [
+        "Corpus technique utilisateur - signal regional Capitale-Nationale"
+      ],
+      "effectiveDate": "2026-01-01",
+      "validThrough": "2026-12-31"
+    },
+    {
+      "id": "qc-market-region-quebec-regional-2026",
+      "entryKind": "regional-profile",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "label": "Quebec Regional",
+      "summary": "Hors grands poles, la variance vient surtout des deplacements, des lots specialises et de la profondeur du releve initial.",
+      "regions": ["Quebec Regional", "Outaouais", "Mauricie-Centre-du-Quebec", "Bas-Saint-Laurent", "Saguenay-Lac-Saint-Jean"],
+      "roomKinds": ["any"],
+      "propertyTypes": ["any"],
+      "constructionPeriods": ["any"],
+      "transitionKinds": ["any"],
+      "pricingScenarioKeys": ["any"],
+      "marketTempo": "stable",
+      "laborPressure": "moderate",
+      "materialPressure": "moderate",
+      "coordinationPressure": "moderate",
+      "timingSignals": [
+        "Les slots specialises et le regroupement d'interventions pèsent davantage sur la cadence que le simple panier materiau."
+      ],
+      "dominantCostDrivers": [
+        "mobilisation et deplacements",
+        "lots specialises moins frequents",
+        "coordination releve achat installation"
+      ],
+      "riskSignals": [
+        "un scope flou ou morcele augmente vite les couts indirects dans les zones hors grand pole"
+      ],
+      "opportunitySignals": [
+        "regrouper les validations et achats par lot reduit mieux la friction chantier"
+      ],
+      "programSignals": [
+        "Verifier separement les primes locales ou regionales liees aux travaux energetiques avant de les soustraire du budget."
+      ],
+      "roiSignal": "La valeur se tient mieux quand le scope est compact, sequence et documente.",
+      "sourceNotes": [
+        "Corpus technique utilisateur - signal regional Quebec diffuse"
+      ],
+      "effectiveDate": "2026-01-01",
+      "validThrough": "2026-12-31"
+    },
+    {
+      "id": "qc-market-region-estrie-2026",
+      "entryKind": "regional-profile",
+      "reviewStatus": "pending-review",
+      "confidenceLabel": "low",
+      "label": "Estrie",
+      "summary": "Le marche combine logiques de proximite et lots techniques plus sensibles au regroupement d'interventions.",
+      "regions": ["Estrie"],
+      "roomKinds": ["any"],
+      "propertyTypes": ["any"],
+      "constructionPeriods": ["any"],
+      "transitionKinds": ["any"],
+      "pricingScenarioKeys": ["any"],
+      "marketTempo": "stable",
+      "laborPressure": "moderate",
+      "materialPressure": "moderate",
+      "coordinationPressure": "moderate",
+      "timingSignals": [
+        "A consolider apres revue terrain complementaire."
+      ],
+      "dominantCostDrivers": [
+        "coordination locale",
+        "regroupement des lots techniques"
+      ],
+      "riskSignals": [
+        "a confirmer"
+      ],
+      "opportunitySignals": [
+        "a confirmer"
+      ],
+      "programSignals": [
+        "a confirmer"
+      ],
+      "roiSignal": "a confirmer",
+      "sourceNotes": [
+        "Corpus technique utilisateur - signal regional Estrie a revoir"
+      ],
+      "effectiveDate": "2026-01-01",
+      "validThrough": "2026-12-31"
+    },
+    {
+      "id": "qc-market-room-bathroom-2026",
+      "entryKind": "room-profile",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "label": "Salle de bain technique",
+      "summary": "Les petites pieces humides restent d'abord tirees par la plomberie, l'etancheite et la coordination des sequences, avant la simple qualite de tuile ou de vanite.",
+      "regions": ["any"],
+      "roomKinds": ["bathroom"],
+      "propertyTypes": ["any"],
+      "constructionPeriods": ["any"],
+      "transitionKinds": ["any", "complete"],
+      "pricingScenarioKeys": ["bathroom-renovation", "full-room-renovation", "any"],
+      "marketTempo": "firm",
+      "laborPressure": "elevated",
+      "materialPressure": "moderate",
+      "coordinationPressure": "elevated",
+      "timingSignals": [
+        "Prevoir la sequence ouverture, plomberie, membrane et remise en service comme le vrai point de tension du lot."
+      ],
+      "dominantCostDrivers": [
+        "plomberie et drainage",
+        "etancheite et supports",
+        "coordination multi-metiers sur petite surface"
+      ],
+      "riskSignals": [
+        "deplacement de services et humidite cachee font vite sortir la piece du simple refresh",
+        "ventilation et reprises de support restent structurantes meme avec des selections standardisees"
+      ],
+      "opportunitySignals": [
+        "conserver l'implantation des points d'eau tient mieux la fourchette",
+        "figer les selections avant ouverture reduit les reprises et gabarits perdus"
+      ],
+      "programSignals": [
+        "Si ventilation, extraction ou efficacite eau changent avec d'autres travaux, verifier les aides dans une lane separee."
+      ],
+      "roiSignal": "La valeur vient surtout de la durabilite, de la salubrite et de la perception de remise a niveau complete.",
+      "sourceNotes": [
+        "Corpus technique utilisateur - poste salle de bain Quebec"
+      ],
+      "effectiveDate": "2026-01-01",
+      "validThrough": "2026-12-31"
+    },
+    {
+      "id": "qc-market-room-bathroom-pre1960-2026",
+      "entryKind": "room-profile",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "label": "Salle de bain maison ancienne",
+      "summary": "Dans le bati ancien, la salle de bain bascule vite vers reprises de support, mise a niveau ventilation-services et surprises d'ouverture; la reserve suit d'abord l'etat du bati.",
+      "regions": ["any"],
+      "roomKinds": ["bathroom"],
+      "propertyTypes": ["any"],
+      "constructionPeriods": ["pre-1960"],
+      "transitionKinds": ["any", "complete", "conversion"],
+      "pricingScenarioKeys": ["bathroom-renovation", "full-room-renovation", "any"],
+      "marketTempo": "firm",
+      "laborPressure": "elevated",
+      "materialPressure": "moderate",
+      "coordinationPressure": "elevated",
+      "timingSignals": [
+        "Verifier pentes, supports, ventilation et capacite electrique en amont evite de decouvrir le vrai scope a l'ouverture."
+      ],
+      "dominantCostDrivers": [
+        "reprises de support et hors d'aplomb",
+        "mise a niveau ventilation, plomberie et electricite",
+        "gestion des surprises apres ouverture"
+      ],
+      "riskSignals": [
+        "les sous-couches, niveaux et traces d'humidite font vite passer la piece d'un refresh a une rehabilitation technique",
+        "les reserves trop faibles sous-estiment surtout le bati et les services existants, pas la tuile ou la vanite"
+      ],
+      "opportunitySignals": [
+        "des sondages cibles et un scenario maison ancienne separent mieux correctif technique et finition"
+      ],
+      "programSignals": [
+        "Verifier separement les aides si la remise a niveau touche ventilation, etancheite ou efficacite eau."
+      ],
+      "roiSignal": "La valeur tient surtout a la salubrite, a la fiabilite technique et a la reduction des reprises futures.",
+      "budgetSignals": [
+        "Prevoir une reserve distincte d'investigation et de reprise support-services avant d'etirer le budget finition."
+      ],
+      "costCompositionSignals": [
+        "Dans l'ancien, la part corrective support-services depasse vite le poste finition visible."
+      ],
+      "unitPriceSignals": [
+        "Le ratio au pied carre masque vite la reprise de structure, de niveau et de ventilation sur une petite piece humide."
+      ],
+      "taxPermitSignals": [
+        "Presenter a part verification code, permis et reinspection potentielle si ventilation ou services sont repris."
+      ],
+      "methodologySignals": [
+        "Basculer sur un scenario maison ancienne si releve, photos ou historique ne ferment pas les hypotheses support-services."
+      ],
+      "sourceNotes": [
+        "Corpus technique utilisateur - salle de bain maison ancienne Quebec"
+      ],
+      "effectiveDate": "2026-01-01",
+      "validThrough": "2026-12-31"
+    },
+    {
+      "id": "qc-market-room-kitchen-2026",
+      "entryKind": "room-profile",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "label": "Cuisine et kitchenette",
+      "summary": "Les cuisines se jouent surtout sur les services, l'ebanisterie, les gabarits et la coordination d'installation plutot que sur le seul prix facade par facade.",
+      "regions": ["any"],
+      "roomKinds": ["kitchen"],
+      "propertyTypes": ["any"],
+      "constructionPeriods": ["any"],
+      "transitionKinds": ["any", "complete", "conversion"],
+      "pricingScenarioKeys": ["kitchen-renovation", "compact-kitchenette-installation", "bathroom-to-kitchenette-conversion", "any"],
+      "marketTempo": "firm",
+      "laborPressure": "elevated",
+      "materialPressure": "moderate",
+      "coordinationPressure": "elevated",
+      "timingSignals": [
+        "Le vrai verrou se place souvent entre releve, commande armoires/comptoirs et rough-in services."
+      ],
+      "dominantCostDrivers": [
+        "armoires et comptoirs",
+        "adaptation plomberie, electricite et ventilation",
+        "gabarits et coordination pose finale"
+      ],
+      "riskSignals": [
+        "les changements d'implantation et les appareils non figes augmentent vite les avenants",
+        "les conversions de programme restent beaucoup plus sensibles que les simples remplacements"
+      ],
+      "opportunitySignals": [
+        "bloquer triangle de travail, appareils et prises avant achat reduit la variance",
+        "rester proche des services existants protege mieux la fourchette"
+      ],
+      "programSignals": [
+        "Traiter a part toute aide liee a l'electrification ou a des appareils plus performants."
+      ],
+      "roiSignal": "La valeur est surtout portee par l'usage quotidien, la lisibilite du plan et la qualite percue des lignes principales.",
+      "sourceNotes": [
+        "Corpus technique utilisateur - poste cuisine Quebec"
+      ],
+      "effectiveDate": "2026-01-01",
+      "validThrough": "2026-12-31"
+    },
+    {
+      "id": "qc-market-room-kitchen-conversion-2026",
+      "entryKind": "room-profile",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "label": "Conversion kitchenette et cuisine compacte",
+      "summary": "Les conversions vers kitchenette ou cuisine compacte sont d'abord tirees par ajout de services, ventilation, puissance, degagements et validations de code avant le mobilier.",
+      "regions": ["any"],
+      "roomKinds": ["kitchen"],
+      "propertyTypes": ["any"],
+      "constructionPeriods": ["any"],
+      "transitionKinds": ["conversion"],
+      "pricingScenarioKeys": ["compact-kitchenette-installation", "bathroom-to-kitchenette-conversion"],
+      "marketTempo": "firm",
+      "laborPressure": "elevated",
+      "materialPressure": "moderate",
+      "coordinationPressure": "elevated",
+      "timingSignals": [
+        "Le verrou projet se place sur validation services, hotte-evacuation, puissance et gabarits avant commande du mobilier."
+      ],
+      "dominantCostDrivers": [
+        "ajout ou deplacement de plomberie, electricite et ventilation",
+        "mobilier compact et appareils",
+        "coordination code, acces et mise en service"
+      ],
+      "riskSignals": [
+        "une conversion parait compacte sur plan mais change vite de categorie si evacuation, puissance ou parcours services s'ouvrent",
+        "les appareils non figes et les contraintes de hotte ou recirculation multiplient vite les avenants"
+      ],
+      "opportunitySignals": [
+        "separer tot le lot technique du lot mobilier-appareils garde la lecture budgetaire plus honnete"
+      ],
+      "programSignals": [
+        "Verifier a part les aides eventuelles liees a l'electrification ou aux appareils performants."
+      ],
+      "roiSignal": "La valeur depend de l'usage reel, de la conformite et de la lisibilite du mini-programme plus que du seul lineaire de caissons.",
+      "budgetSignals": [
+        "Ventiler des le depart services-code, mobilier-surfaces et appareils pour eviter qu'une kitchenette soit lue comme un simple lot armoires."
+      ],
+      "costCompositionSignals": [
+        "Sur conversion, les couts services et coordination pesent souvent autant ou plus que le mobilier visible."
+      ],
+      "unitPriceSignals": [
+        "Le prix unitaire par pied carre perd vite son sens quand la piece change de programme et de reseaux."
+      ],
+      "taxPermitSignals": [
+        "Isoler permis, verification ventilation et adaptations electriques hors sous-total mobilier-appareils."
+      ],
+      "methodologySignals": [
+        "Monter un scenario conversion avec hypothese de parcours techniques, puis resserrer apres validation hotte, puissance et acces."
+      ],
+      "sourceNotes": [
+        "Corpus technique utilisateur - kitchenette et conversion cuisine Quebec"
+      ],
+      "effectiveDate": "2026-01-01",
+      "validThrough": "2026-12-31"
+    },
+    {
+      "id": "qc-market-room-basement-2026",
+      "entryKind": "room-profile",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "label": "Sous-sol et conversion habitable",
+      "summary": "Le sous-sol reste pilote par l'humidite, l'enveloppe, l'isolation, la hauteur libre et les exigences de conversion habitable avant les simples finis.",
+      "regions": ["any"],
+      "roomKinds": ["basement"],
+      "propertyTypes": ["any"],
+      "constructionPeriods": ["any"],
+      "transitionKinds": ["any", "complete", "conversion"],
+      "pricingScenarioKeys": ["full-room-renovation", "any"],
+      "marketTempo": "stable",
+      "laborPressure": "moderate",
+      "materialPressure": "moderate",
+      "coordinationPressure": "elevated",
+      "timingSignals": [
+        "La cadence depend d'abord de la fermeture des points humidite, enveloppe et egress avant de parler finition."
+      ],
+      "dominantCostDrivers": [
+        "humidite et enveloppe",
+        "isolation et divisions",
+        "egress, ventilation et securite"
+      ],
+      "riskSignals": [
+        "un sous-sol qui passe en espace habitable change vite de categorie technique et de reserve",
+        "les reprises dalle, drainage, fissures ou odeurs ont plus d'impact que les choix de peinture"
+      ],
+      "opportunitySignals": [
+        "fermer d'abord l'enveloppe et la strategy humidite reduit les reprises aval"
+      ],
+      "programSignals": [
+        "Verifier a part les aides liees a l'enveloppe, l'isolation ou la performance energetique."
+      ],
+      "roiSignal": "La valeur depend surtout de l'habitabilite reelle, du confort et de la confiance sur la durabilite de l'enveloppe.",
+      "sourceNotes": [
+        "Corpus technique utilisateur - poste sous-sol Quebec"
+      ],
+      "effectiveDate": "2026-01-01",
+      "validThrough": "2026-12-31"
+    },
+    {
+      "id": "qc-market-room-basement-pre1960-2026",
+      "entryKind": "room-profile",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "label": "Sous-sol maison ancienne",
+      "summary": "En maison ancienne, le sous-sol se calibre d'abord sur humidite, dalle, isolation, egress et ventilation; les finis restent secondaires tant que l'enveloppe n'est pas fermee.",
+      "regions": ["any"],
+      "roomKinds": ["basement"],
+      "propertyTypes": ["any"],
+      "constructionPeriods": ["pre-1960"],
+      "transitionKinds": ["any", "complete", "conversion"],
+      "pricingScenarioKeys": ["full-room-renovation", "any"],
+      "marketTempo": "stable",
+      "laborPressure": "moderate",
+      "materialPressure": "moderate",
+      "coordinationPressure": "elevated",
+      "timingSignals": [
+        "Confirmer drainage, hauteur libre, fissures, odeurs et points froids avant de promettre une cadence finition."
+      ],
+      "dominantCostDrivers": [
+        "humidite et reprises dalle-enveloppe",
+        "isolation, ventilation et securite",
+        "egress et habitabilite"
+      ],
+      "riskSignals": [
+        "un sous-sol ancien change vite de reserve quand drainage, odeurs, fissures ou isolation manquante se confirment",
+        "l'habitabilite theorique ne vaut pas validation tant que enveloppe et issues ne sont pas fermees"
+      ],
+      "opportunitySignals": [
+        "phaser d'abord l'investigation humidite-enveloppe evite de sous-estimer la conversion"
+      ],
+      "programSignals": [
+        "Verifier separement les aides enveloppe-isolation avant de les soustraire du budget brut."
+      ],
+      "roiSignal": "La valeur vient surtout d'un espace vraiment sain, sec et habitable.",
+      "budgetSignals": [
+        "Garder une reserve humidite-enveloppe distincte du budget de divisions et finis."
+      ],
+      "costCompositionSignals": [
+        "Dans l'ancien, drainage, isolation, ventilation et reprises dalle peuvent prendre le dessus sur cloisons et planchers."
+      ],
+      "unitPriceSignals": [
+        "Le ratio au pied carre masque mal l'ecart entre un sous-sol cosmetique et un sous-sol rendu habitable."
+      ],
+      "taxPermitSignals": [
+        "Presenter a part verification de conformite, permis de conversion et eventuels frais d'inspection."
+      ],
+      "methodologySignals": [
+        "Traiter le sous-sol en etapes: diagnostic enveloppe, faisabilite habitable, puis scenario finition."
+      ],
+      "sourceNotes": [
+        "Corpus technique utilisateur - sous-sol maison ancienne Quebec"
+      ],
+      "effectiveDate": "2026-01-01",
+      "validThrough": "2026-12-31"
+    },
+    {
+      "id": "qc-market-room-laundry-2026",
+      "entryKind": "room-profile",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "label": "Buanderie et zone utilitaire",
+      "summary": "La buanderie varie surtout selon l'eau, le drain, la ventilation, les protections et les rangements integres plutot que par la finition seule.",
+      "regions": ["any"],
+      "roomKinds": ["laundry"],
+      "propertyTypes": ["any"],
+      "constructionPeriods": ["any"],
+      "transitionKinds": ["any", "complete"],
+      "pricingScenarioKeys": ["full-room-renovation", "any"],
+      "marketTempo": "stable",
+      "laborPressure": "moderate",
+      "materialPressure": "moderate",
+      "coordinationPressure": "moderate",
+      "timingSignals": [
+        "Le lot tient mieux quand drain, alimentation, evacuation et degagements appareils sont bloques avant depose."
+      ],
+      "dominantCostDrivers": [
+        "services eau et drain",
+        "ventilation secheuse",
+        "rangements et surfaces utilitaires"
+      ],
+      "riskSignals": [
+        "les petits deplacements de drain ou la gestion de debordement changent vite l'ordre de grandeur"
+      ],
+      "opportunitySignals": [
+        "un plan simple sur appareils et rangements limite les reprises techniques"
+      ],
+      "programSignals": [
+        "Traiter separement les gains eventuels lies a des appareils plus efficaces."
+      ],
+      "roiSignal": "La valeur est principalement usage, ergonomie et reduction des risques de fuite ou d'entretien.",
+      "sourceNotes": [
+        "Corpus technique utilisateur - poste buanderie Quebec"
+      ],
+      "effectiveDate": "2026-01-01",
+      "validThrough": "2026-12-31"
+    },
+    {
+      "id": "qc-market-room-dry-room-2026",
+      "entryKind": "room-profile",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "label": "Piece seche et remise a niveau interieure",
+      "summary": "Les pieces seches tiennent mieux leurs fourchettes tant que le scope reste clair sur l'enveloppe, l'electricite et les reprises de support plutot que sur un refresh purement cosmetique presume.",
+      "regions": ["any"],
+      "roomKinds": ["office", "bedroom", "living-room", "dining-room", "hallway", "entryway"],
+      "propertyTypes": ["any"],
+      "constructionPeriods": ["any"],
+      "transitionKinds": ["any", "complete"],
+      "pricingScenarioKeys": ["full-room-renovation", "any"],
+      "marketTempo": "stable",
+      "laborPressure": "moderate",
+      "materialPressure": "moderate",
+      "coordinationPressure": "moderate",
+      "timingSignals": [
+        "Le marche reste plus lisible si les reprises murales, electriques et plancher sont vues comme un lot complet plutot qu'en gestes isoles."
+      ],
+      "dominantCostDrivers": [
+        "reprises de support et finition",
+        "eclairage et electricite",
+        "plancher et alignements"
+      ],
+      "riskSignals": [
+        "les maisons anciennes basculent vite vers des reprises plus lourdes si les murs, circuits ou sous-planchers sont sous-estimes"
+      ],
+      "opportunitySignals": [
+        "un releve clair des surfaces, moulures, portes et circuits protege mieux le budget qu'une hypothese cosmetique"
+      ],
+      "programSignals": [
+        "Verifier separement toute aide liee a l'enveloppe ou au confort si la piece touche un mur exterieur ou l'eclairage."
+      ],
+      "roiSignal": "La valeur est surtout perceptive: clarte, finition propre et reduction des reprises visibles.",
+      "sourceNotes": [
+        "Corpus technique utilisateur - poste piece seche Quebec"
+      ],
+      "effectiveDate": "2026-01-01",
+      "validThrough": "2026-12-31"
+    }
+  ]
+}

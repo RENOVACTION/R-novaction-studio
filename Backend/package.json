@@ -1,0 +1,40 @@
+{
+  "name": "desiagn-backend",
+  "version": "1.0.0",
+  "description": "Backend Express pour logiciel de design assiste par IA.",
+  "main": "server.js",
+  "scripts": {
+    "export:provider-billing-ledger": "node scripts/exportProviderBillingLedger.js",
+    "export:provider-billing-invoices": "node scripts/exportProviderBillingInvoiceBatches.js",
+    "import:estimate-submission-playbooks": "node scripts/importEstimateSubmissionPlaybooks.js",
+    "import:estimate-quote-examples": "node scripts/importEstimateQuoteExamples.js",
+    "import:municipal-permit-profiles": "node scripts/importMunicipalPermitProfiles.js",
+    "import:estimate-room-blueprints": "node scripts/importEstimateRoomBlueprints.js",
+    "import:quebec-knowledge": "node scripts/importQuebecKnowledgeCatalogs.js",
+    "import:estimate-benchmarks": "node scripts/importEstimatePublishedBenchmarks.js",
+    "import:estimate-real-jobs": "node scripts/importEstimateRealJobRecords.js",
+    "import:provider-billing-invoice-batch": "node scripts/importProviderBillingInvoiceBatch.js",
+    "reconcile:provider-billing-ledger": "node scripts/reconcileProviderBillingLedger.js",
+    "review:estimate-real-jobs": "node scripts/reviewEstimateRealJobRecords.js",
+    "start": "node server.js",
+    "test": "node --test tests/*.test.js",
+    "validate:estimate-submission-playbooks": "node scripts/importEstimateSubmissionPlaybooks.js --validate",
+    "validate:estimate-quote-examples": "node scripts/importEstimateQuoteExamples.js --validate",
+    "validate:municipal-permit-profiles": "node scripts/importMunicipalPermitProfiles.js --validate",
+    "validate:estimate-room-blueprints": "node scripts/importEstimateRoomBlueprints.js --validate",
+    "validate:quebec-knowledge": "node scripts/importQuebecKnowledgeCatalogs.js --validate",
+    "validate:estimate-benchmarks": "node scripts/importEstimatePublishedBenchmarks.js --validate",
+    "validate:estimate-real-jobs": "node scripts/importEstimateRealJobRecords.js --validate"
+  },
+  "dependencies": {
+    "axios": "^1.8.4",
+    "compression": "^1.8.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "replicate": "^1.4.0",
+    "sharp": "^0.34.5",
+    "sql.js": "^1.13.0",
+    "stripe": "^22.0.1"
+  }
+}

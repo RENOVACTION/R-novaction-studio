@@ -1,0 +1,105 @@
+{
+  "catalogVersion": 1,
+  "benchmarks": [
+    {
+      "id": "k-faucet-benchmark",
+      "roomKind": "kitchen",
+      "elementName": "Robinetterie",
+      "supplierGroup": "home-center-and-plumbing-showroom",
+      "observedRange": { "low": 180, "high": 950 },
+      "leadTimeDays": { "low": 0, "high": 14 },
+      "sampleCount": 42,
+      "suppliers": ["Home Depot Canada", "RONA", "Wolseley"]
+    },
+    {
+      "id": "k-sink-benchmark",
+      "roomKind": "kitchen",
+      "elementName": "Évier",
+      "supplierGroup": "home-center-and-kitchen-supplier",
+      "observedRange": { "low": 280, "high": 1450 },
+      "leadTimeDays": { "low": 0, "high": 21 },
+      "sampleCount": 35,
+      "suppliers": ["Home Depot Canada", "Costco", "Wayfair"]
+    },
+    {
+      "id": "k-backsplash-benchmark",
+      "roomKind": "kitchen",
+      "elementName": "Dosseret",
+      "supplierGroup": "tile-showroom-and-home-center",
+      "observedRangePerSqFt": { "low": 12, "high": 75 },
+      "leadTimeDays": { "low": 0, "high": 21 },
+      "sampleCount": 41,
+      "suppliers": ["Centura", "Home Depot Canada", "RONA"]
+    },
+    {
+      "id": "bathroom-vanity-benchmark",
+      "roomKind": "bathroom",
+      "elementName": "Meuble lavabo",
+      "supplierGroup": "home-center-and-bathroom-showroom",
+      "observedRange": { "low": 650, "high": 2600 },
+      "leadTimeDays": { "low": 0, "high": 28 },
+      "sampleCount": 48,
+      "suppliers": ["Home Depot Canada", "Bath Depot", "Wayfair"]
+    },
+    {
+      "id": "bathroom-faucet-benchmark",
+      "roomKind": "bathroom",
+      "elementName": "Robinetterie",
+      "supplierGroup": "bathroom-fixtures",
+      "observedRange": { "low": 110, "high": 880 },
+      "leadTimeDays": { "low": 0, "high": 21 },
+      "sampleCount": 37,
+      "suppliers": ["Bath Depot", "Home Depot Canada", "Wolseley"]
+    },
+    {
+      "id": "bathroom-sink-benchmark",
+      "roomKind": "bathroom",
+      "elementName": "Lavabo",
+      "supplierGroup": "bathroom-fixtures",
+      "observedRange": { "low": 140, "high": 740 },
+      "leadTimeDays": { "low": 0, "high": 21 },
+      "sampleCount": 31,
+      "suppliers": ["Bath Depot", "Home Depot Canada", "American Standard distributors"]
+    },
+    {
+      "id": "bathroom-vanity-top-benchmark",
+      "roomKind": "bathroom",
+      "elementName": "Comptoir lavabo",
+      "supplierGroup": "bathroom-vanity-top",
+      "observedRange": { "low": 320, "high": 1450 },
+      "leadTimeDays": { "low": 7, "high": 28 },
+      "sampleCount": 22,
+      "suppliers": ["Bath Depot", "Home Depot Canada", "Local fabricators"]
+    },
+    {
+      "id": "bathroom-toilet-benchmark",
+      "roomKind": "bathroom",
+      "elementName": "Toilettes",
+      "supplierGroup": "bathroom-fixtures",
+      "observedRange": { "low": 220, "high": 980 },
+      "leadTimeDays": { "low": 0, "high": 14 },
+      "sampleCount": 28,
+      "suppliers": ["Home Depot Canada", "Bath Depot", "RONA"]
+    },
+    {
+      "id": "bathroom-shower-benchmark",
+      "roomKind": "bathroom",
+      "elementName": "Douche",
+      "supplierGroup": "bathroom-shower-showroom",
+      "observedRange": { "low": 250, "high": 1800 },
+      "leadTimeDays": { "low": 0, "high": 28 },
+      "sampleCount": 34,
+      "suppliers": ["Bath Depot", "Maax", "American Standard distributors"]
+    },
+    {
+      "id": "countertop-fabrication-benchmark",
+      "roomKind": "kitchen",
+      "elementName": "Comptoirs",
+      "supplierGroup": "fabricator-benchmark",
+      "observedRangePerSqFt": { "low": 90, "high": 240 },
+      "leadTimeDays": { "low": 7, "high": 35 },
+      "sampleCount": 19,
+      "suppliers": ["Stone fabricators Grand Montréal"]
+    }
+  ]
+}

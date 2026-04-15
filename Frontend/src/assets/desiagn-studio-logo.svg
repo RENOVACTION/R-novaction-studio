@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640" fill="none">
+  <defs>
+    <linearGradient id="frameLight" x1="120" y1="84" x2="493" y2="466" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FBF6EE"/>
+      <stop offset="0.45" stop-color="#D8D3CB"/>
+      <stop offset="1" stop-color="#9E9587"/>
+    </linearGradient>
+    <linearGradient id="frameWarm" x1="383" y1="121" x2="503" y2="470" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#E6CC8C"/>
+      <stop offset="0.56" stop-color="#BC9450"/>
+      <stop offset="1" stop-color="#84622C"/>
+    </linearGradient>
+    <linearGradient id="wordWarm" x1="232" y1="0" x2="640" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#E8CF94"/>
+      <stop offset="1" stop-color="#C39A59"/>
+    </linearGradient>
+    <linearGradient id="tileA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E8E0D3"/>
+      <stop offset="1" stop-color="#CFC2AF"/>
+    </linearGradient>
+    <linearGradient id="tileB" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#908C85"/>
+      <stop offset="1" stop-color="#5E5A54"/>
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(122 78)">
+    <path d="M0 98 148 0 365 126 220 229 0 98Z" fill="#F6F1E8" fill-opacity="0.08"/>
+    <path d="M0 98 148 0 365 126 220 229 0 98Z" stroke="url(#frameLight)" stroke-width="11" stroke-linejoin="round"/>
+    <path d="M0 98V316L220 442V229L0 98Z" fill="#17191E" fill-opacity="0.78"/>
+    <path d="M0 98V316L220 442V229L0 98Z" stroke="url(#frameLight)" stroke-width="11" stroke-linejoin="round"/>
+    <path d="M220 229V442L365 340V126L220 229Z" fill="#15171C" fill-opacity="0.92"/>
+    <path d="M220 229V442L365 340V126L220 229Z" stroke="url(#frameWarm)" stroke-width="11" stroke-linejoin="round"/>
+
+    <path d="M74 146 148 101 292 182 218 227 74 146Z" fill="#21242A" fill-opacity="0.86"/>
+    <path d="M74 146 148 101 292 182 218 227 74 146Z" stroke="url(#frameLight)" stroke-width="3" stroke-linejoin="round"/>
+
+    <path d="M74 146V276L218 356V227L74 146Z" fill="#DCD0BE" fill-opacity="0.93"/>
+
+    <path d="M74 146 146 105 146 234 74 276V146Z" fill="url(#tileA)"/>
+    <path d="M146 105 218 146 218 276 146 234V105Z" fill="url(#tileB)"/>
+    <path d="M146 234 218 276 146 315 74 276 146 234Z" fill="url(#tileB)"/>
+    <path d="M146 234 218 194 292 234 218 276 146 234Z" fill="url(#tileA)"/>
+    <path d="M218 276 292 234 292 364 218 356V276Z" fill="url(#tileA)"/>
+    <path d="M74 276 146 315 218 276 292 364" stroke="#B5A690" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
+    <path d="M146 105V315M218 146V356M74 211 292 234" stroke="#B6AB9A" stroke-width="2.5" opacity="0.55"/>
+
+    <path d="M38 121 111 80V246" stroke="#F2EAE0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M111 80 257 165V331" stroke="#F2EAE0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M74 132V186M74 198V244" stroke="#F2EAE0" stroke-width="4" stroke-linecap="round"/>
+    <path d="M73 132 121 160M73 189 121 216" stroke="#F2EAE0" stroke-width="3" stroke-linecap="round" opacity="0.72"/>
+    <path d="M176 111V196" stroke="#F2EAE0" stroke-width="4" stroke-linecap="round"/>
+    <path d="M188 103 228 126" stroke="#F2EAE0" stroke-width="3" stroke-linecap="round" opacity="0.72"/>
+    <path d="M38 121H111L257 205" stroke="#F2EAE0" stroke-width="2.5" opacity="0.45"/>
+    <path d="M167 85 167 65 188 53" stroke="#F2EAE0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <rect x="254" y="207" width="44" height="44" rx="4" stroke="#D8BF80" stroke-width="4"/>
+    <path d="M276 146V207M276 251V319M226 180 254 196M298 196 342 180M216 236H254M298 236H348M226 292 254 276M298 276 338 300M248 170 262 186M290 186 304 170M248 302 262 286M290 286 304 302" stroke="#D8BF80" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="276" cy="146" r="4" fill="#D8BF80"/>
+    <circle cx="276" cy="319" r="4" fill="#D8BF80"/>
+    <circle cx="216" cy="236" r="4" fill="#D8BF80"/>
+    <circle cx="348" cy="236" r="4" fill="#D8BF80"/>
+    <circle cx="226" cy="180" r="4" fill="#D8BF80"/>
+    <circle cx="342" cy="180" r="4" fill="#D8BF80"/>
+    <circle cx="226" cy="292" r="4" fill="#D8BF80"/>
+    <circle cx="338" cy="300" r="4" fill="#D8BF80"/>
+  </g>
+
+  <g transform="translate(86 520)">
+    <text x="0" y="0" fill="#F8F5EF" font-family="Segoe UI, Arial, sans-serif" font-size="58" font-weight="500">Des</text>
+    <text x="126" y="0" fill="url(#wordWarm)" font-family="Segoe UI, Arial, sans-serif" font-size="58" font-weight="700">IA</text>
+    <text x="189" y="0" fill="#F8F5EF" font-family="Segoe UI, Arial, sans-serif" font-size="58" font-weight="500">gn</text>
+    <text x="286" y="0" fill="url(#wordWarm)" font-family="Segoe UI, Arial, sans-serif" font-size="58" font-weight="500"> Studio</text>
+  </g>
+</svg>
