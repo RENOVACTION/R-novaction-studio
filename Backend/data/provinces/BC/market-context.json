@@ -1,0 +1,148 @@
+{
+  "catalogVersion": 1,
+  "province": "BC",
+  "region": "British Columbia",
+  "entries": [
+    {
+      "id": "bc-macro-2025",
+      "entryKind": "macro",
+      "label": "British Columbia — Provincial renovation market overview 2025",
+      "summary": "BC is Canada's third-largest renovation market, dominated by Metro Vancouver. The market is characterized by very high housing costs, strong demand for renovation (aging housing stock), significant seismic considerations, and aggressive green building incentives through CleanBC. Labor is tight in the skilled trades.",
+      "regions": ["Metro Vancouver", "Fraser Valley", "Vancouver Island", "Okanagan", "Northern BC"],
+      "marketTempo": "strong",
+      "laborPressure": "very-high",
+      "materialPressure": "high",
+      "coordinationPressure": "high",
+      "timingSignals": ["Metro Vancouver permit processing is 8-16 weeks for residential interior", "Vancouver Island has seasonal construction windows", "Okanagan has strong summer construction season"],
+      "dominantCostDrivers": ["Vancouver land/housing costs inflate renovation budgets", "Seismic upgrade requirements", "CleanBC incentives driving heat pump and energy retrofit demand", "Skilled labor shortage across all trades"],
+      "sourceLabel": "BC Housing & CHBA-BC market data",
+      "confidenceLabel": "high"
+    },
+    {
+      "id": "bc-metro-vancouver-2025",
+      "entryKind": "regional",
+      "label": "Metro Vancouver renovation market profile",
+      "summary": "Metro Vancouver is BC's densest and most expensive renovation market. Average kitchen renovation: $45,000-90,000. Average bathroom: $25,000-55,000. High-rise condo renovation is a major segment with specific logistical challenges (strata approvals, elevator booking, noise restrictions). Detached home renovations often include seismic upgrades.",
+      "regions": ["Metro Vancouver"],
+      "cities": ["Vancouver", "Burnaby", "Surrey", "Richmond", "North Vancouver", "West Vancouver", "Coquitlam", "New Westminster"],
+      "marketTempo": "strong",
+      "laborPressure": "very-high",
+      "materialPressure": "high",
+      "coordinationPressure": "very-high",
+      "dominantCostDrivers": ["Condo strata logistics", "Seismic retrofit requirements", "Parking and staging in dense urban areas", "High labor demand from new construction"],
+      "sourceLabel": "Metro Vancouver renovation market benchmarks",
+      "confidenceLabel": "high"
+    },
+    {
+      "id": "bc-fraser-valley-2025",
+      "entryKind": "regional",
+      "label": "Fraser Valley renovation market profile",
+      "summary": "The Fraser Valley (Langley, Abbotsford, Chilliwack, Mission) is a growing suburban market with lower costs than Metro Vancouver. Many newer homes need less structural work but more finishing upgrades. Growing demand for basement suites (secondary suite legislation).",
+      "regions": ["Fraser Valley"],
+      "cities": ["Langley", "Abbotsford", "Chilliwack", "Mission"],
+      "marketTempo": "moderate-to-strong",
+      "laborPressure": "high",
+      "materialPressure": "moderate",
+      "coordinationPressure": "moderate",
+      "dominantCostDrivers": ["Basement suite demand", "Commuter-town growth", "Agricultural land restrictions limiting new construction"],
+      "sourceLabel": "Fraser Valley real estate and renovation data",
+      "confidenceLabel": "medium"
+    },
+    {
+      "id": "bc-vancouver-island-2025",
+      "entryKind": "regional",
+      "label": "Vancouver Island renovation market profile",
+      "summary": "Victoria and the surrounding area on Vancouver Island have a strong renovation market driven by an aging housing stock and growing population. Nanaimo, Courtenay, and Campbell River are secondary markets. Transportation costs for materials add a premium (ferry surcharges).",
+      "regions": ["Vancouver Island"],
+      "cities": ["Victoria", "Nanaimo", "Courtenay", "Campbell River", "Duncan"],
+      "marketTempo": "moderate-to-strong",
+      "laborPressure": "high",
+      "materialPressure": "elevated",
+      "coordinationPressure": "moderate",
+      "dominantCostDrivers": ["Ferry surcharges on materials", "Limited local trades pool", "Heritage home renovation in Victoria", "Growing retirement population driving accessibility upgrades"],
+      "sourceLabel": "Vancouver Island renovation market data",
+      "confidenceLabel": "medium"
+    },
+    {
+      "id": "bc-okanagan-2025",
+      "entryKind": "regional",
+      "label": "Okanagan renovation market profile",
+      "summary": "Kelowna, Vernon, and Penticton form a growing renovation market driven by retirees and vacation homeowners. Strong seasonal demand (summer). Wildfire resilience is an emerging renovation driver (FireSmart compliance). Labor availability is seasonal.",
+      "regions": ["Okanagan"],
+      "cities": ["Kelowna", "Vernon", "Penticton", "West Kelowna"],
+      "marketTempo": "moderate",
+      "laborPressure": "moderate-to-high",
+      "materialPressure": "moderate",
+      "coordinationPressure": "moderate",
+      "dominantCostDrivers": ["Seasonal labor availability", "Wildfire resilience upgrades", "Vacation property renovation demand", "Remote material delivery costs"],
+      "sourceLabel": "Okanagan renovation market data",
+      "confidenceLabel": "medium"
+    },
+    {
+      "id": "bc-northern-2025",
+      "entryKind": "regional",
+      "label": "Northern BC renovation market profile",
+      "summary": "Prince George, Kamloops, and the northern communities have a modest renovation market. Lower housing costs but higher material transport costs. Cold climate drives energy efficiency renovations. Industrial cycles (mining, forestry) affect trade availability.",
+      "regions": ["Northern BC"],
+      "cities": ["Prince George", "Kamloops", "Prince Rupert", "Terrace"],
+      "marketTempo": "moderate",
+      "laborPressure": "moderate",
+      "materialPressure": "elevated",
+      "coordinationPressure": "moderate",
+      "dominantCostDrivers": ["Material transport costs", "Cold climate insulation requirements", "Industrial employment competing for trades", "Smaller contractor pool"],
+      "sourceLabel": "Northern BC renovation market data",
+      "confidenceLabel": "medium"
+    }
+  ],
+  "renovationCostRanges": {
+    "dataLabel": "BC renovation cost ranges 2025-2026 — all-in project totals, CAD, taxes excluded",
+    "rightsStatus": "internal-use",
+    "reviewStatus": "approved",
+    "notes": "Metro Vancouver as primary reference city. Victoria ~15-20% lower. Interior BC (Kelowna/Kamloops) ~20-25% lower. Use regional adjustment multipliers.",
+    "roomKinds": {
+      "kitchen": {
+        "description": "Full kitchen renovation including all trades. Standard North American kitchen (10×10 to 16×12 ft).",
+        "tiers": {
+          "budget": { "low": 28000, "high": 48000, "sqftLow": 120, "sqftHigh": 220, "assumptions": "Cosmetic update: cabinet reface or stock replacements, laminate countertop, LVP flooring, paint, fixtures. No layout changes. Minimal plumbing/electrical." },
+          "standard": { "low": 55000, "high": 90000, "sqftLow": 240, "sqftHigh": 420, "assumptions": "Full gut renovation: semi-custom cabinets, quartz countertop, porcelain tile backsplash, new appliances allowance, hardwood or LVP flooring. Minor layout changes. Licensed plumbing and electrical." },
+          "premium": { "low": 95000, "high": 145000, "sqftLow": 425, "sqftHigh": 750, "assumptions": "High-end renovation: custom cabinetry, stone countertops, premium appliances, hardwood flooring, pot lighting, major layout reconfiguration. Full trade package." },
+          "luxury": { "low": 160000, "high": 280000, "sqftLow": 760, "sqftHigh": 1600, "assumptions": "Luxury kitchen: bespoke cabinetry, natural stone, high-end appliances package, custom lighting, structural changes, designer involvement." }
+        }
+      },
+      "bathroom": {
+        "description": "Bathroom renovation — standard 5×8 to 8×10 ft full bath.",
+        "tiers": {
+          "budget": { "low": 13000, "high": 22000, "sqftLow": 160, "sqftHigh": 275, "assumptions": "Cosmetic refresh: tub resurfacing, new toilet/vanity/faucets, paint, LVP flooring. No tile demo, no plumbing relocation." },
+          "standard": { "low": 28000, "high": 50000, "sqftLow": 350, "sqftHigh": 625, "assumptions": "Full gut: new shower or tub surround with tile, new vanity/toilet/faucets, porcelain tile floor, recessed lighting, new exhaust fan. Licensed plumbing/electrical." },
+          "premium": { "low": 55000, "high": 90000, "sqftLow": 690, "sqftHigh": 1125, "assumptions": "Premium gut: walk-in tile shower with glass enclosure, heated floor, custom vanity, soaker tub, pot lighting, niche shelving. Minor layout changes." },
+          "luxury": { "low": 100000, "high": 180000, "sqftLow": 1250, "sqftHigh": 2250, "assumptions": "Spa bathroom: steam shower, freestanding tub, radiant floor, custom millwork, designer fixtures, structural changes." }
+        }
+      },
+      "basement": {
+        "description": "Basement development — unfinished to finished (~1,000 sqft open area). Less common in Metro Vancouver due to crawl spaces; more relevant in suburbs and Interior.",
+        "tiers": {
+          "budget": { "low": 45000, "high": 68000, "sqftLow": 45, "sqftHigh": 68, "assumptions": "Basic rec room: framing, drywall, LVP flooring, paint, pot lighting, one egress window. No bathroom." },
+          "standard": { "low": 75000, "high": 115000, "sqftLow": 75, "sqftHigh": 115, "assumptions": "Full development with bathroom: bedroom (egress window), bathroom (full tile), rec area, wet bar rough-in, HVAC extension. Licensed all trades." },
+          "premium": { "low": 130000, "high": 195000, "sqftLow": 130, "sqftHigh": 195, "assumptions": "Legal secondary suite: kitchen, full bathroom, bedroom, laundry, separate entrance, fire separation. Permit required. Common in Vancouver/Burnaby secondary suite market." },
+          "luxury": { "low": 200000, "high": 350000, "sqftLow": 200, "sqftHigh": 350, "assumptions": "Full-spec legal suite or high-end entertainment space: home theatre, wine cellar, full kitchen, multiple bathrooms." }
+        }
+      },
+      "bedroom": {
+        "description": "Bedroom renovation — standard 10×12 to 14×16 ft.",
+        "tiers": {
+          "budget": { "low": 8000, "high": 18000, "sqftLow": 63, "sqftHigh": 141, "assumptions": "Paint, flooring (LVP or hardwood), trim, closet organizers, lighting. No structural changes." },
+          "standard": { "low": 20000, "high": 40000, "sqftLow": 157, "sqftHigh": 313, "assumptions": "Full reno: premium LVP or hardwood, custom closet, pot lighting, feature wall or accent millwork, new doors and trim." },
+          "premium": { "low": 45000, "high": 80000, "sqftLow": 353, "sqftHigh": 625, "assumptions": "Primary suite: built-in wardrobes, designer lighting, premium flooring, ensuite connection, accent wall." }
+        }
+      },
+      "living-room": {
+        "description": "Living room renovation — typical 16×20 ft main floor space.",
+        "tiers": {
+          "budget": { "low": 8000, "high": 18000, "sqftLow": 25, "sqftHigh": 56, "assumptions": "Paint, flooring (LVP or hardwood), trim refresh, lighting fixtures. No structural changes." },
+          "standard": { "low": 22000, "high": 42000, "sqftLow": 69, "sqftHigh": 131, "assumptions": "Full renovation: hardwood flooring, pot lighting, feature wall, built-in cabinetry, trim and millwork, fireplace surround." },
+          "premium": { "low": 48000, "high": 85000, "sqftLow": 150, "sqftHigh": 266, "assumptions": "Premium renovation: custom built-ins, designer lighting, architectural trim, statement fireplace, open concept structural changes." }
+        }
+      }
+    }
+  }
+}

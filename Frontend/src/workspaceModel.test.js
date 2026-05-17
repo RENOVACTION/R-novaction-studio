@@ -79,13 +79,29 @@ describe("workspaceModel", () => {
             "planner",
             "generate",
             "prepare-estimate",
-            "studio"
+            "studio",
+            "soumission",
+            "factures",
+            "projets",
+            "dashboard",
+            "clients",
+            "agenda",
+            "expenses",
+            "labor"
         ]);
         expect(panels.map((panel) => panel.label)).toEqual([
             "Base pièce",
             "Concepts et choix",
             "Affinage budget",
-            "Dossier"
+            "Dossier",
+            "Soumission",
+            "Factures",
+            "Projets",
+            "Dashboard",
+            "Clients",
+            "Agenda",
+            "Dépenses",
+            "Main-d'œuvre"
         ]);
         expect(panels[2].keyboardHint).toBe("3");
         expect(panels[3].keyboardHint).toBe("4");

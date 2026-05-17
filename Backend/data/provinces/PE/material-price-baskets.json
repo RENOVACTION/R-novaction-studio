@@ -1,0 +1,27 @@
+{
+  "catalogVersion": 1,
+  "datasetLabel": "PEI material price baskets — residential renovation 2025-2026",
+  "activeBasketId": "charlottetown-2025-2026-default",
+  "baskets": [{ "id": "charlottetown-2025-2026-default", "label": "Charlottetown 2025-2026 Default", "region": "Charlottetown", "currency": "CAD", "effectiveDate": "2025-01-01", "validThrough": "2026-06-30", "sourceLabel": "Residential benchmarks Charlottetown PEI 2025-2026", "rightsStatus": "internal-use", "reviewStatus": "approved", "notes": "Island freight adds 4-7% to most materials. Some specialty items ordered from Moncton or Halifax with extended lead times.", "items": [
+    { "id": "pe-mat-stock-cabinet-lf", "label": "Stock cabinets (per linear foot installed)", "unit": "lf", "lowPrice": 160, "midPrice": 285, "highPrice": 460, "roomKinds": ["kitchen"], "notes": "Charlottetown cabinet market. Limited local suppliers — Confederation Bridge access to mainland." },
+    { "id": "pe-mat-semi-custom-cabinet-lf", "label": "Semi-custom cabinets (per linear foot)", "unit": "lf", "lowPrice": 350, "midPrice": 575, "highPrice": 910, "roomKinds": ["kitchen"] },
+    { "id": "pe-mat-custom-cabinet-lf", "label": "Custom cabinets (per linear foot)", "unit": "lf", "lowPrice": 700, "midPrice": 1130, "highPrice": 1800, "roomKinds": ["kitchen"] },
+    { "id": "pe-mat-quartz-countertop-sf", "label": "Quartz countertop (per sq ft installed)", "unit": "sqft", "lowPrice": 52, "midPrice": 78, "highPrice": 120, "roomKinds": ["kitchen", "bathroom"] },
+    { "id": "pe-mat-granite-countertop-sf", "label": "Granite countertop (per sq ft installed)", "unit": "sqft", "lowPrice": 46, "midPrice": 70, "highPrice": 112, "roomKinds": ["kitchen", "bathroom"] },
+    { "id": "pe-mat-porcelain-tile-sf", "label": "Porcelain floor tile (per sq ft)", "unit": "sqft", "lowPrice": 3, "midPrice": 6, "highPrice": 13, "roomKinds": ["kitchen", "bathroom", "laundry"] },
+    { "id": "pe-mat-subway-tile-sf", "label": "Subway tile (per sq ft)", "unit": "sqft", "lowPrice": 2, "midPrice": 5, "highPrice": 11.50, "roomKinds": ["kitchen", "bathroom"] },
+    { "id": "pe-mat-lvp-floor-sf", "label": "Luxury vinyl plank (per sq ft)", "unit": "sqft", "lowPrice": 2.50, "midPrice": 4.50, "highPrice": 7.50, "roomKinds": ["kitchen", "bathroom", "laundry", "basement", "bedroom", "living-room"] },
+    { "id": "pe-mat-hardwood-floor-sf", "label": "Engineered hardwood flooring (per sq ft)", "unit": "sqft", "lowPrice": 3.75, "midPrice": 7, "highPrice": 12, "roomKinds": ["kitchen", "bedroom", "living-room"] },
+    { "id": "pe-mat-kitchen-faucet", "label": "Kitchen faucet", "unit": "each", "lowPrice": 125, "midPrice": 290, "highPrice": 670, "roomKinds": ["kitchen"] },
+    { "id": "pe-mat-kitchen-sink", "label": "Kitchen sink (undermount stainless)", "unit": "each", "lowPrice": 170, "midPrice": 345, "highPrice": 670, "roomKinds": ["kitchen"] },
+    { "id": "pe-mat-toilet", "label": "Toilet (standard)", "unit": "each", "lowPrice": 165, "midPrice": 340, "highPrice": 680, "roomKinds": ["bathroom"] },
+    { "id": "pe-mat-bathroom-vanity", "label": "Bathroom vanity (30-60 inch)", "unit": "each", "lowPrice": 240, "midPrice": 620, "highPrice": 1800, "roomKinds": ["bathroom"] },
+    { "id": "pe-mat-shower-system", "label": "Shower system (valve + head + trim)", "unit": "each", "lowPrice": 210, "midPrice": 470, "highPrice": 1200, "roomKinds": ["bathroom"] },
+    { "id": "pe-mat-bathtub-alcove", "label": "Bathtub (alcove, acrylic)", "unit": "each", "lowPrice": 215, "midPrice": 440, "highPrice": 1000, "roomKinds": ["bathroom"] },
+    { "id": "pe-mat-glass-shower-door", "label": "Glass shower door/enclosure", "unit": "each", "lowPrice": 520, "midPrice": 1200, "highPrice": 2800, "roomKinds": ["bathroom"] },
+    { "id": "pe-mat-paint-gallon", "label": "Interior paint (per gallon)", "unit": "gallon", "lowPrice": 33, "midPrice": 52, "highPrice": 82, "roomKinds": ["kitchen", "bathroom", "bedroom", "living-room"] },
+    { "id": "pe-mat-drywall-sheet", "label": "Drywall sheet (4x8, 1/2 inch)", "unit": "sheet", "lowPrice": 13, "midPrice": 18, "highPrice": 25, "roomKinds": ["kitchen", "bathroom", "basement", "bedroom", "living-room"] },
+    { "id": "pe-mat-recessed-light", "label": "Recessed LED light (4-6 inch)", "unit": "each", "lowPrice": 21, "midPrice": 44, "highPrice": 88, "roomKinds": ["kitchen", "bathroom", "basement", "bedroom", "living-room"] },
+    { "id": "pe-mat-disposal-bin-day", "label": "Waste disposal bin (per day)", "unit": "day", "lowPrice": 260, "midPrice": 400, "highPrice": 580, "roomKinds": ["kitchen", "bathroom", "basement"], "notes": "Island disposal fees tend higher. Limited landfill capacity on PEI." }
+  ]}]
+}

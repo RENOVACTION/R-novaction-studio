@@ -1,0 +1,9 @@
+{
+  "catalogVersion": 1, "province": "SK", "region": "Saskatchewan",
+  "programs": [
+    { "id": "sk-sask-energy-2026", "programName": "SaskEnergy — Home Energy Improvement Program", "provider": "SaskEnergy", "category": "energy-efficiency", "roomKinds": ["basement", "living-room"], "eligibleWorkTypes": ["insulation-upgrade", "window-replacement", "furnace-replacement", "air-sealing"], "rebateRange": { "min": 200, "max": 5000 }, "requiresPreAudit": true, "url": "https://www.saskenergy.com/save-energy/residential", "sourceLabel": "SaskEnergy — Home Energy Improvement", "confidenceLabel": "high" },
+    { "id": "sk-sask-power-2026", "programName": "SaskPower — Energy Efficiency Programs", "provider": "SaskPower", "category": "energy-efficiency", "eligibleWorkTypes": ["lighting-upgrade", "insulation-upgrade"], "rebateRange": { "min": 50, "max": 2000 }, "url": "https://www.saskpower.com/save-energy", "confidenceLabel": "high" },
+    { "id": "greener-homes-federal-sk-2026", "programName": "Canada Greener Homes — Federal (SK)", "provider": "NRCan", "category": "energy-efficiency", "eligibleWorkTypes": ["insulation-upgrade", "heat-pump-installation", "window-replacement"], "rebateRange": { "min": 125, "max": 5000 }, "requiresPreAudit": true, "requiresPostAudit": true, "url": "https://natural-resources.canada.ca/energy-efficiency/homes/canada-greener-homes-initiative/24831", "confidenceLabel": "high" },
+    { "id": "sk-oil-to-heat-pump-2026", "programName": "Oil to Heat Pump Affordability (OHPA) — SK", "provider": "Government of Canada", "category": "fuel-switch", "eligibleWorkTypes": ["heat-pump-installation", "oil-furnace-removal"], "rebateRange": { "min": 5000, "max": 10000 }, "url": "https://natural-resources.canada.ca/energy-efficiency/homes/oil-heat-pump-affordability-program/24374", "confidenceLabel": "high", "notes": ["Limited relevance — SK is mostly natural gas. Available for oil/propane-heated homes."] }
+  ]
+}

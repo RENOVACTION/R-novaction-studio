@@ -119,6 +119,7 @@ function createVisionWorkflowService({
     getVisionAnalysisModelIdentifier,
     getVisionRoutingSummary,
     getVisionModelIdentifier,
+    areVisionFallbacksEnabled,
     isAbsentElementDescription,
     mergeStructuredVisionResults,
     normalizeRoomType,
@@ -178,11 +179,11 @@ function createVisionWorkflowService({
         } catch (error) {
             const provider = getVisionRoutingSummary("room-understanding").preferredProvider;
 
-            if (provider !== "replicate") {
-                console.warn(`Structured vision photo analysis fallback triggered for provider ${provider}:`, error?.message || error);
-            } else {
+            if (provider === "replicate" || !areVisionFallbacksEnabled()) {
                 throw error;
             }
+
+            console.warn(`Structured vision photo analysis fallback triggered for provider ${provider}:`, error?.message || error);
         }
 
         const replicate = await createReplicateClient();
@@ -408,11 +409,11 @@ function createVisionWorkflowService({
         } catch (error) {
             const provider = getVisionRoutingSummary("material-board").preferredProvider;
 
-            if (provider !== "replicate") {
-                console.warn(`Structured material board fallback triggered for provider ${provider}:`, error?.message || error);
-            } else {
+            if (provider === "replicate" || !areVisionFallbacksEnabled()) {
                 throw error;
             }
+
+            console.warn(`Structured material board fallback triggered for provider ${provider}:`, error?.message || error);
         }
 
         const replicate = await createReplicateClient();

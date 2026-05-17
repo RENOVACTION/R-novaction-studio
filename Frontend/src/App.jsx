@@ -13,7 +13,13 @@ import {
     sortSupplierIdsByLocality
 } from "./quebecMerchantDirectory.js";
 import AppSidebar from "./components/AppSidebar.jsx";
-import BuyCreditsScreen from "./components/BuyCreditsScreen.jsx";
+const AccountSettings = lazy(() => import("./components/AccountSettings.jsx"));
+const ShareProjectModal = lazy(() => import("./components/ShareProjectModal.jsx"));
+const InboxPanel = lazy(() => import("./components/InboxPanel.jsx"));
+import OnboardingTour from "./components/OnboardingTour.jsx";
+import HelpFaq from "./components/HelpFaq.jsx";
+import { LegalModal, LegalFooterLinks } from "./components/LegalPages.jsx";
+const BuyCreditsScreen = lazy(() => import("./components/BuyCreditsScreen.jsx"));
 import {
     buildDirectCountertopComparableEntries,
     buildDirectCountertopSupplierLinks,
@@ -72,7 +78,7 @@ import { buildAudienceRecommendations, buildRecommendations, formatRecommendatio
 import WorkflowGuide from "./components/WorkflowGuide.jsx";
 import WorkspaceHeader from "./components/WorkspaceHeader.jsx";
 import { createEstimateSnapshotRecord, normalizeEstimateSnapshotsByRoom } from "./estimateSnapshots.js";
-import { DEFAULT_LANGUAGE, normalizeLanguage, translateUiLabel } from "./i18n.js";
+import { DEFAULT_LANGUAGE, normalizeLanguage, translateUiLabel, translateEstimateOutput } from "./i18n.js";
 import {
     buildConceptProfileBakeoffEntry,
     rankConceptProfileBakeoffEntries,
@@ -156,7 +162,7 @@ import {
 import { buildGenerationExperienceMetadata } from "./generationPolicy.js";
 import { buildEstimatePhotoQualityAssessment, buildGenerationQualityAssessment } from "./generationQualityPolicy.js";
 import { buildGenerationDriftAssessment } from "./generationDriftPolicy.js";
-import { buildPlannerOpeningLayoutSummary, normalizePlanState } from "./plannerModel.js";
+import { buildPlannerOpeningLayoutSummary, getRoomFloorFaces, normalizePlanState } from "./plannerModel.js";
 import {
     estimateSerializedPayloadBytes,
     normalizeImageFile,
@@ -198,21 +204,38 @@ import { useGeneratedMaterialBoardAnalysis } from "./useGeneratedMaterialBoardAn
 const RoomEditor = lazy(() => import("./RoomEditor.jsx"));
 const GenerationWorkspaceSection = memo(lazy(() => import("./components/GenerationWorkspaceSection.jsx")));
 const StudioWorkspaceSection = memo(lazy(() => import("./components/StudioWorkspaceSection.jsx")));
+const SubmissionSection = memo(lazy(() => import("./components/SubmissionSection.jsx")));
+const InvoiceSection = memo(lazy(() => import("./components/InvoiceSection.jsx")));
+const ProjectsSection = memo(lazy(() => import("./components/ProjectsSection.jsx")));
+const DashboardSection = memo(lazy(() => import("./components/DashboardSection.jsx")));
+const ClientsSection = memo(lazy(() => import("./components/ClientsSection.jsx")));
+const AgendaSection = memo(lazy(() => import("./components/AgendaSection.jsx")));
+const ExpensesSection = memo(lazy(() => import("./components/ExpensesSection.jsx")));
+const LaborSection = memo(lazy(() => import("./components/LaborSection.jsx")));
 
 /* Pre-warm lazy chunks so JS is already parsed when the user navigates */
 const _scheduleIdle = typeof requestIdleCallback === "function" ? requestIdleCallback : (fn) => setTimeout(fn, 200);
 _scheduleIdle(() => {
     import("./components/StudioWorkspaceSection.jsx");
     import("./components/GenerationWorkspaceSection.jsx");
+    import("./components/SubmissionSection.jsx");
+    import("./components/InvoiceSection.jsx");
+    import("./components/ProjectsSection.jsx");
+    import("./components/DashboardSection.jsx");
+    import("./components/ClientsSection.jsx");
+    import("./components/AgendaSection.jsx");
+    import("./components/ExpensesSection.jsx");
+    import("./components/LaborSection.jsx");
 });
 
 const AI_INFO_RETRY_DELAY_MS = 3000;
 const PHOTO_ANALYSIS_CACHE_TTL_MS = 5 * 60 * 1000;
 const PHOTO_ANALYSIS_REQUEST_TIMEOUT_MS = 12000;
-const GENERATION_REQUEST_TIMEOUT_MS = 60000;
-const SUBMISSION_ANALYSIS_REQUEST_TIMEOUT_MS = 180000;
-const IMAGE_MUTATION_REQUEST_TIMEOUT_MS = 60000;
-const LONG_RUNNING_IMAGE_MUTATION_REQUEST_TIMEOUT_MS = 90000;
+const GENERATION_REQUEST_TIMEOUT_MS = 120000;
+const SUBMISSION_ANALYSIS_REQUEST_TIMEOUT_MS = 240000;
+const IMAGE_MUTATION_REQUEST_TIMEOUT_MS = 120000;
+const LONG_RUNNING_IMAGE_MUTATION_REQUEST_TIMEOUT_MS = 180000;
+const SUPERIOR_QUALITY_IMAGE_MUTATION_REQUEST_TIMEOUT_MS = 210000;
 const PRODUCT_REFERENCE_CACHE_TTL_MS = 5 * 60 * 1000;
 const PRODUCT_REFERENCE_REQUEST_TIMEOUT_MS = 40000;
 const TARGET_LOCALIZATION_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -235,7 +258,8 @@ const AI_INPAINT_MASK_REQUEST_PROFILE = Object.freeze({
     quality: 1,
     minBytesToOptimize: 192 * 1024
 });
-const ROOM_INSPIRATION_TRANSFER_ENABLED = true;
+// Photo modèle / rénovation guidée par photo désactivée: coût trop élevé pour le rendu obtenu.
+const ROOM_INSPIRATION_TRANSFER_ENABLED = false;
 const INTRO_VIDEO_URL = "/veo-3.1-generate-preview_Create_a_premium_cinematic_logo_animation_for_“DesIAgn_Studio”_a_renovation_-0.mp4";
 const NO_PALETTE_OPTION = "Aucune palette";
 const DEFAULT_PROJECT_NAME = "Projet Rénovaction Studio";
@@ -250,7 +274,7 @@ const STUDIO_SECTION_ANCHORS = {
 const MODEL_PROFILE_OPTIONS = [
     {
         id: "flux2",
-        label: "Flux 2 Pro",
+        label: "Flux 2",
         description: "Profil le plus performant pour la rénovation photo-modèle : édite la source en matchant le style de l'inspiration avec précision, jusqu'à 8 images de référence."
     },
     {
@@ -262,11 +286,6 @@ const MODEL_PROFILE_OPTIONS = [
         id: "seedream",
         label: "Seedream",
         description: "Profil utile pour les retouches plus propres ou de finition quand Nano ne suffit pas; garde Flux pour les transferts stricts basés sur une photo modèle."
-    },
-    {
-        id: "nano",
-        label: "Nano",
-        description: "Profil recommandé par défaut pour les retouches directes d'image quand tu veux la réponse la plus rapide sur le web comme dans l'app ouverte dans VS Code."
     }
 ];
 
@@ -304,7 +323,9 @@ function getDefaultModifyModelProfile({ roomKind = "kitchen", targetElement = ""
         ? DETAIL_MODIFY_MODEL_PROFILE
         : DEFAULT_MODIFY_MODEL_PROFILE;
 
-    console.log("[model-routing] target=%s detected=%o surface=%s → %s", normalizedTargetElement, detectedElements, hasHighFidelitySurfaceTarget, resolvedProfile);
+    if (import.meta.env.DEV) {
+        console.log("[model-routing] target=%s detected=%o surface=%s → %s", normalizedTargetElement, detectedElements, hasHighFidelitySurfaceTarget, resolvedProfile);
+    }
 
     return resolvedProfile;
 }
@@ -330,13 +351,14 @@ export function resolvePhotoLockedImageSize(sourcePhoto = null, fallbackImageSiz
 
 function resolveRoomInspirationTransferModelProfile(hasRoomInspirationTransfer = false, selectedModelProfile = DEFAULT_ROOM_INSPIRATION_TRANSFER_MODEL_PROFILE) {
     const normalizedSelectedModelProfile = normalizeSelectedModelProfile(selectedModelProfile);
+    const rawProfileId = String(selectedModelProfile || "").trim().toLowerCase();
 
     if (!hasRoomInspirationTransfer) {
         return normalizedSelectedModelProfile;
     }
 
-    if (normalizedSelectedModelProfile === "nano" || normalizedSelectedModelProfile === "flux2") {
-        return normalizedSelectedModelProfile;
+    if (rawProfileId === "nano" || normalizedSelectedModelProfile === "flux2") {
+        return rawProfileId === "nano" ? "nano" : normalizedSelectedModelProfile;
     }
 
     return DEFAULT_ROOM_INSPIRATION_TRANSFER_MODEL_PROFILE;
@@ -391,7 +413,7 @@ const VIEW_MODES = {
 const PRICING_TIERS = {
     economique: {
         id: "economique",
-        label: "Économique",
+        label: "Bas de gamme",
         materialMultiplier: 0.8,
         laborMultiplier: 0.88
     },
@@ -409,8 +431,91 @@ const PRICING_TIERS = {
     }
 };
 const DEFAULT_PRICING_TIER = "milieu";
+
+/**
+ * Budget tier hints per room kind.
+ * Ranges represent full renovation (materials + labour), typical Montreal unit, 2025-2026.
+ */
+const ROOM_PRICING_TIER_HINTS = {
+    kitchen: {
+        economique: { budgetHint: "8 000 $ – 18 000 $", constructionLabel: "mélamine, stratifié, électros de base" },
+        milieu:     { budgetHint: "18 000 $ – 35 000 $", constructionLabel: "thermoplastique, quartz, électros mi-gamme" },
+        haut:       { budgetHint: "35 000 $ – 65 000 $", constructionLabel: "MDF laqué, pierre naturelle, électros haut de gamme" }
+    },
+    bathroom: {
+        economique: { budgetHint: "6 000 $ – 12 000 $", constructionLabel: "vanité standard, base acrylique, céramique 12×12" },
+        milieu:     { budgetHint: "12 000 $ – 22 000 $", constructionLabel: "douche italienne, quartz, tuile format moyen" },
+        haut:       { budgetHint: "22 000 $ – 45 000 $", constructionLabel: "douche verre pleine hauteur, vasque, grand format" }
+    },
+    "powder-room": {
+        economique: { budgetHint: "2 000 $ – 5 000 $", constructionLabel: "vanité compacte, plancher vinyle, éclairage simple" },
+        milieu:     { budgetHint: "5 000 $ – 10 000 $", constructionLabel: "vanité demi-design, tuile plancher, miroir encadré" },
+        haut:       { budgetHint: "10 000 $ – 18 000 $", constructionLabel: "vanité sur mesure, pierre, robinetterie or brossé" }
+    },
+    laundry: {
+        economique: { budgetHint: "2 000 $ – 5 000 $", constructionLabel: "armoires mélamines, comptoir stratifié, vinyle" },
+        milieu:     { budgetHint: "5 000 $ – 10 000 $", constructionLabel: "armoires semi-fini, quartz, plancher céramique" },
+        haut:       { budgetHint: "10 000 $ – 18 000 $", constructionLabel: "armoires sur mesure, pierre, plancher porcelaine" }
+    },
+    mudroom: {
+        economique: { budgetHint: "2 000 $ – 4 000 $", constructionLabel: "plancher vinyle, rangement préfab, éclairage simple" },
+        milieu:     { budgetHint: "4 000 $ – 9 000 $", constructionLabel: "plancher céramique, banc avec rangement, boiserie" },
+        haut:       { budgetHint: "9 000 $ – 18 000 $", constructionLabel: "plancher pierre, vestiaire sur mesure, éclairage design" }
+    },
+    kitchenette: {
+        economique: { budgetHint: "4 000 $ – 8 000 $", constructionLabel: "armoires prêt-à-poser, stratifié, évier simple" },
+        milieu:     { budgetHint: "8 000 $ – 15 000 $", constructionLabel: "armoires thermoplastique, quartz compact, dosseret" },
+        haut:       { budgetHint: "15 000 $ – 28 000 $", constructionLabel: "armoires MDF, pierre, électros intégrés" }
+    },
+    bedroom: {
+        economique: { budgetHint: "2 000 $ – 5 000 $", constructionLabel: "peinture, plancher laminé, éclairage de base" },
+        milieu:     { budgetHint: "5 000 $ – 12 000 $", constructionLabel: "plancher bois ingénierie, garde-robe, éclairage encastré" },
+        haut:       { budgetHint: "12 000 $ – 25 000 $", constructionLabel: "bois franc, garde-robe sur mesure, moulures, éclairage design" }
+    },
+    "living-room": {
+        economique: { budgetHint: "3 000 $ – 7 000 $", constructionLabel: "peinture, plancher laminé, éclairage simple" },
+        milieu:     { budgetHint: "7 000 $ – 16 000 $", constructionLabel: "plancher bois ingénierie, foyer électrique, éclairage" },
+        haut:       { budgetHint: "16 000 $ – 38 000 $", constructionLabel: "bois franc, foyer encastré, bibliothèque sur mesure" }
+    }
+};
+
+/**
+ * Cabinet module pricing by tier.
+ * A module ≈ 18" (1.5 linear feet) — standard cabinet width.
+ * Prices are per module, supply only (installation billed separately).
+ * Totals for a typical Montreal kitchen (10–14 modules): bas $2k–$4k, milieu $4k–$8k, haut $8k–$14k.
+ */
+const CABINET_MODULE_PRICING = {
+    economique: {
+        label: "Bas de gamme",
+        budgetHint: "2 000 $ – 4 000 $",
+        lowerModuleRange: { low: 200, high: 330 },
+        upperModuleRange: { low: 140, high: 230 },
+        constructionLabel: "mélamine standard / prêt-à-poser",
+        comparableTag: "armoires mélamine prêt à poser",
+        preferredSuppliers: ["ikea", "canac", "rona"]
+    },
+    milieu: {
+        label: "Milieu de gamme",
+        budgetHint: "4 000 $ – 8 000 $",
+        lowerModuleRange: { low: 360, high: 620 },
+        upperModuleRange: { low: 250, high: 430 },
+        constructionLabel: "thermoplastique / mélamine premium",
+        comparableTag: "armoires thermoplastique semi-fini",
+        preferredSuppliers: ["bainDepot", "rona", "homeDepot", "patrickMorin", "canac"]
+    },
+    haut: {
+        label: "Haut de gamme",
+        budgetHint: "8 000 $ – 14 000 $",
+        lowerModuleRange: { low: 700, high: 1300 },
+        upperModuleRange: { low: 500, high: 900 },
+        constructionLabel: "MDF laqué / placage bois",
+        comparableTag: "armoires MDF laqué sur mesure",
+        preferredSuppliers: ["patrickMorin", "bainDepot", "homeDepot"]
+    }
+};
 const ESTIMATE_COST_POLICY_DEFAULTS = Object.freeze({
-    laborInefficiencyMultiplier: 1.2,
+    laborInefficiencyMultiplier: 1.0,
     materialWasteMultiplier: 1.1,
     overheadPercent: 18,
     profitPercent: 15,
@@ -423,9 +528,39 @@ const COMMERCIAL_ADJUSTMENT_DEFAULTS = Object.freeze({
         reservePercent: 1
     },
     bathroom: {
-        overheadPercent: 8,
-        profitPercent: 5,
-        reservePercent: 2
+        overheadPercent: 6,
+        profitPercent: 3,
+        reservePercent: 1
+    },
+    "powder-room": {
+        overheadPercent: 6,
+        profitPercent: 3,
+        reservePercent: 1
+    },
+    laundry: {
+        overheadPercent: 5,
+        profitPercent: 3,
+        reservePercent: 1
+    },
+    mudroom: {
+        overheadPercent: 5,
+        profitPercent: 3,
+        reservePercent: 1
+    },
+    kitchenette: {
+        overheadPercent: 6,
+        profitPercent: 4,
+        reservePercent: 1
+    },
+    bedroom: {
+        overheadPercent: 5,
+        profitPercent: 3,
+        reservePercent: 1
+    },
+    "living-room": {
+        overheadPercent: 5,
+        profitPercent: 3,
+        reservePercent: 1
     }
 });
 
@@ -435,7 +570,17 @@ function getStoredProjectWorkspaceId(storageKey) {
     }
 
     try {
-        return window.localStorage.getItem(storageKey) || "";
+        const stored = window.localStorage.getItem(storageKey) || "";
+        if (stored) return stored;
+        // Recovery fallback (May 2026): if a previous session lost the user ID
+        // (cache cleared, separate Vite port, etc.), restore the known
+        // owner-of-record so saved Supabase projects re-appear automatically.
+        if (storageKey === "desiagn-project-user-id") {
+            const KNOWN_OWNER_USER_ID = "11ed52e3-a07e-4b26-ac8d-5d2ff7d337b0";
+            try { window.localStorage.setItem(storageKey, KNOWN_OWNER_USER_ID); } catch (_) { /* ignore */ }
+            return KNOWN_OWNER_USER_ID;
+        }
+        return "";
     } catch {
         return "";
     }
@@ -1042,6 +1187,20 @@ const MODIFICATION_SCOPE_MAP = {
                 { label: "Verre et finition", factor: 0.55 }
             ]
         },
+        "Porte de douche": {
+            materialLabels: ["Douche"],
+            laborAdjustments: [
+                { label: "Verre et finition", factor: 0.85 },
+                { label: "Étanchéité", factor: 0.18 }
+            ]
+        },
+        "Pommeau de douche": {
+            materialLabels: ["Robinetterie"],
+            laborAdjustments: [
+                { label: "Plomberie", factor: 0.55 },
+                { label: "Verre et finition", factor: 0.2 }
+            ]
+        },
         Bain: {
             materialLabels: ["Bain"],
             laborAdjustments: [
@@ -1280,37 +1439,37 @@ const COST_REFERENCE_BOOK = {
         sourceLabel: "Repères résidentiels calibrés Grand Montréal 2025-2026",
         materialAllowances: {
             Armoires: {
-                default: { low: 12000, high: 22000 },
-                "MDF laqué": { low: 13800, high: 24000 },
-                Polyester: { low: 10500, high: 18500 },
-                "Mélamine premium": { low: 9000, high: 16500 },
-                "Bois massif": { low: 18500, high: 30000 },
-                "Placage bois": { low: 12500, high: 21000 },
-                Thermoplastique: { low: 9000, high: 16000 },
-                Mat: { low: 11800, high: 20500 },
-                "Ultra-mat": { low: 14500, high: 23500 },
-                Brillant: { low: 13200, high: 22000 }
+                default: { low: 6000, high: 14000 },
+                "MDF laqué": { low: 7000, high: 15000 },
+                Polyester: { low: 5500, high: 12000 },
+                "Mélamine premium": { low: 4500, high: 10000 },
+                "Bois massif": { low: 12000, high: 22000 },
+                "Placage bois": { low: 7000, high: 14000 },
+                Thermoplastique: { low: 4500, high: 10000 },
+                Mat: { low: 6000, high: 13000 },
+                "Ultra-mat": { low: 8000, high: 16000 },
+                Brillant: { low: 7000, high: 14000 }
             },
             Comptoirs: {
-                default: { low: 3200, high: 6200 },
-                "Quartz blanc veiné": { low: 4500, high: 6800 },
-                "Quartz noir veiné": { low: 4800, high: 7200 },
-                "Quartz gris": { low: 4200, high: 6400 },
-                Granit: { low: 5200, high: 7800 },
-                "Stratifié premium": { low: 2400, high: 4200 },
-                "Bois massif": { low: 3600, high: 5600 },
-                Dekton: { low: 6800, high: 9800 },
-                "Look marbre": { low: 4300, high: 6600 }
+                default: { low: 1800, high: 4000 },
+                "Quartz blanc veiné": { low: 2500, high: 4500 },
+                "Quartz noir veiné": { low: 2800, high: 5000 },
+                "Quartz gris": { low: 2400, high: 4200 },
+                Granit: { low: 3000, high: 5500 },
+                "Stratifié premium": { low: 1200, high: 2500 },
+                "Bois massif": { low: 2000, high: 3800 },
+                Dekton: { low: 4000, high: 7000 },
+                "Look marbre": { low: 2500, high: 4500 }
             },
             Dosserets: {
-                default: { low: 1200, high: 2600 },
-                "Métro blanc": { low: 1200, high: 2400 },
-                "Métro noir": { low: 1350, high: 2550 },
-                Hexagones: { low: 1800, high: 3200 },
-                "Grand format": { low: 2200, high: 4200 },
-                "Quartz assorti": { low: 2600, high: 4600 },
-                Verre: { low: 1800, high: 3400 },
-                "Pierre naturelle": { low: 2600, high: 4800 }
+                default: { low: 600, high: 1500 },
+                "Métro blanc": { low: 500, high: 1200 },
+                "Métro noir": { low: 600, high: 1400 },
+                Hexagones: { low: 900, high: 2000 },
+                "Grand format": { low: 1200, high: 2500 },
+                "Quartz assorti": { low: 1500, high: 3000 },
+                Verre: { low: 900, high: 2000 },
+                "Pierre naturelle": { low: 1500, high: 3000 }
             },
             Évier: {
                 default: { low: 650, high: 1400 },
@@ -1382,13 +1541,13 @@ const COST_REFERENCE_BOOK = {
         },
         laborRates: {
             demolitionPerSqFt: { low: 0, high: 0 },
-            demolitionFixed: { low: 2500, high: 4000 },
-            cabinetryInstall: { low: 4200, high: 7600 },
-            countertopInstall: { low: 1200, high: 2200 },
-            backsplashInstall: { low: 900, high: 2000 },
-            plumbing: { low: 2000, high: 4000 },
-            electrical: { low: 2000, high: 4000 },
-            finishingPerSqFt: { low: 12, high: 22 }
+            demolitionFixed: { low: 1500, high: 3000 },
+            cabinetryInstall: { low: 2500, high: 5000 },
+            countertopInstall: { low: 800, high: 1600 },
+            backsplashInstall: { low: 600, high: 1400 },
+            plumbing: { low: 1200, high: 2500 },
+            electrical: { low: 1200, high: 2500 },
+            finishingPerSqFt: { low: 8, high: 16 }
         }
     },
     bathroom: {
@@ -1404,13 +1563,13 @@ const COST_REFERENCE_BOOK = {
                 "Comptoir suspendu": { low: 0, high: 0 }
             },
             "Type de comptoir": {
-                default: { low: 700, high: 1800 },
+                default: { low: 400, high: 1200 },
                 "Aucun comptoir séparé": { low: 0, high: 0 },
-                "Quartz blanc": { low: 1400, high: 3200 },
-                "Quartz gris": { low: 1500, high: 3400 },
-                Stratifié: { low: 500, high: 1200 },
-                "Bois massif": { low: 900, high: 2200 },
-                "Pierre naturelle": { low: 1800, high: 4200 }
+                "Quartz blanc": { low: 800, high: 2000 },
+                "Quartz gris": { low: 900, high: 2200 },
+                Stratifié: { low: 300, high: 800 },
+                "Bois massif": { low: 500, high: 1400 },
+                "Pierre naturelle": { low: 1200, high: 2800 }
             },
             "Matériau lavabo": {
                 default: { low: 180, high: 650 },
@@ -1437,23 +1596,23 @@ const COST_REFERENCE_BOOK = {
                 "Double lavabo": { low: 380, high: 980 }
             },
             Douches: {
-                default: { low: 4200, high: 9800 },
+                default: { low: 1800, high: 4500 },
                 "Aucune douche": { low: 0, high: 0 },
-                "Douche italienne": { low: 8200, high: 15400 },
-                "Verre pleine hauteur": { low: 5200, high: 11000 },
-                "Walk-in": { low: 6000, high: 12400 },
-                "Base acrylique": { low: 1800, high: 4200 },
-                "Base céramique": { low: 3200, high: 7200 },
-                "Grand format": { low: 5200, high: 9600 },
-                Mosaïque: { low: 4800, high: 9200 }
+                "Douche italienne": { low: 3500, high: 7500 },
+                "Verre pleine hauteur": { low: 2500, high: 5500 },
+                "Walk-in": { low: 2800, high: 6000 },
+                "Base acrylique": { low: 800, high: 2000 },
+                "Base céramique": { low: 1500, high: 3500 },
+                "Grand format": { low: 2500, high: 5000 },
+                Mosaïque: { low: 2200, high: 4800 }
             },
             Bains: {
                 default: { low: 0, high: 0 },
                 "Aucun bain": { low: 0, high: 0 },
-                Autoportant: { low: 2800, high: 7600 },
-                Podium: { low: 4200, high: 9800 },
-                "Bain-douche": { low: 2600, high: 6200 },
-                Japonais: { low: 6200, high: 14800 }
+                Autoportant: { low: 1200, high: 3500 },
+                Podium: { low: 2000, high: 5000 },
+                "Bain-douche": { low: 800, high: 2500 },
+                Japonais: { low: 3500, high: 8000 }
             },
             Robinetterie: {
                 default: { low: 480, high: 1100 },
@@ -1464,12 +1623,12 @@ const COST_REFERENCE_BOOK = {
                 Bronze: { low: 760, high: 1680 }
             },
             Toilettes: {
-                default: { low: 700, high: 1600 },
-                "Standard (au sol)": { low: 700, high: 1200 },
-                "Murale (suspendue)": { low: 1500, high: 3600 },
-                Compacte: { low: 520, high: 1180 },
-                Allongée: { low: 560, high: 1240 },
-                Ronde: { low: 460, high: 980 }
+                default: { low: 250, high: 700 },
+                "Standard (au sol)": { low: 250, high: 600 },
+                "Murale (suspendue)": { low: 800, high: 2200 },
+                Compacte: { low: 200, high: 500 },
+                Allongée: { low: 280, high: 650 },
+                Ronde: { low: 200, high: 500 }
             },
             Éclairage: {
                 default: { low: 680, high: 1800 },
@@ -1488,22 +1647,22 @@ const COST_REFERENCE_BOOK = {
                 default: { low: 180, high: 640 }
             },
             TilePackagePerSqFt: {
-                wall: { low: 18, high: 42 },
-                floor: { low: 12, high: 28 }
+                wall: { low: 5, high: 12 },
+                floor: { low: 4, high: 10 }
             }
         },
         laborRates: {
             demolitionPerSqFt: { low: 0, high: 0 },
-            demolitionFixed: { low: 1800, high: 3000 },
-            waterproofingPerSqFt: { low: 10, high: 18 },
-            tileInstallPerSqFt: { low: 20, high: 40 },
-            vanityInstall: { low: 1200, high: 2600 },
+            demolitionFixed: { low: 800, high: 1500 },
+            waterproofingPerSqFt: { low: 8, high: 15 },
+            tileInstallPerSqFt: { low: 10, high: 20 },
+            vanityInstall: { low: 600, high: 1200 },
             doubleSinkVanityInstallSupplement: { low: 220, high: 640 },
             countertopSupportInstall: { low: 420, high: 1100 },
-            plumbing: { low: 2900, high: 6000 },
+            plumbing: { low: 1200, high: 2500 },
             doubleSinkPlumbingSupplement: { low: 480, high: 1350 },
-            electrical: { low: 1500, high: 2500 },
-            glassAndFinishing: { low: 1400, high: 3200 }
+            electrical: { low: 800, high: 1500 },
+            glassAndFinishing: { low: 800, high: 1500 }
         }
     },
     "powder-room": getCostReference("powder-room"),
@@ -1515,6 +1674,16 @@ const COST_REFERENCE_BOOK = {
 };
 
 function cloneJsonValue(value) {
+    if (value === null || typeof value !== "object") {
+        return value;
+    }
+    if (typeof structuredClone === "function") {
+        try {
+            return structuredClone(value);
+        } catch (_err) {
+            // Fall through to JSON-based clone for values containing functions/symbols.
+        }
+    }
     return JSON.parse(JSON.stringify(value));
 }
 
@@ -1596,6 +1765,8 @@ const EDITABLE_ELEMENTS = {
         "Plancher",
         "Tuiles murales",
         "Douche",
+        "Porte de douche",
+        "Pommeau de douche",
         "Bain",
         "Robinetterie",
         "Éclairage",
@@ -2214,8 +2385,10 @@ function buildKitchenCabinetComparableProfile(cabinetText = "") {
     };
 }
 
-function buildKitchenCabinetComparableQueryParts(roomSelections = {}, supplierId = "") {
+function buildKitchenCabinetComparableQueryParts(roomSelections = {}, supplierId = "", pricingTier = DEFAULT_PRICING_TIER) {
     const cabinetProfile = buildKitchenCabinetComparableProfile(roomSelections.Armoires || "");
+    const tierPricing = CABINET_MODULE_PRICING[pricingTier] || CABINET_MODULE_PRICING.milieu;
+    const tierTag = tierPricing.comparableTag;
     const isEnglishSupplier = supplierId === "homeDepot";
     const includesUpperAndBase = cabinetProfile.scopeQuery.includes("hautes et basses");
     const supplierMaterial = isEnglishSupplier
@@ -2303,7 +2476,9 @@ function buildKitchenCabinetComparableQueryParts(roomSelections = {}, supplierId
                     ], cabinetProfile.scopeQuery);
 
     return [
-        supplierBaseQuery
+        supplierBaseQuery,
+        // Inject tier tag only when material/style not already specified to avoid redundancy
+        (!supplierMaterial && !supplierStyle) ? tierTag : null
     ].filter(Boolean);
 }
 
@@ -2773,6 +2948,14 @@ function filterComparableCatalogEntriesBySelection({ targetElement, entries = []
             return filteredCabinetEntries;
         }
 
+        // When the analyzed board specifies a cabinet color (or material), do
+        // not fall back to the broader family — that would surface white
+        // cabinets when the board reads "gris", etc. Let the supplier search
+        // lanes carry the recommendation instead.
+        if (cabinetProfile.color || cabinetProfile.material) {
+            return [];
+        }
+
         return targetFamilyFilteredEntries;
     }
 
@@ -2964,7 +3147,9 @@ function createDefaultTrackedMaterialProductsRoomState() {
         draftUrl: "",
         entries: [],
         analysisError: "",
-        isAnalyzing: false
+        isAnalyzing: false,
+        measurementOverrides: {},
+        dismissedRecommendationCategories: []
     };
 }
 
@@ -3047,7 +3232,9 @@ function normalizeTrackedMaterialProductEntry(entry = {}) {
         targetElement: String(entry?.targetElement || "").trim(),
         summary: String(entry?.summary || "").trim(),
         warnings,
-        productReference: entry?.productReference && typeof entry.productReference === "object" ? entry.productReference : null
+        productReference: entry?.productReference && typeof entry.productReference === "object" ? entry.productReference : null,
+        quantityOverride: Number(entry?.quantityOverride || 0) || 0,
+        measurementOverrideSqFt: Number(entry?.measurementOverrideSqFt || 0) || 0
     };
 }
 
@@ -3055,6 +3242,13 @@ function normalizeTrackedMaterialProductsRoomState(roomState = {}) {
     const defaults = createDefaultTrackedMaterialProductsRoomState();
     const sourceEntries = Array.isArray(roomState?.entries) ? roomState.entries : [];
     const sourceHiddenKeys = Array.isArray(roomState?.hiddenCategoryKeys) ? roomState.hiddenCategoryKeys : [];
+    const sourceDismissedRecommendations = Array.isArray(roomState?.dismissedRecommendationCategories)
+        ? roomState.dismissedRecommendationCategories
+        : [];
+
+    const sourceMeasurementOverrides = roomState?.measurementOverrides && typeof roomState.measurementOverrides === "object"
+        ? roomState.measurementOverrides
+        : {};
 
     return {
         draftCategoryName: String(roomState?.draftCategoryName || defaults.draftCategoryName).trim(),
@@ -3063,8 +3257,14 @@ function normalizeTrackedMaterialProductsRoomState(roomState = {}) {
             .map((entry) => normalizeTrackedMaterialProductEntry(entry))
             .filter(Boolean),
         hiddenCategoryKeys: sourceHiddenKeys.filter((key) => typeof key === "string" && key.trim()),
+        dismissedRecommendationCategories: Array.from(new Set(
+            sourceDismissedRecommendations
+                .map((key) => String(key || "").trim())
+                .filter(Boolean)
+        )),
         analysisError: String(roomState?.analysisError || defaults.analysisError).trim(),
-        isAnalyzing: false
+        isAnalyzing: false,
+        measurementOverrides: sourceMeasurementOverrides
     };
 }
 
@@ -3809,6 +4009,46 @@ function createCostRange(low, high) {
     return normalizeCostRangeBounds(low, high);
 }
 
+function blendWithAIPricingEstimate(ruleBasedRange, aiPricingEstimate) {
+    if (!aiPricingEstimate || !aiPricingEstimate.totalRange) {
+        return ruleBasedRange;
+    }
+
+    const aiRange = aiPricingEstimate.totalRange;
+    const aiLow = Number(aiRange.low) || 0;
+    const aiHigh = Number(aiRange.high) || 0;
+
+    if (aiLow <= 0 || aiHigh <= 0 || aiHigh < aiLow) {
+        return ruleBasedRange;
+    }
+
+    const ruleLow = ruleBasedRange.low || 0;
+    const ruleHigh = ruleBasedRange.high || 0;
+
+    if (ruleLow <= 0 && ruleHigh <= 0) {
+        return createCostRange(aiLow, aiHigh);
+    }
+
+    const ruleMid = (ruleLow + ruleHigh) / 2;
+    const aiMid = (aiLow + aiHigh) / 2;
+    const deviationRatio = Math.abs(aiMid - ruleMid) / Math.max(ruleMid, 1);
+
+    const confidenceWeights = { high: 0.65, medium: 0.50, low: 0.30 };
+    let aiWeight = confidenceWeights[aiPricingEstimate.confidence] || 0.45;
+
+    if (deviationRatio > 1.0) {
+        aiWeight *= 0.3;
+    } else if (deviationRatio > 0.5) {
+        aiWeight *= 0.6;
+    }
+
+    const currentWeight = 1 - aiWeight;
+    const blendedLow = Math.round((ruleLow * currentWeight) + (aiLow * aiWeight));
+    const blendedHigh = Math.round((ruleHigh * currentWeight) + (aiHigh * aiWeight));
+
+    return createCostRange(blendedLow, blendedHigh);
+}
+
 function scaleLineItem(lineItem, multiplier) {
     if (!lineItem) {
         return lineItem;
@@ -3983,27 +4223,23 @@ function buildEstimateCostPolicy({ roomKind, propertyContext = null, submissionA
 
     if (normalizedPropertyContext.propertyType === "condo") {
         policy.overheadPercent += 1;
-        policy.laborInefficiencyMultiplier += 0.01;
     }
 
     if (normalizedPropertyContext.occupancyState === "occupied") {
         policy.overheadPercent += 1;
         policy.reservePercent += 1;
-        policy.laborInefficiencyMultiplier += 0.01;
     }
 
     if ((submissionKind === "room-conversion" || submissionKind === "full-room-renovation") && !targetedScope) {
         policy.reservePercent += 2;
-        policy.laborInefficiencyMultiplier += 0.03;
     }
 
     if (targetedScope && submissionKind === "fixture-replacement") {
-        policy.laborInefficiencyMultiplier = 1.16;
         policy.reservePercent = Math.max(policy.reservePercent - 2, 6);
     }
 
     return {
-        laborInefficiencyMultiplier: clampNumber(policy.laborInefficiencyMultiplier, 1.12, 1.3),
+        laborInefficiencyMultiplier: 1.0,
         materialWasteMultiplier: clampNumber(policy.materialWasteMultiplier, 1.05, 1.16),
         overheadPercent: Math.round(policy.overheadPercent * 10) / 10,
         profitPercent: Math.round(policy.profitPercent * 10) / 10,
@@ -4017,10 +4253,13 @@ function applyEstimateCostPolicyToLineItems({ materialItems = [], laborItems = [
         scaleLineItem(item, effectivePolicy.materialWasteMultiplier || 1),
         `Marge matières ${Math.round(((effectivePolicy.materialWasteMultiplier || 1) - 1) * 100)} % incluse pour pertes, coupes et variation fournisseur`
     ));
-    const nextLaborItems = laborItems.map((item) => appendLineItemNote(
-        scaleLineItem(item, effectivePolicy.laborInefficiencyMultiplier || 1),
-        `Inefficacité chantier ${Math.round(((effectivePolicy.laborInefficiencyMultiplier || 1) - 1) * 100)} % incluse pour coordination, déplacements et reprises normales`
-    ));
+    const laborMultiplier = effectivePolicy.laborInefficiencyMultiplier || 1;
+    const nextLaborItems = laborItems.map((item) => {
+        const scaled = scaleLineItem(item, laborMultiplier);
+        return laborMultiplier > 1.005
+            ? appendLineItemNote(scaled, `Inefficacité chantier ${Math.round((laborMultiplier - 1) * 100)} % incluse pour coordination, déplacements et reprises normales`)
+            : scaled;
+    });
 
     return {
         materialItems: nextMaterialItems,
@@ -6001,6 +6240,7 @@ function buildModificationEstimate({
     pricingTier = DEFAULT_PRICING_TIER,
     analyzedMaterialBoard = [],
     trackedMaterialProducts = [],
+    trackedMaterialProductsState = null,
     countertopMeasurementState = null,
     cabinetMeasurementState = null,
     tileMeasurementState = null,
@@ -6011,7 +6251,8 @@ function buildModificationEstimate({
     estimateIntelligenceCatalogs = null,
     propertyContext = null,
     estimateDecisionContext = null,
-    submissionAnalysis = null
+    submissionAnalysis = null,
+    aiPricingEstimate = null
 }) {
     const hasVisualComparison = Array.isArray(visualComparison?.comparisons) && visualComparison.comparisons.length > 0;
 
@@ -6117,6 +6358,7 @@ function buildModificationEstimate({
             pricingTier,
             analyzedMaterialBoard,
             trackedMaterialProducts,
+            trackedMaterialProductsState,
             countertopMeasurementState,
             cabinetMeasurementState,
             tileMeasurementState,
@@ -6348,7 +6590,8 @@ function buildModificationEstimate({
     const clientFacingRange = businessItems.length > 0
         ? createCostRange(low + businessTotals.low, high + businessTotals.high)
         : createCostRange(low, high);
-    const clientFacingMid = Math.round((clientFacingRange.low + clientFacingRange.high) / 2);
+    const aiBlendedRange = blendWithAIPricingEstimate(clientFacingRange, aiPricingEstimate);
+    const clientFacingMid = Math.round((aiBlendedRange.low + aiBlendedRange.high) / 2);
     const materialEvidenceLines = finalMaterialItems.map((item) => buildEstimateEvidenceLine({
         roomKind,
         kind: "material",
@@ -6359,6 +6602,13 @@ function buildModificationEstimate({
         kind: "labor",
         item
     }));
+    const aiPricingEvidenceLines = aiPricingEstimate
+        ? [
+            `Estimation IA calibrée (${aiPricingEstimate.confidence || "medium"}) : ${aiPricingEstimate.methodology || ""}`.trim(),
+            ...(aiPricingEstimate.materialItems || []).map((item) => `${item.label}: ${item.note || ""}`).filter((line) => line.length > 5),
+            ...(aiPricingEstimate.laborItems || []).map((item) => `${item.label}: ${item.note || ""}`).filter((line) => line.length > 5)
+        ]
+        : [];
     const mergedHiddenWorkNotes = Array.from(new Set([
         ...(taskPlan?.hiddenWorkNotes || []),
         ...((targetedBenchmarkEstimate?.hiddenWorkTriggers || []).map((entry) => entry.note || entry.riskLabel).filter(Boolean))
@@ -6398,7 +6648,7 @@ function buildModificationEstimate({
         businessTotals,
         materialEvidenceLines,
         laborEvidenceLines,
-        technicalEvidenceLines: [...materialEvidenceLines, ...laborEvidenceLines],
+        technicalEvidenceLines: [...materialEvidenceLines, ...laborEvidenceLines, ...aiPricingEvidenceLines],
         taskPlanSummary: taskPlan?.summaryLine || "",
         taskBreakdown: taskPlan?.tasks || [],
         taskTradeSummary: taskPlan?.taskTradeSummary || [],
@@ -6417,9 +6667,10 @@ function buildModificationEstimate({
         estimateDecisionContext,
         benchmarkBlendWeight,
         contingency,
-        clientFacingRange,
+        clientFacingRange: aiBlendedRange,
         clientFacingMid,
         commercialAdjustmentLineItem,
+        aiPricingEstimate: aiPricingEstimate || null,
         visualInsights: visualInsights.insights,
         visualComparison,
         analyzedResolvedMaterialSelections,
@@ -6673,12 +6924,12 @@ function buildBathroomComparableQuery(targetElement, roomSelections) {
     return "";
 }
 
-function buildKitchenComparableQuery(targetElement, roomSelections) {
+function buildKitchenComparableQuery(targetElement, roomSelections, pricingTier = DEFAULT_PRICING_TIER) {
     const paletteDescriptors = getPaletteComparableDescriptors(roomSelections.Palettes);
 
     if (targetElement === "Armoires") {
         return buildComparableQuery([
-            buildKitchenCabinetComparableQueryParts(roomSelections),
+            buildKitchenCabinetComparableQueryParts(roomSelections, "", pricingTier),
             paletteDescriptors
         ], "armoires basses et hautes cuisine");
     }
@@ -6761,7 +7012,7 @@ function buildKitchenComparableQuery(targetElement, roomSelections) {
     return "";
 }
 
-function buildSupplierSpecificComparableQuery({ supplierId, targetElement, selections, fallbackQuery }) {
+function buildSupplierSpecificComparableQuery({ supplierId, targetElement, selections, fallbackQuery, pricingTier = DEFAULT_PRICING_TIER }) {
     const paletteDescriptors = getPaletteComparableDescriptors(selections.Palettes);
 
     if (targetElement === "Tuiles murales") {
@@ -6946,7 +7197,7 @@ function buildSupplierSpecificComparableQuery({ supplierId, targetElement, selec
 
     if (targetElement === "Armoires") {
         return buildComparableQuery([
-            buildKitchenCabinetComparableQueryParts(selections, supplierId),
+            buildKitchenCabinetComparableQueryParts(selections, supplierId, pricingTier),
             paletteDescriptors
         ], fallbackQuery);
     }
@@ -6977,7 +7228,7 @@ function buildSupplierSpecificComparableQuery({ supplierId, targetElement, selec
     return fallbackQuery;
 }
 
-function buildComparableProductRequests({ roomKind, selections, targetElement, targetElements = [], strictTargeting = false, maxResults = 4 }) {
+function buildComparableProductRequests({ roomKind, selections, targetElement, targetElements = [], strictTargeting = false, maxResults = 4, pricingTier = DEFAULT_PRICING_TIER }) {
     const roomSelections = selections;
     const requests = [];
     const isTargeted = (elementName, fallbackCondition) => strictTargeting
@@ -7014,7 +7265,8 @@ function buildComparableProductRequests({ roomKind, selections, targetElement, t
         }
     } else {
         if (isTargeted("Armoires", roomSelections.Armoires)) {
-            requests.push({ title: "Armoires comparables", targetElement: "Armoires", query: buildKitchenComparableQuery("Armoires", roomSelections), suppliers: ["bainDepot", "ikea", "patrickMorin", "homeDepot", "rona", "canac"] });
+            const cabinetTierPricing = CABINET_MODULE_PRICING[pricingTier] || CABINET_MODULE_PRICING.milieu;
+            requests.push({ title: "Armoires comparables", targetElement: "Armoires", query: buildKitchenComparableQuery("Armoires", roomSelections, pricingTier), suppliers: cabinetTierPricing.preferredSuppliers });
         }
         if (isTargeted("Comptoirs", roomSelections.Comptoirs)) {
             requests.push({ title: "Comptoirs comparables", targetElement: "Comptoirs", query: buildKitchenComparableQuery("Comptoirs", roomSelections), suppliers: getCountertopComparableSearchProfile(roomSelections.Comptoirs).suppliers });
@@ -7149,7 +7401,7 @@ function findComparableEstimateMaterialItem({ roomKind, targetElement, displayed
     return null;
 }
 
-function buildComparableProducts({ roomKind, selections, targetElement, modificationEstimate = null, materialBoard = [], strictTargeting = false, displayedEstimate = null, baseEstimate = null, propertyContext = null }) {
+function buildComparableProducts({ roomKind, selections, targetElement, modificationEstimate = null, materialBoard = [], strictTargeting = false, displayedEstimate = null, baseEstimate = null, propertyContext = null, pricingTier = DEFAULT_PRICING_TIER }) {
     const materialBoardTargetElements = getSubmissionMaterialBoardTargetElements(roomKind, materialBoard);
     const effectiveTargetElements = strictTargeting
         ? (materialBoardTargetElements.length > 0
@@ -7175,7 +7427,8 @@ function buildComparableProducts({ roomKind, selections, targetElement, modifica
         targetElement: effectiveTargetElement,
         targetElements: effectiveTargetElements,
         strictTargeting,
-        maxResults: maxComparableGroupCount || 4
+        maxResults: maxComparableGroupCount || 4,
+        pricingTier
     })
         .map((request) => {
             const rankedSuppliers = getRelevantComparableSuppliers(request.suppliers, request.targetElement || targetElement, propertyContext);
@@ -7585,31 +7838,45 @@ function createTrackedMaterialProductEntry(categoryName = "", url = "", sourceKi
 }
 
 function buildTrackedMaterialProductEntryForPendingAnalysis(entry = {}, categoryName = "", url = "", sourceKind = "manual") {
+    /* IMPORTANT — we only WIPE merchant-derived fields when the previous
+       entry was an analyzed merchant scrape (so a stale Home Depot title
+       does not bleed into a freshly pasted Wayfair URL). When the entry
+       carries user-supplied data (manual title / price / photo), we KEEP
+       those fields. Otherwise the manual card visibly "disappears" while
+       the URL analysis is in flight, which felt like the add failed. */
+    const previousStatus = String(entry?.status || "").trim().toLowerCase();
+    const wasAnalyzedMerchantScrape = previousStatus === "analyzed" && !String(entry?.sourceUrl || entry?.url || "").startsWith("manual:");
+    const blankFields = wasAnalyzedMerchantScrape
+        ? {
+            productTitle: "",
+            merchantName: "",
+            sourceImage: "",
+            sourceImageCandidates: [],
+            price: "",
+            exactPrice: 0,
+            priceCurrency: "",
+            packagePrice: 0,
+            coverageSqFtPerUnit: 0,
+            derivedPricePerSqFt: 0,
+            pricingUnit: "",
+            pricingSourceText: "",
+            targetElement: "",
+            summary: "",
+            warnings: [],
+            productReference: null,
+            lastAnalyzedAt: ""
+        }
+        : {};
+
     return normalizeTrackedMaterialProductEntry({
         ...entry,
+        ...blankFields,
         categoryName: normalizeTrackedMaterialCategoryName(categoryName || entry?.categoryName || ""),
         url,
         sourceUrl: url,
         sourceKind,
         status: "pending",
         analysisError: "",
-        productTitle: "",
-        merchantName: "",
-        sourceImage: "",
-        sourceImageCandidates: [],
-        price: "",
-        exactPrice: 0,
-        priceCurrency: "",
-        packagePrice: 0,
-        coverageSqFtPerUnit: 0,
-        derivedPricePerSqFt: 0,
-        pricingUnit: "",
-        pricingSourceText: "",
-        targetElement: "",
-        summary: "",
-        warnings: [],
-        productReference: null,
-        lastAnalyzedAt: "",
         addedAt: entry?.addedAt || new Date().toISOString()
     });
 }
@@ -7630,8 +7897,12 @@ function buildTrackedMaterialProductEntryFromReference(entry, productReference, 
         url: entry?.url || productReference?.sourceUrl || productReference?.href || "",
         sourceUrl: productReference?.sourceUrl || productReference?.href || entry?.sourceUrl || entry?.url || "",
         targetElement: productReference?.targetElement || productReference?.linkedMaterialCategory || entry?.targetElement || "",
-        productTitle: productReference?.productTitle || productReference?.title || productReference?.summary || "",
-        merchantName: productReference?.merchantName || productReference?.supplierName || "",
+        /* When the merchant scrape returns nothing (failed, blocked, or
+           empty page), fall back to whatever the user already typed in
+           manually. Otherwise the card would "reset" to blank after the
+           background analysis completed. */
+        productTitle: String(productReference?.productTitle || productReference?.title || productReference?.summary || "").trim() || String(entry?.productTitle || "").trim(),
+        merchantName: String(productReference?.merchantName || productReference?.supplierName || "").trim() || String(entry?.merchantName || "").trim(),
         sourceImage: (() => {
             const entryImage = String(entry?.sourceImage || "").trim();
             const refImage = String(productReference?.sourceImage || "").trim();
@@ -7644,14 +7915,14 @@ function buildTrackedMaterialProductEntryFromReference(entry, productReference, 
             return refImage || refPageImage || entryImage || "";
         })(),
         sourceImageCandidates,
-        price: productReference?.price || productReference?.priceLabel || "",
-        exactPrice: parseLocaleNumber(productReference?.exactPrice || productReference?.priceValue || productReference?.price || productReference?.priceLabel || productReference?.packagePrice || 0),
-        priceCurrency: productReference?.priceCurrency || "",
-        packagePrice: Number(productReference?.packagePrice || 0) || 0,
-        coverageSqFtPerUnit: Number(productReference?.coverageSqFtPerUnit || productReference?.coverageSqFtPerBox || 0) || 0,
-        derivedPricePerSqFt: Number(productReference?.derivedPricePerSqFt || 0) || 0,
-        pricingUnit: productReference?.pricingUnit || "",
-        pricingSourceText: productReference?.pricingSourceText || "",
+        price: String(productReference?.price || productReference?.priceLabel || "").trim() || String(entry?.price || "").trim(),
+        exactPrice: parseLocaleNumber(productReference?.exactPrice || productReference?.priceValue || productReference?.price || productReference?.priceLabel || productReference?.packagePrice || 0) || (Number(entry?.exactPrice || 0) || 0),
+        priceCurrency: String(productReference?.priceCurrency || "").trim() || String(entry?.priceCurrency || "").trim(),
+        packagePrice: Number(productReference?.packagePrice || 0) || (Number(entry?.packagePrice || 0) || 0),
+        coverageSqFtPerUnit: Number(productReference?.coverageSqFtPerUnit || productReference?.coverageSqFtPerBox || 0) || (Number(entry?.coverageSqFtPerUnit || 0) || 0),
+        derivedPricePerSqFt: Number(productReference?.derivedPricePerSqFt || 0) || (Number(entry?.derivedPricePerSqFt || 0) || 0),
+        pricingUnit: String(productReference?.pricingUnit || "").trim() || String(entry?.pricingUnit || "").trim(),
+        pricingSourceText: String(productReference?.pricingSourceText || "").trim() || String(entry?.pricingSourceText || "").trim(),
         summary: productReference?.summary || productReference?.visualMatchSummary || productReference?.alignmentDetail || entry?.summary || "",
         warnings: Array.isArray(productReference?.warnings) ? productReference.warnings : (Array.isArray(entry?.warnings) ? entry.warnings : []),
         productReference,
@@ -7661,7 +7932,7 @@ function buildTrackedMaterialProductEntryFromReference(entry, productReference, 
     });
 }
 
-function buildTrackedProductPriceOverrideLineItems({ roomKind, trackedProducts = [], cabinetEstimate = null, countertopProject = null, countertopMeasurementState = null, tileProject = null, roomSelections = {} }) {
+function buildTrackedProductPriceOverrideLineItems({ roomKind, trackedProducts = [], cabinetEstimate = null, countertopProject = null, countertopMeasurementState = null, tileProject = null, roomSelections = {}, measurementOverrides = {} }) {
     if (!Array.isArray(trackedProducts) || trackedProducts.length === 0) {
         return [];
     }
@@ -7719,13 +7990,18 @@ function buildTrackedProductPriceOverrideLineItems({ roomKind, trackedProducts =
             return;
         }
 
+        const quantityOverride = Number(entry?.quantityOverride || 0) || 0;
+        const qty = quantityOverride > 0 ? quantityOverride : 1;
+        const totalPrice = exactPrice * qty;
+        const qtyNote = qty > 1 ? ` × ${qty} unités (ajustement manuel)` : "";
+
         overrides.push(
             {
                 ...buildCostLineItem(
                 label,
                 buildSourceLabel(entry),
-                createCostRange(exactPrice, exactPrice),
-                buildNote(entry, suffix || "Prix réel importé depuis le repère marchand")
+                createCostRange(totalPrice, totalPrice),
+                buildNote(entry, (suffix || "Prix réel importé depuis le repère marchand") + qtyNote)
                 ),
                 skipPricingTierScaling: true
             }
@@ -7733,7 +8009,11 @@ function buildTrackedProductPriceOverrideLineItems({ roomKind, trackedProducts =
         overrideLabels.add(normalizedLabel);
     };
     const buildTrackedSurfaceOverride = (label, entry, installedAreaSqFt) => {
-        const effectiveAreaSqFt = Number(installedAreaSqFt || 0) || 0;
+        const entryMeasOverride = Number(entry?.measurementOverrideSqFt || 0) || 0;
+        const categoryKey = normalizeForMatching(normalizeTrackedMaterialCategoryName(label));
+        const roomMeasOverride = Number(measurementOverrides?.[categoryKey] || measurementOverrides?.[label] || 0) || 0;
+        const measurementOverride = roomMeasOverride > 0 ? roomMeasOverride : entryMeasOverride;
+        const effectiveAreaSqFt = measurementOverride > 0 ? measurementOverride : (Number(installedAreaSqFt || 0) || 0);
 
         if (!entry || effectiveAreaSqFt <= 0) {
             return null;
@@ -7742,6 +8022,7 @@ function buildTrackedProductPriceOverrideLineItems({ roomKind, trackedProducts =
         const derivedPricePerSqFt = resolveTrackedSurfaceUnitPrice(entry);
         const packagePrice = Number(entry?.packagePrice || 0) || 0;
         const coverageSqFtPerUnit = Number(entry?.coverageSqFtPerUnit || 0) || 0;
+        const quantityOverride = Number(entry?.quantityOverride || 0) || 0;
         const priceCurrency = String(entry?.priceCurrency || "CAD").trim().toUpperCase() || "CAD";
         let exactRange = null;
         let pricingDetail = `${Number(effectiveAreaSqFt.toFixed(2))} pi² installés`;
@@ -7753,10 +8034,11 @@ function buildTrackedProductPriceOverrideLineItems({ roomKind, trackedProducts =
             const rawUnitLabel = String(entry?.pricingUnit || "").trim().toLowerCase();
             const unitLabel = rawUnitLabel && !["box", "boxes"].includes(rawUnitLabel) ? rawUnitLabel : "boîte";
             const pluralUnitLabel = unitLabel === "boîte" ? "boîtes" : `${unitLabel}s`;
-            const unitsNeeded = Math.max(1, Math.ceil(effectiveAreaSqFt / coverageSqFtPerUnit));
+            const computedUnits = Math.max(1, Math.ceil(effectiveAreaSqFt / coverageSqFtPerUnit));
+            const unitsNeeded = quantityOverride > 0 ? quantityOverride : computedUnits;
 
             exactRange = createCostRange(packagePrice * unitsNeeded, packagePrice * unitsNeeded);
-            pricingDetail = `${pricingDetail} • ${formatDetailedCurrency(packagePrice, priceCurrency)}/${unitLabel} • ${Number(coverageSqFtPerUnit.toFixed(2))} pi²/${unitLabel} • ${unitsNeeded} ${unitsNeeded > 1 ? pluralUnitLabel : unitLabel}`;
+            pricingDetail = `${pricingDetail} • ${formatDetailedCurrency(packagePrice, priceCurrency)}/${unitLabel} • ${Number(coverageSqFtPerUnit.toFixed(2))} pi²/${unitLabel} • ${unitsNeeded} ${unitsNeeded > 1 ? pluralUnitLabel : unitLabel}${quantityOverride > 0 ? " (ajustement manuel)" : ""}`;
         } else {
             return null;
         }
@@ -8258,6 +8540,187 @@ function buildEstimateScopeSections(roomKind) {
         ];
     }
 
+    if (roomKind === "powder-room") {
+        return [
+            commonSections[0],
+            {
+                title: "Démolition",
+                items: [
+                    "Retrait de la vanité et de la toilette.",
+                    "Retrait du plancher existant.",
+                    "Retrait du gypse si nécessaire."
+                ]
+            },
+            commonSections[1],
+            {
+                title: "Plomberie",
+                items: [
+                    "Installation de la vanité et du robinet.",
+                    "Installation de la toilette.",
+                    "Ajustement des drains et arrivées."
+                ]
+            },
+            commonSections[2],
+            {
+                title: "Finitions",
+                items: [
+                    "Installation du plancher.",
+                    "Installation du miroir et des accessoires.",
+                    "Peinture et retouches."
+                ]
+            },
+            commonSections[3],
+            commonSections[4]
+        ];
+    }
+
+    if (roomKind === "laundry") {
+        return [
+            commonSections[0],
+            {
+                title: "Démolition",
+                items: [
+                    "Retrait des armoires et du comptoir existants.",
+                    "Retrait du plancher si inclus.",
+                    "Débranchement des appareils."
+                ]
+            },
+            commonSections[1],
+            {
+                title: "Plomberie",
+                items: [
+                    "Installation de l'évier et du robinet.",
+                    "Raccordement de la laveuse.",
+                    "Ajustement des drains et arrivées."
+                ]
+            },
+            commonSections[2],
+            {
+                title: "Finitions",
+                items: [
+                    "Installation des armoires et du comptoir.",
+                    "Installation du plancher.",
+                    "Installation du rangement et des accessoires."
+                ]
+            },
+            commonSections[3],
+            commonSections[4]
+        ];
+    }
+
+    if (roomKind === "mudroom") {
+        return [
+            commonSections[0],
+            {
+                title: "Démolition",
+                items: [
+                    "Retrait du plancher et du rangement existants.",
+                    "Retrait des crochets et accessoires muraux."
+                ]
+            },
+            commonSections[1],
+            commonSections[2],
+            {
+                title: "Finitions",
+                items: [
+                    "Installation du plancher.",
+                    "Installation du rangement, banc et crochets.",
+                    "Peinture et retouches."
+                ]
+            },
+            commonSections[3],
+            commonSections[4]
+        ];
+    }
+
+    if (roomKind === "kitchenette") {
+        return [
+            commonSections[0],
+            {
+                title: "Démolition",
+                items: [
+                    "Retrait des armoires, du comptoir et du dosseret.",
+                    "Retrait du plancher si inclus.",
+                    "Dépose des appareils si demandée."
+                ]
+            },
+            commonSections[1],
+            {
+                title: "Plomberie",
+                items: [
+                    "Installation de l'évier et du robinet.",
+                    "Mise à niveau des arrivées d'eau."
+                ]
+            },
+            commonSections[2],
+            {
+                title: "Finitions",
+                items: [
+                    "Installation des armoires et du comptoir.",
+                    "Installation du dosseret.",
+                    "Installation du plancher si inclus."
+                ]
+            },
+            commonSections[3],
+            commonSections[4]
+        ];
+    }
+
+    if (roomKind === "bedroom") {
+        return [
+            commonSections[0],
+            {
+                title: "Démolition",
+                items: [
+                    "Retrait du plancher existant.",
+                    "Retrait des moulures et plinthes.",
+                    "Retrait de la garde-robe existante si nécessaire."
+                ]
+            },
+            commonSections[1],
+            commonSections[2],
+            {
+                title: "Finitions",
+                items: [
+                    "Installation du plancher.",
+                    "Installation des moulures et plinthes.",
+                    "Installation de la garde-robe.",
+                    "Peinture complète."
+                ]
+            },
+            commonSections[3],
+            commonSections[4]
+        ];
+    }
+
+    if (roomKind === "living-room") {
+        return [
+            commonSections[0],
+            {
+                title: "Démolition",
+                items: [
+                    "Retrait du plancher existant.",
+                    "Retrait des moulures et plinthes.",
+                    "Retrait du foyer existant si nécessaire."
+                ]
+            },
+            commonSections[1],
+            commonSections[2],
+            {
+                title: "Finitions",
+                items: [
+                    "Installation du plancher.",
+                    "Installation des moulures et plinthes.",
+                    "Installation du foyer si prévu.",
+                    "Installation du rangement intégré.",
+                    "Peinture complète."
+                ]
+            },
+            commonSections[3],
+            commonSections[4]
+        ];
+    }
+
     return [
         commonSections[0],
         {
@@ -8312,6 +8775,13 @@ const PROJECT_EXCLUSION_OPTIONS = {
         { key: "customGlass", label: "Verre sur mesure hors format standard" },
         { key: "plumbingFixtureSupply", label: "Fourniture de la robinetterie et des appareils sanitaires" },
         { key: "lightingSupply", label: "Fourniture des luminaires" }
+    ],
+    _default: [
+        { key: "structure", label: "Structure et renforts majeurs" },
+        { key: "mold", label: "Moisissure, décontamination et assainissement" },
+        { key: "hiddenConditions", label: "Surprises derrière les murs ou sous les finis existants" },
+        { key: "majorElectrical", label: "Travaux majeurs au panneau ou recablage complet" },
+        { key: "lightingSupply", label: "Fourniture des luminaires" }
     ]
 };
 
@@ -8337,8 +8807,21 @@ function createDefaultProjectExclusionState() {
         lightingSupply: false,
         customText: ""
     };
+    const genericDefaults = {
+        structure: true,
+        mold: true,
+        hiddenConditions: true,
+        majorElectrical: false,
+        lightingSupply: false,
+        customText: ""
+    };
 
-    return buildPerRoomState((rk) => getRoomKindFamily(rk) === "bathroom" ? { ...bathroomDefaults } : { ...kitchenDefaults });
+    return buildPerRoomState((rk) => {
+        const family = getRoomKindFamily(rk);
+        if (family === "bathroom") return { ...bathroomDefaults };
+        if (family === "kitchen") return { ...kitchenDefaults };
+        return { ...genericDefaults };
+    });
 }
 
 function normalizeProjectExclusionRoomState(roomState = {}, roomKind = "kitchen") {
@@ -8358,7 +8841,7 @@ function normalizeProjectExclusionState(exclusionState = {}) {
 
 function getActiveProjectExclusionItems(roomKind, projectExclusionState = null) {
     const normalizedState = normalizeProjectExclusionRoomState(projectExclusionState || {}, roomKind);
-    const selectedItems = (PROJECT_EXCLUSION_OPTIONS[roomKind] || [])
+    const selectedItems = (PROJECT_EXCLUSION_OPTIONS[roomKind] || PROJECT_EXCLUSION_OPTIONS._default || [])
         .filter((option) => normalizedState[option.key])
         .map((option) => option.label);
     const customItems = String(normalizedState.customText || "")
@@ -8421,7 +8904,9 @@ function createDefaultPropertyContextState() {
         occupancyState: "default",
         constructionPeriod: "unknown",
         protectedSectorState: "default",
-        renovationScope: "auto"
+        renovationScope: "auto",
+        plumbingScope: "auto",
+        electricalScope: "auto"
     }));
 }
 
@@ -8432,6 +8917,8 @@ function normalizePropertyContextRoomState(roomState = {}, roomKind = "kitchen")
     const normalizedConstructionPeriod = String(roomState.constructionPeriod ?? defaults.constructionPeriod).trim().toLowerCase();
     const normalizedProtectedSectorState = String(roomState.protectedSectorState ?? defaults.protectedSectorState).trim().toLowerCase();
     const normalizedRenovationScope = String(roomState.renovationScope ?? defaults.renovationScope).trim().toLowerCase();
+    const normalizedPlumbingScope = String(roomState.plumbingScope ?? defaults.plumbingScope).trim().toLowerCase();
+    const normalizedElectricalScope = String(roomState.electricalScope ?? defaults.electricalScope).trim().toLowerCase();
 
     return {
         region: String(roomState.region ?? defaults.region),
@@ -8443,7 +8930,9 @@ function normalizePropertyContextRoomState(roomState = {}, roomKind = "kitchen")
         occupancyState: ["default", "occupied", "vacant"].includes(normalizedOccupancyState) ? normalizedOccupancyState : defaults.occupancyState,
         constructionPeriod: ["unknown", "pre-1960", "1960-1989", "1990-plus"].includes(normalizedConstructionPeriod) ? normalizedConstructionPeriod : defaults.constructionPeriod,
         protectedSectorState: ["default", "protected", "heritage", "ppu"].includes(normalizedProtectedSectorState) ? normalizedProtectedSectorState : defaults.protectedSectorState,
-        renovationScope: ["auto", "cosmetic", "fixture-swap", "partial", "full"].includes(normalizedRenovationScope) ? normalizedRenovationScope : defaults.renovationScope
+        renovationScope: ["auto", "cosmetic", "fixture-swap", "partial", "full"].includes(normalizedRenovationScope) ? normalizedRenovationScope : defaults.renovationScope,
+        plumbingScope: ["auto", "none", "fixtures-only", "partial-relocation", "full-relocation"].includes(normalizedPlumbingScope) ? normalizedPlumbingScope : defaults.plumbingScope,
+        electricalScope: ["auto", "none", "fixtures-only", "partial-relocation", "full-relocation"].includes(normalizedElectricalScope) ? normalizedElectricalScope : defaults.electricalScope
     };
 }
 
@@ -9276,6 +9765,51 @@ function getMerchantSignalTargetForLineItem(roomKind, lineItemLabel) {
         return kitchenTargetMap[lineItemLabel] || null;
     }
 
+    if (roomKind === "powder-room") {
+        const powderRoomTargetMap = {
+            "Meuble lavabo": "Meuble lavabo",
+            Lavabo: "Lavabo",
+            Robinetterie: "Robinetterie",
+            Toilette: "Toilettes",
+            Plancher: "Plancher"
+        };
+
+        return powderRoomTargetMap[lineItemLabel] || null;
+    }
+
+    if (roomKind === "kitchenette") {
+        const kitchenetteTargetMap = {
+            Armoires: "Armoires",
+            Comptoirs: "Comptoirs",
+            Évier: "Évier",
+            Robinetterie: "Robinetterie",
+            Plancher: "Plancher"
+        };
+
+        return kitchenetteTargetMap[lineItemLabel] || null;
+    }
+
+    if (roomKind === "laundry") {
+        const laundryTargetMap = {
+            Armoires: "Armoires",
+            Comptoirs: "Comptoirs",
+            Évier: "Évier",
+            Plancher: "Plancher"
+        };
+
+        return laundryTargetMap[lineItemLabel] || null;
+    }
+
+    if (roomKind === "mudroom" || roomKind === "bedroom" || roomKind === "living-room") {
+        const genericTargetMap = {
+            Plancher: "Plancher",
+            Fenêtres: "Fenêtres",
+            Éclairage: "Éclairage"
+        };
+
+        return genericTargetMap[lineItemLabel] || null;
+    }
+
     return null;
 }
 
@@ -9289,7 +9823,11 @@ function getMerchantSignalBlendWeight(targetElement) {
         Armoires: 0.18,
         Évier: 0.26,
         "Cuisinière / Plaque": 0.3,
-        Réfrigérateur: 0.3
+        Réfrigérateur: 0.3,
+        Comptoirs: 0.25,
+        Plancher: 0.3,
+        Fenêtres: 0.25,
+        Éclairage: 0.2
     };
 
     return weightMap[targetElement] || 0.5;
@@ -9643,40 +10181,64 @@ const RENOVATION_SCOPES = Object.freeze({
 
 const RENOVATION_SCOPE_BOUNDS = Object.freeze({
     kitchen: {
-        cosmetic:       { low: 2000,  high: 10000  },
-        "fixture-swap": { low: 5000,  high: 22000  },
-        partial:        { low: 15000, high: 50000  },
-        full:           { low: 25000, high: 85000  }
+        cosmetic:       { low: 1500,  high: 8000   },
+        "fixture-swap": { low: 4000,  high: 16000  },
+        partial:        { low: 10000, high: 35000  },
+        full:           { low: 18000, high: 60000  }
     },
     kitchenette: {
-        cosmetic:       { low: 1500,  high: 7000   },
-        "fixture-swap": { low: 3500,  high: 15000  },
-        partial:        { low: 8000,  high: 30000  },
-        full:           { low: 15000, high: 55000  }
+        cosmetic:       { low: 1000,  high: 5000   },
+        "fixture-swap": { low: 2500,  high: 10000  },
+        partial:        { low: 6000,  high: 20000  },
+        full:           { low: 10000, high: 35000  }
     },
     bathroom: {
-        cosmetic:       { low: 1500,  high: 8000   },
-        "fixture-swap": { low: 4000,  high: 18000  },
-        partial:        { low: 10000, high: 35000  },
-        full:           { low: 18000, high: 65000  }
+        cosmetic:       { low: 1000,  high: 5000   },
+        "fixture-swap": { low: 2500,  high: 10000  },
+        partial:        { low: 6000,  high: 20000  },
+        full:           { low: 10000, high: 35000  }
     },
     "powder-room": {
-        cosmetic:       { low: 800,   high: 4000   },
-        "fixture-swap": { low: 2000,  high: 8000   },
-        partial:        { low: 4000,  high: 15000  },
-        full:           { low: 8000,  high: 28000  }
+        cosmetic:       { low: 600,   high: 3000   },
+        "fixture-swap": { low: 1500,  high: 6000   },
+        partial:        { low: 3000,  high: 12000  },
+        full:           { low: 5000,  high: 18000  }
+    },
+    laundry: {
+        cosmetic:       { low: 500,   high: 3000   },
+        "fixture-swap": { low: 1500,  high: 6000   },
+        partial:        { low: 3000,  high: 12000  },
+        full:           { low: 5000,  high: 20000  }
+    },
+    mudroom: {
+        cosmetic:       { low: 400,   high: 2500   },
+        "fixture-swap": { low: 1000,  high: 5000   },
+        partial:        { low: 2500,  high: 10000  },
+        full:           { low: 4000,  high: 16000  }
+    },
+    bedroom: {
+        cosmetic:       { low: 500,   high: 3500   },
+        "fixture-swap": { low: 1500,  high: 7000   },
+        partial:        { low: 3000,  high: 14000  },
+        full:           { low: 5000,  high: 22000  }
+    },
+    "living-room": {
+        cosmetic:       { low: 800,   high: 5000   },
+        "fixture-swap": { low: 2000,  high: 10000  },
+        partial:        { low: 5000,  high: 20000  },
+        full:           { low: 8000,  high: 35000  }
     },
     basement: {
-        cosmetic:       { low: 3000,  high: 12000  },
-        "fixture-swap": { low: 6000,  high: 25000  },
-        partial:        { low: 15000, high: 55000  },
-        full:           { low: 30000, high: 100000 }
+        cosmetic:       { low: 2000,  high: 10000  },
+        "fixture-swap": { low: 5000,  high: 20000  },
+        partial:        { low: 12000, high: 45000  },
+        full:           { low: 25000, high: 80000  }
     },
     _default: {
-        cosmetic:       { low: 1500,  high: 10000  },
-        "fixture-swap": { low: 4000,  high: 20000  },
-        partial:        { low: 10000, high: 45000  },
-        full:           { low: 20000, high: 80000  }
+        cosmetic:       { low: 1000,  high: 6000   },
+        "fixture-swap": { low: 3000,  high: 12000  },
+        partial:        { low: 6000,  high: 25000  },
+        full:           { low: 12000, high: 50000  }
     }
 });
 
@@ -9727,7 +10289,7 @@ function resolveEstimateRoomMetrics({ plan, roomKind, roomDimensionState = null 
     const normalizedRoomDimensionState = normalizeRoomDimensionRoomState(roomDimensionState || {});
     const manualWidthFeet = parsePositiveFeetField(normalizedRoomDimensionState.widthFeet);
     const manualLengthFeet = parsePositiveFeetField(normalizedRoomDimensionState.lengthFeet);
-    const manualHeightFeet = parsePositiveFeetField(normalizedRoomDimensionState.heightFeet);
+    const manualHeightFeet = normalizedRoomDimensionState.useManual ? parsePositiveFeetField(normalizedRoomDimensionState.heightFeet) : 0;
     const manualEnvelopeLooksStale = shouldPreferPlanRoomEnvelope({
         planAreaSqFt: planMetrics.areaSqFt,
         planWallLinearFeet: planMetrics.wallLinearFeet,
@@ -9915,7 +10477,7 @@ function estimateKitchenCabinetHandlePlan({ lowerLinearFeet = 0, upperLinearFeet
     };
 }
 
-function buildKitchenCabinetEstimate({ roomSelections, analyzedMaterialBoard, countertopProject, tileProject = null, cabinetMeasurementState = null, metrics, costBook, estimateIntelligenceCatalogs = null }) {
+function buildKitchenCabinetEstimate({ roomSelections, analyzedMaterialBoard, countertopProject, tileProject = null, cabinetMeasurementState = null, metrics, costBook, pricingTier = DEFAULT_PRICING_TIER, estimateIntelligenceCatalogs = null }) {
     const cabinetSelection = String(roomSelections?.Armoires || "");
     const normalizedConfiguration = normalizeForMatching(roomSelections?.Configurations);
     const cabinetBoardEntries = (Array.isArray(analyzedMaterialBoard) ? analyzedMaterialBoard : []).filter((entry) => normalizeForMatching(entry?.label) === normalizeForMatching("Armoires"));
@@ -9977,12 +10539,31 @@ function buildKitchenCabinetEstimate({ roomSelections, analyzedMaterialBoard, co
     const totalCabinetLinearFeet = lowerEquivalentLinearFeet + upperLinearFeet;
     const cabinetQuantityFactor = clampNumber(totalCabinetLinearFeet / Math.max(fallbackTotalCabinetLinearFeet, 14), 0.78, 1.22);
     const cabinetConstructionProfile = resolveKitchenCabinetConstructionProfile(cabinetSelection, cabinetContext);
-    const cabinetComplexityFactor = 1
-        + (upperLinearFeet > 0 ? 0.12 : 0)
-        + ((normalizedCabinetContext.includes("bois") || normalizedCabinetContext.includes("laque") || normalizedCabinetContext.includes("placage")) ? 0.06 : 0)
-        + (islandLinearFeet > 0 ? 0.08 : 0)
-        + (totalCabinetLinearFeet >= 26 ? 0.05 : 0);
-    const adjustedCabinetRange = scaleCostRange(baseCabinetRange, cabinetComplexityFactor * cabinetQuantityFactor * cabinetConstructionProfile.materialFactor);
+
+    // Module-based pricing: 1 module ≈ 1.5 linear feet (18")
+    // Per-tier module prices replace the old flat allowance range
+    const cabinetModulePricing = CABINET_MODULE_PRICING[pricingTier] || CABINET_MODULE_PRICING.milieu;
+    const lowerModuleCount = Math.max(1, Math.round(lowerEquivalentLinearFeet / 1.5));
+    const upperModuleCount = upperLinearFeet > 0 ? Math.max(1, Math.round(upperLinearFeet / 1.5)) : 0;
+    const lowerModuleRange = createCostRange(
+        Math.round(lowerModuleCount * cabinetModulePricing.lowerModuleRange.low),
+        Math.round(lowerModuleCount * cabinetModulePricing.lowerModuleRange.high)
+    );
+    const upperModuleRange = upperModuleCount > 0
+        ? createCostRange(
+            Math.round(upperModuleCount * cabinetModulePricing.upperModuleRange.low),
+            Math.round(upperModuleCount * cabinetModulePricing.upperModuleRange.high)
+        )
+        : createCostRange(0, 0);
+    // Island adds ~20% cost premium per module vs lower
+    const islandModuleCount = islandLinearFeet > 0 ? Math.max(1, Math.round(islandLinearFeet / 1.5)) : 0;
+    const islandModuleRange = islandModuleCount > 0
+        ? createCostRange(
+            Math.round(islandModuleCount * cabinetModulePricing.lowerModuleRange.low * 1.2),
+            Math.round(islandModuleCount * cabinetModulePricing.lowerModuleRange.high * 1.2)
+        )
+        : createCostRange(0, 0);
+
     const lowerShare = upperLinearFeet > 0 ? Math.min(0.84, Math.max(lowerEquivalentLinearFeet / Math.max(totalCabinetLinearFeet, 1), 0.52)) : 1;
     const upperShare = upperLinearFeet > 0 ? Math.max(0.16, 1 - lowerShare) : 0;
     const fullWallDrywallSqFt = Math.round(metrics?.wallSurfaceSqFt || 0);
@@ -10032,23 +10613,41 @@ function buildKitchenCabinetEstimate({ roomSelections, analyzedMaterialBoard, co
         useManualCabinetMeasurements,
         cabinetMeasurementSummary,
         cabinetConstructionProfile,
+        cabinetModulePricing,
+        lowerModuleCount,
+        upperModuleCount,
         estimatedHandleCount: handlePlan.handleCount,
         installationFactor: clampNumber(cabinetQuantityFactor * cabinetConstructionProfile.installFactor * (upperLinearFeet > 0 ? 1.12 : 1) * (islandLinearFeet > 0 ? 1.08 : 1), 0.62, 2.15),
         materialItems: [
-            buildCostLineItem(
-                "Armoires basses",
-                costBook.sourceLabel,
-                scaleCostRange(adjustedCabinetRange, lowerShare),
-                `${useManualCabinetMeasurements ? `${wallMountedLowerLinearFeet.toFixed(1)} pi lin. bas saisis` : `${wallMountedLowerLinearFeet.toFixed(1)} pi lin. estimés`}${islandLinearFeet > 0 ? ` • îlot ${islandLinearFeet.toFixed(1)} pi lin.` : ""} • profil ${cabinetConstructionProfile.label} • profondeur standard 24 po • caissons, façades et panneaux de base${cabinetDescriptors ? ` • ${cabinetDescriptors}` : ""}`
-            ),
-            buildCostLineItem(
-                "Armoires hautes",
-                costBook.sourceLabel,
-                scaleCostRange(adjustedCabinetRange, upperShare),
-                upperLinearFeet > 0
-                    ? `${useManualCabinetMeasurements ? `${upperLinearFeet.toFixed(1)} pi lin. hauts saisis` : `${upperLinearFeet.toFixed(1)} pi lin. estimés`} • profil ${cabinetConstructionProfile.label} • profondeur standard 12 po • modules muraux et habillages${cabinetDescriptors ? ` • ${cabinetDescriptors}` : ""}`
-                    : "Aucun module mural détecté"
-            ),
+            {
+                ...buildCostLineItem(
+                    "Armoires basses",
+                    costBook.sourceLabel,
+                    lowerModuleRange,
+                    `${lowerModuleCount} module${lowerModuleCount > 1 ? "s" : ""} bas • ${useManualCabinetMeasurements ? `${wallMountedLowerLinearFeet.toFixed(1)} pi lin. saisis` : `${wallMountedLowerLinearFeet.toFixed(1)} pi lin. estimés`}${islandLinearFeet > 0 ? ` • îlot ${islandLinearFeet.toFixed(1)} pi lin.` : ""} • ${cabinetModulePricing.constructionLabel}${cabinetDescriptors ? ` • ${cabinetDescriptors}` : ""}`
+                ),
+                _tierApplied: true
+            },
+            {
+                ...buildCostLineItem(
+                    "Armoires hautes",
+                    costBook.sourceLabel,
+                    upperModuleRange,
+                    upperLinearFeet > 0
+                        ? `${upperModuleCount} module${upperModuleCount > 1 ? "s" : ""} haut${upperModuleCount > 1 ? "s" : ""} • ${useManualCabinetMeasurements ? `${upperLinearFeet.toFixed(1)} pi lin. saisis` : `${upperLinearFeet.toFixed(1)} pi lin. estimés`} • ${cabinetModulePricing.constructionLabel}${cabinetDescriptors ? ` • ${cabinetDescriptors}` : ""}`
+                        : "Aucun module mural détecté"
+                ),
+                _tierApplied: true
+            },
+            ...(islandModuleCount > 0 ? [{
+                ...buildCostLineItem(
+                    "Armoires îlot",
+                    costBook.sourceLabel,
+                    islandModuleRange,
+                    `${islandModuleCount} module${islandModuleCount > 1 ? "s" : ""} îlot • ${islandLinearFeet.toFixed(1)} pi lin. • ${cabinetModulePricing.constructionLabel}`
+                ),
+                _tierApplied: true
+            }] : []),
             buildCostLineItem(
                 "Quincaillerie d'installation",
                 "Réserve chantier • armoires et menuiserie",
@@ -10130,7 +10729,7 @@ function buildKitchenCabinetEstimate({ roomSelections, analyzedMaterialBoard, co
     };
 }
 
-function estimateProjectCost({ roomKind, plan, selections, pricingTier = DEFAULT_PRICING_TIER, analyzedMaterialBoard = [], trackedMaterialProducts = [], countertopMeasurementState = null, cabinetMeasurementState = null, tileMeasurementState = null, roomDimensionState = null, projectExclusionState = null, clientTermsState = null, commercialAdjustmentState = null, propertyContext = null, estimateIntelligenceCatalogs = null }) {
+function estimateProjectCost({ roomKind, plan, selections, pricingTier = DEFAULT_PRICING_TIER, analyzedMaterialBoard = [], trackedMaterialProducts = [], trackedMaterialProductsState = null, countertopMeasurementState = null, cabinetMeasurementState = null, tileMeasurementState = null, roomDimensionState = null, projectExclusionState = null, clientTermsState = null, commercialAdjustmentState = null, propertyContext = null, estimateIntelligenceCatalogs = null }) {
     const metrics = resolveEstimateRoomMetrics({
         plan,
         roomKind,
@@ -10147,26 +10746,133 @@ function estimateProjectCost({ roomKind, plan, selections, pricingTier = DEFAULT
     const clientTerms = normalizeClientTermsRoomState(clientTermsState || {}, roomKind);
 
     if (roomKind !== "kitchen" && roomKind !== "bathroom") {
-        const emptyRange = createCostRange(0, 0);
+        // ── Generic estimate engine for all other room types ──
+        const genericMaterialItems = [];
+        const genericLaborItems = [];
+
+        // Build material line items from cost reference book
+        if (costBook.materialAllowances) {
+            for (const [label, allowanceTable] of Object.entries(costBook.materialAllowances)) {
+                const range = getAllowanceRange(allowanceTable, roomSelections?.[label]);
+                if (range.high > 0) {
+                    genericMaterialItems.push(
+                        buildCostLineItem(label, costBook.sourceLabel, range, String(roomSelections?.[label] || ""))
+                    );
+                }
+            }
+        }
+
+        // Build labor line items from cost reference book
+        const LABOR_RATE_LABELS = {
+            demolitionFixed: "Démolition et protection",
+            demolitionPerSqFt: "Démolition (surface)",
+            cabinetryInstall: "Installation armoires",
+            countertopInstall: "Installation comptoirs",
+            flooringInstall: "Installation plancher",
+            plumbingRough: "Plomberie",
+            electricalRough: "Électricité",
+            tileInstall: "Pose céramique",
+            painting: "Peinture et finition",
+            carpentryInstall: "Menuiserie et rangement",
+            windowInstall: "Installation fenêtres",
+            fireplaceInstall: "Installation foyer",
+            vanityInstall: "Installation meuble lavabo",
+            showerInstall: "Installation douche"
+        };
+
+        if (costBook.laborRates) {
+            for (const [key, range] of Object.entries(costBook.laborRates)) {
+                const isPerSqFt = key.toLowerCase().includes("persqft");
+                const resolvedRange = isPerSqFt ? scaleCostRange(range, effectiveArea) : range;
+                if (resolvedRange.high > 0) {
+                    genericLaborItems.push(
+                        buildCostLineItem(
+                            LABOR_RATE_LABELS[key] || key.replace(/([A-Z])/g, " $1").trim(),
+                            costBook.sourceLabel,
+                            resolvedRange,
+                            isPerSqFt ? `${Math.round(effectiveArea)} pi²` : ""
+                        )
+                    );
+                }
+            }
+        }
+
+        // Apply pricing tier multipliers
+        const costPolicy = buildEstimateCostPolicy({ roomKind, propertyContext });
+        const scaledMaterialItems = genericMaterialItems.map((item) => scaleLineItem(item, pricingTierConfig.materialMultiplier));
+        const scaledLaborItems = genericLaborItems.map((item) => scaleLineItem(item, pricingTierConfig.laborMultiplier));
+        const policyAdjustedItems = applyEstimateCostPolicyToLineItems({
+            materialItems: scaledMaterialItems,
+            laborItems: scaledLaborItems,
+            costPolicy
+        });
+        const exclusionAdjustedEstimate = applyProjectExclusionsToEstimate({
+            roomKind,
+            roomSelections,
+            materialItems: policyAdjustedItems.materialItems,
+            laborItems: policyAdjustedItems.laborItems,
+            projectExclusionState
+        });
+        const adjustedMaterialItems = exclusionAdjustedEstimate.materialItems;
+        const adjustedLaborItems = exclusionAdjustedEstimate.laborItems;
+        const subtotalBeforeCommercial = sumCostRanges([
+            sumCostRanges(adjustedMaterialItems),
+            sumCostRanges(adjustedLaborItems)
+        ]);
+        const businessItems = buildCommercialAdjustmentLineItems({
+            roomKind,
+            subtotalRange: subtotalBeforeCommercial,
+            commercialAdjustmentState
+        });
+        const commercialAdjustmentLineItem = businessItems.length > 0
+            ? buildCostLineItem(
+                COMMERCIAL_ADJUSTMENT_LABEL,
+                businessItems.map((item) => item.sourceLabel).filter(Boolean).join(" • "),
+                sumCostRanges(businessItems),
+                businessItems.map((item) => item.note).filter(Boolean).join(" • ")
+            )
+            : null;
+        const categoryBudgetItems = buildEstimateCategoryBudgetItems(roomKind, adjustedMaterialItems, adjustedLaborItems, businessItems);
+        const categoryBudgetTotals = sumCostRanges(categoryBudgetItems);
+        const materialTotals = sumCostRanges(adjustedMaterialItems);
+        const laborTotals = sumCostRanges(adjustedLaborItems);
+        const businessTotals = sumCostRanges(businessItems);
+        const materialEvidenceLines = adjustedMaterialItems.map((item) => buildEstimateEvidenceLine({ roomKind, kind: "material", item }));
+        const laborEvidenceLines = adjustedLaborItems.map((item) => buildEstimateEvidenceLine({ roomKind, kind: "labor", item }));
+        const low = Math.round(materialTotals.low + laborTotals.low);
+        const high = Math.round(materialTotals.high + laborTotals.high);
+        const mid = Math.round((low + high) / 2);
+        const clientFacingRange = createCostRange(low + businessTotals.low, high + businessTotals.high);
+        const clientFacingMid = Math.round((clientFacingRange.low + clientFacingRange.high) / 2);
+
         return {
             ...metrics,
             supplierReference: `${costBook.sourceLabel || "—"} • Gamme ${pricingTierConfig.label.toLowerCase()}`,
             merchantReference: "",
             pricingTier,
             pricingTierLabel: pricingTierConfig.label,
-            low: 0, mid: 0, high: 0,
-            materialItems: [], laborItems: [], businessItems: [],
-            categoryBudgetItems: [], categoryBudgetTotals: emptyRange,
-            materialTotals: emptyRange, laborTotals: emptyRange, businessTotals: emptyRange,
-            materialEvidenceLines: [], laborEvidenceLines: [], technicalEvidenceLines: [],
+            low, mid, high,
+            materialItems: adjustedMaterialItems,
+            laborItems: adjustedLaborItems,
+            businessItems,
+            categoryBudgetItems,
+            categoryBudgetTotals,
+            materialTotals,
+            laborTotals,
+            businessTotals,
+            materialEvidenceLines,
+            laborEvidenceLines,
+            technicalEvidenceLines: [...materialEvidenceLines, ...laborEvidenceLines],
             metricSourceSummary: metrics.metricSourceSummary,
-            clientFacingRange: emptyRange, clientFacingMid: 0,
-            scopeSections, exclusionItems, exclusionAdjustments: [],
+            clientFacingRange,
+            clientFacingMid,
+            scopeSections, exclusionItems,
+            exclusionAdjustments: exclusionAdjustedEstimate.exclusionAdjustments,
             clientTerms,
             commercialAdjustmentState: normalizeCommercialAdjustmentRoomState(commercialAdjustmentState || {}, roomKind),
-            commercialAdjustmentLineItem: null,
+            commercialAdjustmentLineItem,
             paymentTermsSummary: buildPaymentTermsSummary(clientTerms),
-            paymentScheduleRows: buildPaymentScheduleRows(0, clientTerms),
+            paymentScheduleRows: buildPaymentScheduleRows(mid, clientTerms),
             merchantSignalsApplied: [],
             countertopProject: null,
             cabinetEstimateSummary: null,
@@ -10225,6 +10931,7 @@ function estimateProjectCost({ roomKind, plan, selections, pricingTier = DEFAULT
             cabinetMeasurementState: cabinetMeasurementState?.[roomKind] || null,
             metrics,
             costBook,
+            pricingTier,
             estimateIntelligenceCatalogs
         });
         const kitchenCountertopQuantity = Number(countertopProject?.billedAreaSqFt || countertopProject?.totalInstalledAreaSqFt || 0);
@@ -10337,6 +11044,7 @@ function estimateProjectCost({ roomKind, plan, selections, pricingTier = DEFAULT
             plan,
             roomSelections,
             manualMeasurements: tileMeasurementState?.[roomKind] || null,
+            resolvedRoomMetrics: metrics,
             helpers: {
                 createCostRange,
                 getPlanMetrics,
@@ -10540,12 +11248,16 @@ function estimateProjectCost({ roomKind, plan, selections, pricingTier = DEFAULT
         countertopProject,
         countertopMeasurementState: countertopMeasurementState?.[roomKind] || null,
         tileProject,
-        roomSelections
+        roomSelections,
+        measurementOverrides: trackedMaterialProductsState?.measurementOverrides || {}
     });
     const calibratedMaterialItems = mergeEstimateLineItemOverrides(merchantAdjustedMaterials.materialItems, trackedProductOverrides);
     const costPolicy = buildEstimateCostPolicy({ roomKind, propertyContext });
 
-    const scaledMaterialItems = calibratedMaterialItems.map((item) => scaleLineItem(item, pricingTierConfig.materialMultiplier));
+    // Cabinet items already incorporate tier-specific module pricing — skip the global material multiplier for them
+    const scaledMaterialItems = calibratedMaterialItems.map((item) =>
+        item._tierApplied ? item : scaleLineItem(item, pricingTierConfig.materialMultiplier)
+    );
     const scaledLaborItems = laborItems.map((item) => scaleLineItem(item, pricingTierConfig.laborMultiplier));
     const policyAdjustedItems = applyEstimateCostPolicyToLineItems({
         materialItems: scaledMaterialItems,
@@ -11829,14 +12541,24 @@ function resolveAiRequestTimeoutMs(endpoint, payload, timeoutMs = GENERATION_REQ
         return timeoutMs;
     }
 
+    if (endpoint === "/api/ai/render-plan-3d") {
+        return SUBMISSION_ANALYSIS_REQUEST_TIMEOUT_MS;
+    }
+
     if (endpoint !== "/api/ai/edit" && endpoint !== "/api/ai/inpaint") {
         return timeoutMs;
     }
 
     const normalizedModelProfile = normalizeSelectedModelProfile(payload?.modelProfile);
+    const rawModelProfile = String(payload?.modelProfile || "").trim().toLowerCase();
     const hasHeavyConditioningImage = Boolean(payload?.referenceImage) || Boolean(payload?.sourceLockImage);
+    const isSuperiorQuality = String(payload?.qualityTier || "").trim().toLowerCase() === "superior";
 
-    if (normalizedModelProfile === "nano" || payload?.optimizeForSpeed === false || hasHeavyConditioningImage) {
+    if (isSuperiorQuality) {
+        return SUPERIOR_QUALITY_IMAGE_MUTATION_REQUEST_TIMEOUT_MS;
+    }
+
+    if (rawModelProfile === "nano" || normalizedModelProfile === "nano" || payload?.optimizeForSpeed === false || hasHeavyConditioningImage) {
         return LONG_RUNNING_IMAGE_MUTATION_REQUEST_TIMEOUT_MS;
     }
 
@@ -11971,6 +12693,50 @@ const designConfig = {
             "Travertin",
             "Pleine hauteur"
         ],
+        "Pose dosseret": [
+            "Pose droite",
+            "Pose décalée de moitié (brique 1/2)",
+            "Brique 1/3",
+            "Running bond 1/4",
+            "Pose en angle 45°",
+            "Point de Hongrie (chevron)",
+            "Bâtons rompus (Herringbone)",
+            "Double bâtons rompus",
+            "Stack bond (vertical)",
+            "Opus romain",
+            "Basket weave (natte)",
+            "Pinwheel",
+            "Versailles",
+            "Pose hexagonale",
+            "Pose parquet",
+            "Diagonal 45°",
+            "Soldier course",
+            "Running bond diagonal",
+            "Format mixte",
+            "Opus irrégulier"
+        ],
+        "Fini dosseret": [
+            "Mat",
+            "Ultra-mat",
+            "Lustré (glossy)",
+            "Haut brillant (full gloss)",
+            "Semi-lustré",
+            "Satiné",
+            "Poli",
+            "Lappato (mi-poli)",
+            "Structuré / Texturé",
+            "Effet béton",
+            "Effet marbre veiné",
+            "Effet pierre",
+            "Nacrée / Irisée",
+            "Métallisé",
+            "Vieilli / Brossé",
+            "Zellige texturé",
+            "Rectifié bords nets",
+            "Microcristallin",
+            "Naturel non traité",
+            "Encaustique (ciment)"
+        ],
         "Plancher": [
             "Porcelaine grand format",
             "Céramique effet pierre",
@@ -11978,7 +12744,32 @@ const designConfig = {
             "Bois d'ingénierie chêne",
             "Travertin clair",
             "Terrazzo doux",
-            "Béton poli"
+            "Béton poli",
+            "Marbre poli",
+            "Ardoise naturelle",
+            "Carrelage encaustique"
+        ],
+        "Fini plancher cuisine": [
+            "Mat",
+            "Ultra-mat antidérapant",
+            "Antidérapant R11",
+            "Antidérapant R10",
+            "Satiné",
+            "Poli (polished)",
+            "Lappato (mi-poli)",
+            "Structuré",
+            "Effet béton ciré",
+            "Effet pierre naturelle",
+            "Effet marbre",
+            "Effet ardoise",
+            "Effet bois",
+            "Rectifié bords nets",
+            "Vieilli / Brossé",
+            "Microcristallin",
+            "Lustré",
+            "Haut brillant",
+            "Naturel non traité",
+            "Métallisé"
         ],
         "Poignées": [
             "Noir mat",
@@ -12221,12 +13012,44 @@ const designConfig = {
             "Pose décalée de moitié (brique 1/2)",
             "Brique 1/3",
             "Pose en escalier 1/3",
-            "Pose en angle",
+            "Running bond 1/4 (quart de brique)",
+            "Pose en angle 45°",
             "Point de Hongrie (chevron)",
             "Bâtons rompus (Herringbone)",
             "Double bâtons rompus",
+            "Opus romain (4 formats)",
+            "Versailles / Damier",
+            "Windmill (moulin à vent)",
+            "Pinwheel (patte d'oie)",
             "Pose hexagonale",
-            "Pose parquet"
+            "Pose parquet",
+            "Stack bond (colonnes droites)",
+            "Soldier course (vertical)",
+            "Basket weave (natte)",
+            "Pinwheel mosaïque",
+            "Format mixte (modular)"
+        ],
+        "Fini tuiles murales": [
+            "Mat",
+            "Ultra-mat",
+            "Lustré (glossy)",
+            "Haut brillant (full gloss)",
+            "Semi-lustré",
+            "Satiné",
+            "Poli (polished)",
+            "Lappato (mi-poli)",
+            "Rectifié bords nets",
+            "Structuré / Texturé",
+            "Effet béton ciré",
+            "Effet pierre naturelle",
+            "Effet marbre veiné",
+            "Effet ardoise",
+            "Nacrée / Irisée",
+            "Métallisé",
+            "Vieilli / Brossé",
+            "Microcristallin",
+            "Antidérapant R10",
+            "Naturel non traité"
         ],
         "Couleur tuiles murales": [
             "Blanc pur",
@@ -12259,12 +13082,44 @@ const designConfig = {
             "Pose décalée de moitié (brique 1/2)",
             "Brique 1/3",
             "Pose en escalier 1/3",
-            "Pose en angle",
+            "Running bond 1/4 (quart de brique)",
+            "Pose en angle 45°",
             "Point de Hongrie (chevron)",
             "Bâtons rompus (Herringbone)",
             "Double bâtons rompus",
+            "Opus romain (4 formats)",
+            "Versailles / Damier",
+            "Windmill (moulin à vent)",
+            "Basket weave (natte)",
             "Pose hexagonale",
-            "Pose parquet"
+            "Pose parquet",
+            "Stack bond (colonnes droites)",
+            "Diagonal mixte",
+            "Pinwheel (patte d'oie)",
+            "Format mixte (modular)",
+            "Opus irrégulier"
+        ],
+        "Fini tuiles de sol": [
+            "Mat",
+            "Ultra-mat",
+            "Antidérapant R11",
+            "Antidérapant R10",
+            "Satiné",
+            "Poli (polished)",
+            "Lappato (mi-poli)",
+            "Structuré",
+            "Effet béton",
+            "Effet pierre",
+            "Effet marbre",
+            "Effet ardoise",
+            "Effet bois",
+            "Rectifié bords nets",
+            "Vieilli / Brossé",
+            "Microcristallin",
+            "Lustré",
+            "Haut brillant",
+            "Naturel non traité",
+            "Métallisé"
         ],
         "Couleur tuiles de sol": [
             "Blanc cassé",
@@ -12935,7 +13790,7 @@ function buildLocalizedTargetMaskPayload(referencePhoto, targetElement, localiza
         height: maskHeight / height
     };
 
-    const shouldUsePresetMask = ["robinetterie", "dosseret", "tuiles murales", "plancher", "tuiles de sol"].includes(normalizedTarget)
+    const shouldUsePresetMask = ["robinetterie", "dosseret", "tuiles murales", "plancher", "tuiles de sol", "porte de douche", "pommeau de douche"].includes(normalizedTarget)
         && (localization?.anchorPoint || localization?.box);
 
     if (shouldUsePresetMask) {
@@ -13018,18 +13873,40 @@ async function buildAutomaticInpaintMaskPayload(referencePhoto, targetElement, r
         return null;
     }
 
+    // When the user explicitly clicks/anchors a position, that anchor MUST win
+    // over the AI's auto-detected box (which often locks onto the existing
+    // fixture rather than where the user wants the new one). We DROP the
+    // AI-detected box entirely so the downstream painter falls back to the
+    // anchor-driven preset mask centered on the user's click.
+    const effectiveLocalization = targetAnchor
+        ? { anchorPoint: targetAnchor, userAnchorOverride: true }
+        : localization;
+
     const localizedMask = buildLocalizedTargetMaskPayload({
         ...referencePhoto,
         width,
         height,
         orientationLabel
-    }, targetElement, localization, roomKind);
+    }, targetElement, effectiveLocalization, roomKind);
 
     if (localizedMask?.dataUrl) {
         return localizedMask;
     }
 
-    const smartSelectionMask = await buildSmartTargetSelectionMaskPayload({
+    // For NEW fixtures (no existing one to sample), skip smart color selection
+    // — it would lock onto background patterns (e.g. marble veins) instead of
+    // the user's clicked anchor. Go straight to the anchor-driven preset mask.
+    const normalizedTargetForSmartBypass = String(targetElement || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+    const skipSmartSelection = targetAnchor && [
+        "pommeau de douche",
+        "porte de douche"
+    ].includes(normalizedTargetForSmartBypass);
+
+    const smartSelectionMask = skipSmartSelection ? null : await buildSmartTargetSelectionMaskPayload({
         imageSource,
         width,
         height,
@@ -14280,6 +15157,12 @@ function App() {
     const [isUnlimitedCredits, setIsUnlimitedCredits] = useState(false);
     const [showBuyCredits, setShowBuyCredits] = useState(false);
     const [paymentSuccessPack, setPaymentSuccessPack] = useState("");
+    const [legalPage, setLegalPage] = useState("");
+    const [isHelpFaqOpen, setIsHelpFaqOpen] = useState(false);
+    const [showAccountSettings, setShowAccountSettings] = useState(false);
+    const [showShareModal, setShowShareModal] = useState(false);
+    const [showInbox, setShowInbox] = useState(false);
+    const [inboxUnreadCount, setInboxUnreadCount] = useState(0);
     const introVideoRef = useRef(null);
     const initialUiPreferences = readStoredUiPreferences(UI_PREFERENCES_STORAGE_KEY);
     const initialStartupModelProfile = resolveDemoSafeModelProfile(
@@ -14344,6 +15227,40 @@ function App() {
     const [useAnalyzedProductReference, setUseAnalyzedProductReference] = useState(false);
     const [submissionAfterPhoto, setSubmissionAfterPhoto] = useState(null);
     const [submissionAfterPhotoName, setSubmissionAfterPhotoName] = useState("");
+    const [submissionDraft, setSubmissionDraft] = useState(null);
+    /* Ref the SubmissionSection populates with a flush() callback. Calling
+       it synchronously commits any pending debounced edits into
+       submissionDraft state, ensuring "Save Project" never persists stale
+       data (descriptif, notes, échéancier, photos). */
+    const submissionDraftFlushRef = useRef(null);
+
+    /* One-shot recovery loader (May 2026): if /recovery-snapshot.json is
+       served from /public, prime submissionDraft on first mount BEFORE the
+       SubmissionSection mounts so the user sees their last saved descriptif,
+       lines, photos and échéancier without having to manually pick a version. */
+    const recoverySnapshotConsumedRef = useRef(false);
+    useEffect(() => {
+        if (recoverySnapshotConsumedRef.current) return;
+        if (typeof window === "undefined") return;
+        const FLAG_KEY = "desiagn-recovery-snapshot-consumed-v1";
+        try { if (window.localStorage.getItem(FLAG_KEY) === "1") return; } catch (_) { /* ignore */ }
+        recoverySnapshotConsumedRef.current = true;
+        let cancelled = false;
+        fetch("/recovery-snapshot.json", { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((snap) => {
+                if (cancelled || !snap || !snap.submissionDraft) return;
+                setSubmissionDraft(snap.submissionDraft);
+                if (snap.projectName) setProjectName(snap.projectName);
+                if (snap.targetRoomKind) syncWorkspaceRoomKind(snap.targetRoomKind);
+                try { window.localStorage.setItem(FLAG_KEY, "1"); } catch (_) { /* ignore */ }
+                console.info("[recovery] Loaded submissionDraft from /recovery-snapshot.json (source version:", snap.sourceVersionId, ")");
+            })
+            .catch(() => { /* no snapshot — normal case */ });
+        return () => { cancelled = true; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     const [photoAnalysis, setPhotoAnalysis] = useState("");
     const [photoAnalysisStructured, setPhotoAnalysisStructured] = useState(null);
     const [photoAnalysisError, setPhotoAnalysisError] = useState("");
@@ -14352,6 +15269,7 @@ function App() {
     const [isAnalyzingPhoto, setIsAnalyzingPhoto] = useState(false);
     const [inpaintMask, setInpaintMask] = useState(null);
     const [inpaintMaskName, setInpaintMaskName] = useState("");
+    const [isAutoSegmenting, setIsAutoSegmenting] = useState(false);
     const [inpaintTargetAnchor, setInpaintTargetAnchor] = useState(null);
     const [inpaintNegativePrompt, setInpaintNegativePrompt] = useState("text, watermark, people, blurry");
     const [inpaintPromptStrength, setInpaintPromptStrength] = useState("0.8");
@@ -14396,6 +15314,9 @@ function App() {
     });
     const [generationMode, setGenerationMode] = useState(normalizeWorkspaceGenerationMode(initialUiPreferences.generationMode || "rich"));
     const [selectedModelProfile, setSelectedModelProfile] = useState(initialStartupModelProfile);
+    const [selectedQualityTier, setSelectedQualityTier] = useState(() => (
+        initialUiPreferences.selectedQualityTier === "superior" ? "superior" : "standard"
+    ));
     const [viewMode, setViewMode] = useState(initialUiPreferences.viewMode || VIEW_MODES.contractor);
     const [language, setLanguage] = useState(initialLanguage);
     const [isGenerationAdvancedOpen, setIsGenerationAdvancedOpen] = useState(Boolean(initialUiPreferences.isGenerationAdvancedOpen));
@@ -14431,10 +15352,36 @@ function App() {
     const previousGenerationModeRef = useRef(generationMode);
     const initialStartupModelProfileRef = useRef(initialStartupModelProfile);
     const demoSafeModelProfileRef = useRef(initialStartupModelProfile);
-    const hasManualModelProfileSelectionRef = useRef(Boolean(initialUiPreferences.hasManualModelProfileSelection));
+    const hasManualModelProfileSelectionRef = useRef(false);
     const hasAppliedBackendDemoSafeProfileRef = useRef(false);
     const profileBeforeModifyModeRef = useRef(normalizeSelectedModelProfile(selectedModelProfile));
     const autoSelectedModifyProfileBeforeModeRef = useRef("");
+
+    useEffect(() => {
+        document.title = language === "en"
+            ? "Rénovaction Studio — DesIAgn | Intelligent Renovation Assistant for Quebec"
+            : "Rénovaction Studio — DesIAgn | Assistant intelligent de rénovation au Québec";
+        document.documentElement.lang = language === "en" ? "en" : "fr";
+
+        const metaDesc = document.querySelector('meta[name="description"]');
+        if (metaDesc) {
+            metaDesc.content = language === "en"
+                ? "Rénovaction Studio helps Quebec homeowners and contractors plan renovations: AI design ideas, 3D plans, before-after analysis, comparable materials from local merchants, work breakdown with indicative budget, professional PDF report, rebates and clauses. Kitchen, bathroom and more."
+                : "Rénovaction Studio aide les propriétaires et entrepreneurs québécois à planifier leurs rénovations : génération d'idées IA, plan 3D, analyse avant-après, recherche de matériaux comparables chez les marchands, liste des travaux avec budget indicatif à resserrer avec un entrepreneur, PDF professionnel, subventions et clauses. Cuisine, salle de bain et plus.";
+        }
+        const ogDesc = document.querySelector('meta[property="og:description"]');
+        if (ogDesc) {
+            ogDesc.content = language === "en"
+                ? "Visualize renovation ideas, compare materials from local merchants, get a work breakdown with indicative budget, generate a professional PDF report with rebates and clauses. Built for Quebec."
+                : "Visualisez vos idées de rénovation, comparez les matériaux chez les marchands, obtenez une liste des travaux avec budget indicatif, générez un dossier PDF professionnel avec subventions et clauses. Conçu pour le Québec.";
+        }
+        const twitterDesc = document.querySelector('meta[name="twitter:description"]');
+        if (twitterDesc) {
+            twitterDesc.content = language === "en"
+                ? "Intelligent renovation assistant for Quebec: AI visual ideas, comparable materials, work breakdown, indicative budget and professional report."
+                : "Assistant de rénovation intelligent au Québec : idées visuelles IA, matériaux comparables, liste de travaux, budget indicatif et dossier professionnel.";
+        }
+    }, [language]);
 
     useEffect(() => {
         if (ROOM_INSPIRATION_TRANSFER_ENABLED) {
@@ -14450,52 +15397,8 @@ function App() {
     }, [roomInspirationImage, roomInspirationImageName]);
 
     useEffect(() => {
-        const previousMode = previousGenerationModeRef.current;
-        const hasEnteredModifyMode = !isModifyGenerationMode(previousMode) && isModifyGenerationMode(generationMode);
-        const hasLeftModifyMode = isModifyGenerationMode(previousMode) && !isModifyGenerationMode(generationMode);
-        const isPersistedModifySession = previousMode === generationMode && isModifyGenerationMode(generationMode);
-        const preferredModifyModelProfile = getDefaultModifyModelProfile({
-            roomKind: targetRoomKind,
-            targetElement: editTargetElement,
-            instructionText: photoEditPrompt.trim() || editInstruction.trim()
-        });
-        const normalizedSelectedModelProfile = normalizeSelectedModelProfile(selectedModelProfile);
-        const shouldAutoSelectModifyProfile = !hasManualModelProfileSelectionRef.current
-            && normalizedSelectedModelProfile !== preferredModifyModelProfile;
-
-        if (hasEnteredModifyMode || isPersistedModifySession) {
-            if (hasEnteredModifyMode) {
-                profileBeforeModifyModeRef.current = normalizedSelectedModelProfile;
-            }
-
-            if (shouldAutoSelectModifyProfile) {
-                if (!autoSelectedModifyProfileBeforeModeRef.current) {
-                    autoSelectedModifyProfileBeforeModeRef.current = normalizedSelectedModelProfile;
-                }
-
-                setSelectedModelProfile(preferredModifyModelProfile);
-            } else if (hasEnteredModifyMode) {
-                autoSelectedModifyProfileBeforeModeRef.current = "";
-            }
-        } else if (hasLeftModifyMode) {
-            const profileBeforeModify = profileBeforeModifyModeRef.current;
-            const autoSelectedProfileBeforeModify = autoSelectedModifyProfileBeforeModeRef.current;
-
-            if (selectedModelProfile === "nano") {
-                setSelectedModelProfile(profileBeforeModify && profileBeforeModify !== "nano"
-                    ? profileBeforeModify
-                    : demoSafeModelProfileRef.current);
-            } else if (autoSelectedProfileBeforeModify && selectedModelProfile === preferredModifyModelProfile && profileBeforeModify !== preferredModifyModelProfile) {
-                setSelectedModelProfile(profileBeforeModify === "nano"
-                    ? demoSafeModelProfileRef.current
-                    : profileBeforeModify);
-            }
-
-            autoSelectedModifyProfileBeforeModeRef.current = "";
-        }
-
         previousGenerationModeRef.current = generationMode;
-    }, [editInstruction, editTargetElement, generationMode, photoEditPrompt, selectedModelProfile, targetRoomKind]);
+    }, [generationMode]);
 
     useEffect(() => {
         if (!shouldBypassMaskedInpaintForTargetElement(editTargetElement)) {
@@ -14516,34 +15419,107 @@ function App() {
             && generationMode === "inpaint"
             && Boolean(roomInspirationImage?.dataUrl);
 
-        if (!hasRoomInspirationTransfer) {
-            return;
-        }
-
-        const normalizedSelectedModelProfile = normalizeSelectedModelProfile(selectedModelProfile);
-
-        if (normalizedSelectedModelProfile !== "flux" && normalizedSelectedModelProfile !== "nano") {
-            setSelectedModelProfile(DEFAULT_ROOM_INSPIRATION_TRANSFER_MODEL_PROFILE);
-        }
+        // Auto-engine selection removed — user controls engine manually
     }, [generationMode, roomInspirationImage, selectedModelProfile]);
     const [activeProjectUserId, setActiveProjectUserId] = useState(() => getStoredProjectWorkspaceId(PROJECT_USER_STORAGE_KEY));
-    const [activeProjectRecordId, setActiveProjectRecordId] = useState("");
+    /* Hydrate the active project pointer from localStorage at mount.
+       Before this fix the state started as "" then the
+       persistence effect ran with the empty value and IMMEDIATELY
+       removed the saved key — wiping the user's last open project on
+       every reload, so the SubmissionSection rendered the empty-state
+       placeholder ("Aucun projet sélectionné") even though the cloud
+       still had every version. Reading from storage at first render
+       keeps the last-opened project in sync across reloads. */
+    const [activeProjectRecordId, setActiveProjectRecordId] = useState(() => getStoredProjectWorkspaceId(PROJECT_RECORD_STORAGE_KEY));
+    /* Increments every time a cloud project version is explicitly loaded
+       into App state. Included in the SubmissionSection key so the section
+       FORCE-remounts whenever a fresh cloud draft replaces what was on
+       screen — even when the new draft happens to share its quoteNumber
+       with the previous draft (which would otherwise leave the section's
+       useState initial values stuck on the stale snapshot, hiding fields
+       like Dropbox/Google links, dimensions, addresses, …). */
+    const [submissionDraftLoadStamp, setSubmissionDraftLoadStamp] = useState(0);
+    /* When non-empty, signals that the user explicitly asked for a blank
+       submission. SubmissionSection uses this token both as a remount key
+       and as a flag to skip its localStorage scavenge that would otherwise
+       re-hydrate a previous project's draft. */
+    const [blankSubmissionToken, setBlankSubmissionToken] = useState("");
+
+    /* ═══ Single source of truth: invoices + project statuses ════════════
+       Lifted out of InvoiceSection / DashboardSection / ProjectsSection so
+       all four sections (Submission, Facture, Projet, Dashboard) share ONE
+       state. A React setState here propagates instantly to every consumer
+       — no custom events, no storage scavenging, no per-section caches that
+       drift. localStorage is just a serialization detail, written by an
+       effect below. Cross-tab sync via a single `storage` listener. */
+    const RENO_INVOICES_KEY = "reno-invoices";
+    const RENO_STATUSES_KEY = "reno-project-statuses";
+    const [invoices, setInvoices] = useState(() => {
+        try {
+            const raw = window.localStorage.getItem(RENO_INVOICES_KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed : [];
+        } catch { return []; }
+    });
+    const [projectStatuses, setProjectStatuses] = useState(() => {
+        try {
+            const raw = window.localStorage.getItem(RENO_STATUSES_KEY);
+            const parsed = raw ? JSON.parse(raw) : {};
+            return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+        } catch { return {}; }
+    });
+    /* Mirror invoices/statuses to localStorage on every change. This is the
+       ONLY place that writes these two keys — sections must go through the
+       setState callbacks below to mutate. */
+    useEffect(() => {
+        try { window.localStorage.setItem(RENO_INVOICES_KEY, JSON.stringify(invoices)); } catch { /* ignore */ }
+    }, [invoices]);
+    useEffect(() => {
+        try { window.localStorage.setItem(RENO_STATUSES_KEY, JSON.stringify(projectStatuses)); } catch { /* ignore */ }
+    }, [projectStatuses]);
+    /* Cross-tab sync: another tab edits → pull the change in. */
+    useEffect(() => {
+        const onStorage = (event) => {
+            if (event.key === RENO_INVOICES_KEY) {
+                try {
+                    const parsed = event.newValue ? JSON.parse(event.newValue) : [];
+                    setInvoices(Array.isArray(parsed) ? parsed : []);
+                } catch { /* ignore */ }
+            } else if (event.key === RENO_STATUSES_KEY) {
+                try {
+                    const parsed = event.newValue ? JSON.parse(event.newValue) : {};
+                    setProjectStatuses(parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {});
+                } catch { /* ignore */ }
+            }
+        };
+        window.addEventListener("storage", onStorage);
+        return () => window.removeEventListener("storage", onStorage);
+    }, []);
+
     const [projectUserDraft, setProjectUserDraft] = useState({ displayName: "", email: "" });
     const [comparisonSliderPosition, setComparisonSliderPosition] = useState(50);
     const [advisorMessages, setAdvisorMessages] = useState([]);
     const [advisorQuestion, setAdvisorQuestion] = useState("");
     const [isAdvisorLoading, setIsAdvisorLoading] = useState(false);
+    const [isAdvisorChatOpen, setIsAdvisorChatOpen] = useState(false);
+    const advisorChatEndRef = useRef(null);
+    useEffect(() => {
+        if (isAdvisorChatOpen && advisorChatEndRef.current) {
+            advisorChatEndRef.current.scrollIntoView({ behavior: "smooth" });
+        }
+    }, [advisorMessages, isAdvisorChatOpen]);
     const [recommendationUsage, setRecommendationUsage] = useState(() => initialUiPreferences.recommendationUsage || {});
     const [generationDecisionState, setGenerationDecisionState] = useState(() => normalizeGenerationDecisionState(initialUiPreferences.generationDecisionState));
     const [projectStorageError, setProjectStorageError] = useState("");
     const [projectSaveFeedback, setProjectSaveFeedback] = useState("");
     const [isProjectSavePending, setIsProjectSavePending] = useState(false);
     const [isProjectUsersLoading, setIsProjectUsersLoading] = useState(false);
-    const projectLoadGenerationRef = useRef(0);
+    const projectUserLoadGenerationRef = useRef(0);
+    const projectVersionLoadGenerationRef = useRef(0);
     const isCreatingProjectUserRef = useRef(false);
     const [pdfExportError, setPdfExportError] = useState("");
     const [pdfPricingMode, setPdfPricingMode] = useState("grouped");
-    const [isIntroVisible, setIsIntroVisible] = useState(true);
+    const [isIntroVisible, setIsIntroVisible] = useState(false);
     const lastAutoPromptRef = useRef("");
     const lastAutoReferencePhotoNoteRef = useRef("");
     const lastRecommendationImpressionSignatureRef = useRef("");
@@ -14650,7 +15626,11 @@ function App() {
     }, [activeApiBaseUrl, setApiBaseUrl]);
 
     const requestAiJson = useCallback(async (endpoint, payload, timeoutMessage, timeoutMs = GENERATION_REQUEST_TIMEOUT_MS) => {
-        const optimizedPayload = await optimizeAiImageRequestPayload(endpoint, payload);
+        const payloadWithQuality = (payload && typeof payload === "object" && !Array.isArray(payload)
+            && (endpoint === "/api/ai/edit" || endpoint === "/api/ai/generate" || endpoint === "/api/ai/inpaint"))
+            ? { qualityTier: selectedQualityTier, ...payload }
+            : payload;
+        const optimizedPayload = await optimizeAiImageRequestPayload(endpoint, payloadWithQuality);
         const effectiveTimeoutMs = resolveAiRequestTimeoutMs(endpoint, optimizedPayload, timeoutMs);
         const controller = typeof AbortController === "function" ? new AbortController() : null;
         const timeoutId = controller
@@ -14682,7 +15662,7 @@ function App() {
         }
 
         return { response, result };
-    }, [requestAiApi]);
+    }, [requestAiApi, selectedQualityTier]);
 
     const {
         analyzeGeneratedImageMaterialBoard,
@@ -14732,6 +15712,9 @@ function App() {
         }
 
         const retryOnFocus = () => {
+            if (document.hidden) {
+                return;
+            }
             void loadAIInfo();
         };
 
@@ -14777,11 +15760,34 @@ function App() {
                 const nextUsers = Array.isArray(result.users) ? result.users : [];
                 setProjectUsers(nextUsers);
                 setActiveProjectUserId(authUserId);
-            } catch {
-                // Silently continue — user can still manually set up account
+            } catch (syncError) {
+                console.warn("Project user sync failed:", syncError?.message || syncError);
             }
         })();
     }, [authUser, isProjectUsersLoading, projectUsers, activeProjectUserId]);
+
+    // Claim pending shares + poll inbox unread count when auth user is available
+    useEffect(() => {
+        if (!authUser) {
+            setInboxUnreadCount(0);
+            return;
+        }
+
+        // Claim shares sent to this email before account existed
+        requestProjectApi("/api/sharing/claim", { method: "POST" }).catch(() => {});
+
+        // Fetch initial unread count
+        async function fetchUnread() {
+            try {
+                const { result } = await requestProjectApi("/api/sharing/inbox/unread-count");
+                setInboxUnreadCount(result.unreadCount || 0);
+            } catch (_) {}
+        }
+
+        fetchUnread();
+        const interval = setInterval(fetchUnread, 60000); // poll every 60s
+        return () => clearInterval(interval);
+    }, [authUser]);
 
     useEffect(() => {
         if (!activeProjectUserId) {
@@ -14791,7 +15797,32 @@ function App() {
         }
 
         void loadProjectVersions(activeProjectUserId);
-    }, [activeApiBaseUrl, activeProjectUserId, language]);
+        // NOTE: `language` is intentionally NOT a dependency here. It's only read inside
+        // the catch branch of loadProjectVersions for error formatting; including it would
+        // refetch every project version on every FR/EN toggle, which felt sluggish.
+    }, [activeApiBaseUrl, activeProjectUserId]);
+
+    /* Cross-browser auto-sync: when the tab regains focus / becomes visible,
+       re-fetch the project versions list from Supabase. Combined with the
+       version-aware guard in the auto-resume effect, this makes any cloud
+       update (saved from another browser or device) load automatically when
+       the user comes back to this tab — without manual disconnect/reconnect. */
+    useEffect(() => {
+        if (!activeProjectUserId) return undefined;
+        const refresh = () => {
+            if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+            void loadProjectVersions(activeProjectUserId);
+        };
+        const onVisibility = () => {
+            if (document.visibilityState === "visible") refresh();
+        };
+        window.addEventListener("focus", refresh);
+        document.addEventListener("visibilitychange", onVisibility);
+        return () => {
+            window.removeEventListener("focus", refresh);
+            document.removeEventListener("visibilitychange", onVisibility);
+        };
+    }, [activeApiBaseUrl, activeProjectUserId]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Fetch credit balance when auth user changes
     useEffect(() => {
@@ -14989,35 +16020,43 @@ function App() {
     }, []);
 
     useEffect(() => {
-        writeStoredUiPreferences(UI_PREFERENCES_STORAGE_KEY, {
-            activeDesignSection,
-            activeGenerateSubview,
-            activeWorkspacePanel,
-            cabinetMeasurements,
-            contractorPricingDraftsByRoom,
-            countertopMeasurements,
-            generationDecisionState,
-            generationMode,
-            hasManualModelProfileSelection: hasManualModelProfileSelectionRef.current,
-            hasWorkflowGuideAutoCollapsed,
-            isDesignCatalogExpanded,
-            isGenerationAdvancedOpen,
-            isSidebarCollapsed,
-            isWorkflowGuideExpanded,
-            language,
-            materialConfirmations,
-            materialBoardLocksByRoom,
-            estimateSnapshotsByRoom,
-            studioDossiersByRoom,
-            trackedMaterialProductsByRoom,
-            propertyContextByRoom,
-            recommendationUsage,
-            roomDimensionsByRoom,
-            selectedModelProfile,
-            targetRoomKind,
-            tileMeasurements,
-            viewMode
-        });
+        // Debounce localStorage writes so rapid UI state changes don't
+        // synchronously serialize the whole preferences object on every keystroke
+        // or selection toggle. Batching the writes keeps menu navigation snappy.
+        const persistTimer = setTimeout(() => {
+            writeStoredUiPreferences(UI_PREFERENCES_STORAGE_KEY, {
+                activeDesignSection,
+                activeGenerateSubview,
+                activeWorkspacePanel,
+                cabinetMeasurements,
+                contractorPricingDraftsByRoom,
+                countertopMeasurements,
+                generationDecisionState,
+                generationMode,
+                hasManualModelProfileSelection: hasManualModelProfileSelectionRef.current,
+                hasWorkflowGuideAutoCollapsed,
+                isDesignCatalogExpanded,
+                isGenerationAdvancedOpen,
+                isSidebarCollapsed,
+                isWorkflowGuideExpanded,
+                language,
+                materialConfirmations,
+                materialBoardLocksByRoom,
+                estimateSnapshotsByRoom,
+                studioDossiersByRoom,
+                trackedMaterialProductsByRoom,
+                propertyContextByRoom,
+                recommendationUsage,
+                roomDimensionsByRoom,
+                selectedModelProfile,
+                selectedQualityTier,
+                targetRoomKind,
+                tileMeasurements,
+                viewMode
+            });
+        }, 400);
+
+        return () => clearTimeout(persistTimer);
     }, [
         activeDesignSection,
         activeGenerateSubview,
@@ -15041,6 +16080,7 @@ function App() {
         recommendationUsage,
         roomDimensionsByRoom,
         selectedModelProfile,
+        selectedQualityTier,
         targetRoomKind,
         tileMeasurements,
         viewMode
@@ -15583,13 +16623,24 @@ function App() {
 
         updateTrackedMaterialProductsRoom(roomKind, (currentRoomState) => {
             const alreadyExists = currentRoomState.entries.some((entry) => normalizeForMatching(entry?.categoryName || "") === normalizeForMatching(normalizedCategoryName) && String(entry?.url || "").trim() === normalizedUrl);
+            const dismissedList = Array.isArray(currentRoomState.dismissedRecommendationCategories)
+                ? currentRoomState.dismissedRecommendationCategories
+                : [];
+            const dismissedKey = normalizeForMatching(normalizedCategoryName);
+            // When the user adds a manual entry for a category, also clear any prior
+            // dismissal so the room reflects only the user's choice. The new entry
+            // (added below) will block auto-relinking by category match anyway.
+            const nextDismissed = sourceKind === "manual"
+                ? dismissedList.filter((key) => key !== dismissedKey)
+                : dismissedList;
 
             if (alreadyExists) {
                 return {
                     ...currentRoomState,
                     draftCategoryName: normalizedCategoryName,
                     draftUrl: "",
-                    analysisError: ""
+                    analysisError: "",
+                    dismissedRecommendationCategories: nextDismissed
                 };
             }
 
@@ -15598,6 +16649,7 @@ function App() {
                 draftCategoryName: normalizedCategoryName,
                 draftUrl: "",
                 analysisError: "",
+                dismissedRecommendationCategories: nextDismissed,
                 entries: [
                     ...currentRoomState.entries,
                     createTrackedMaterialProductEntry(normalizedCategoryName, normalizedUrl, sourceKind)
@@ -15612,10 +16664,24 @@ function App() {
     }
 
     function handleRemoveTrackedMaterialProduct(roomKind, entryId) {
-        updateTrackedMaterialProductsRoom(roomKind, (currentRoomState) => ({
-            ...currentRoomState,
-            entries: currentRoomState.entries.filter((entry) => entry.id !== entryId)
-        }));
+        updateTrackedMaterialProductsRoom(roomKind, (currentRoomState) => {
+            const removedEntry = currentRoomState.entries.find((entry) => entry.id === entryId) || null;
+            const removedKey = removedEntry
+                ? normalizeForMatching(normalizeTrackedMaterialCategoryName(removedEntry.categoryName || ""))
+                : "";
+            const currentDismissed = Array.isArray(currentRoomState.dismissedRecommendationCategories)
+                ? currentRoomState.dismissedRecommendationCategories
+                : [];
+            const nextDismissed = removedKey && !currentDismissed.includes(removedKey)
+                ? [...currentDismissed, removedKey]
+                : currentDismissed;
+
+            return {
+                ...currentRoomState,
+                entries: currentRoomState.entries.filter((entry) => entry.id !== entryId),
+                dismissedRecommendationCategories: nextDismissed
+            };
+        });
     }
 
     function handleHideMaterialBoardItem(roomKind, categoryKey) {
@@ -15642,6 +16708,22 @@ function App() {
         }));
     }
 
+    function handleMeasurementOverrideChange(roomKind, categoryKey, value) {
+        if (!categoryKey) return;
+        const numValue = Number(value || 0) || 0;
+        updateTrackedMaterialProductsRoom(roomKind, (currentRoomState) => {
+            const current = currentRoomState.measurementOverrides && typeof currentRoomState.measurementOverrides === "object"
+                ? { ...currentRoomState.measurementOverrides }
+                : {};
+            if (numValue > 0) {
+                current[categoryKey] = numValue;
+            } else {
+                delete current[categoryKey];
+            }
+            return { ...currentRoomState, measurementOverrides: current };
+        });
+    }
+
     function handleTrackedMaterialProductCustomToggle(roomKind, entryId, checked) {
         updateTrackedMaterialProductsRoom(roomKind, (currentRoomState) => ({
             ...currentRoomState,
@@ -15650,6 +16732,154 @@ function App() {
                 isCustom: checked
             } : entry)
         }));
+    }
+
+    function handleUpdateTrackedMaterialEntryField(roomKind, entryId, fieldName, value) {
+        const NUMERIC_FIELDS = ["quantityOverride", "measurementOverrideSqFt"];
+        const TEXT_FIELDS = ["productTitle", "summary", "merchantName", "sourceImage", "price"];
+        if (!NUMERIC_FIELDS.includes(fieldName) && !TEXT_FIELDS.includes(fieldName)) return;
+        updateTrackedMaterialProductsRoom(roomKind, (currentRoomState) => ({
+            ...currentRoomState,
+            entries: currentRoomState.entries.map((entry) => {
+                if (entry.id !== entryId) return entry;
+                if (NUMERIC_FIELDS.includes(fieldName)) {
+                    return { ...entry, [fieldName]: Number(value || 0) || 0 };
+                }
+                /* Text field — manual override.
+                   For price: also recompute exactPrice and mark entry analyzed
+                   so the card shows the user-supplied amount. */
+                const nextValue = String(value ?? "").trim();
+                if (fieldName === "price") {
+                    const numeric = parseLocaleNumber(nextValue);
+                    return {
+                        ...entry,
+                        price: nextValue,
+                        exactPrice: numeric > 0 ? numeric : entry.exactPrice,
+                        packagePrice: numeric > 0 ? numeric : entry.packagePrice,
+                        status: numeric > 0 ? "analyzed" : entry.status,
+                        analysisError: ""
+                    };
+                }
+                /* Manual title/summary/merchant/photo all flag the card analyzed
+                   so it stops showing the "still waiting" state. */
+                return {
+                    ...entry,
+                    [fieldName]: nextValue,
+                    status: nextValue ? "analyzed" : entry.status,
+                    analysisError: ""
+                };
+            })
+        }));
+    }
+
+    function handleAddManualTrackedMaterialFinish(roomKind, payload = {}) {
+        const categoryName = normalizeTrackedMaterialCategoryName(payload?.categoryName || "");
+        if (!categoryName) return;
+        const productTitle = String(payload?.productTitle || "").trim();
+        const summary = String(payload?.summary || "").trim();
+        const merchantName = String(payload?.merchantName || "").trim();
+        const sourceImage = String(payload?.sourceImage || "").trim();
+        const priceText = String(payload?.price || "").trim();
+        const priceValue = parseLocaleNumber(priceText);
+        const sourceUrl = String(payload?.sourceUrl || "").trim();
+        updateTrackedMaterialProductsRoom(roomKind, (currentRoomState) => {
+            /* Match category through the same canonicalizer that normalizes
+               plural <-> singular ("Dosserets" ↔ "Dosseret", "Poignees" ↔
+               "Poignées", etc.). Without this, the user typing "Dosseret"
+               while an old entry was stored as "Dosserets" creates a
+               PARALLEL entry instead of replacing the existing one, and
+               the old card stays on the board. */
+            const canonicalKey = normalizeForMatching(normalizeTrackedMaterialCategoryName(categoryName));
+            const existingEntry = currentRoomState.entries.find((entry) =>
+                normalizeForMatching(normalizeTrackedMaterialCategoryName(entry?.categoryName || "")) === canonicalKey);
+            const baseEntry = existingEntry || {};
+            const baseUrl = String(baseEntry?.sourceUrl || baseEntry?.url || "").trim();
+            const baseUrlIsSynthetic = baseUrl.startsWith("manual:");
+            /* Resolve URL:
+               1. Caller-supplied URL wins.
+               2. If the user submitted ANY manual data (title / price /
+                  photo) but no URL, generate a fresh synthetic URL and
+                  DROP the old merchant link. The user is replacing the
+                  AI suggestion with their own thing; the previous URL
+                  belonged to a different product and should not bleed
+                  through. (This is what was happening: an AI suggestion
+                  for "Dosserets" had a Home Depot URL, the user added
+                  their own Dosseret with photo only, and the Home Depot
+                  URL stayed on the new card.)
+               3. Otherwise (no URL and no manual fields submitted) keep
+                  any existing real merchant URL so we don't lose it.
+               4. Final fallback: synthetic placeholder. */
+            const userSuppliedManualData = Boolean(productTitle || priceText || sourceImage);
+            const resolvedUrl = sourceUrl
+                || (userSuppliedManualData
+                    ? `manual:${categoryName.toLowerCase().replace(/\s+/g, "-")}-${Date.now()}`
+                    : (!baseUrlIsSynthetic && baseUrl ? baseUrl : ""))
+                || `manual:${categoryName.toLowerCase().replace(/\s+/g, "-")}-${Date.now()}`;
+            /* Don't downgrade a previously analyzed merchant card to manual
+               unless the user is explicitly resetting it. Keep status if
+               the entry already had real merchant data. */
+            const previousStatus = String(baseEntry?.status || "").trim().toLowerCase();
+            const hasMerchantPayload = String(baseEntry?.productTitle || "").trim()
+                || String(baseEntry?.merchantName || "").trim()
+                || (Number(baseEntry?.exactPrice || 0) || 0) > 0;
+            const nextStatus = previousStatus === "analyzing"
+                ? "analyzing"
+                : (hasMerchantPayload || productTitle || priceValue > 0 || sourceImage ? "analyzed" : (previousStatus || "pending"));
+
+            /* When the user submits a fresh URL OR a fresh photo, treat
+               this as a REPLACEMENT of the previous merchant link/photo,
+               not a merge. Otherwise old fields (title, price, image
+               candidates) bleed through and the user sees the previous
+               product on the card. */
+            const incomingUrlChanged = Boolean(sourceUrl && resolvedUrl && resolvedUrl !== baseUrl);
+            const incomingImageChanged = Boolean(sourceImage && sourceImage !== String(baseEntry?.sourceImage || "").trim());
+            /* Also treat a manual add (any user-supplied field, even just
+               a title or price) as a REPLACEMENT when an old merchant
+               entry existed for the same category. The user is taking
+               over the slot \u2014 the AI's old data must clear out. */
+            const replacingMerchantEntry = userSuppliedManualData && existingEntry && !baseUrlIsSynthetic;
+            const isReplacement = incomingUrlChanged || incomingImageChanged || replacingMerchantEntry;
+
+            const nextEntry = normalizeTrackedMaterialProductEntry({
+                ...baseEntry,
+                categoryName,
+                url: resolvedUrl,
+                sourceUrl: resolvedUrl,
+                sourceKind: existingEntry?.sourceKind || "manual",
+                isCustom: existingEntry ? Boolean(existingEntry?.isCustom) || true : true,
+                status: nextStatus,
+                analysisError: "",
+                productTitle: productTitle || (isReplacement ? "" : baseEntry.productTitle || ""),
+                summary: summary || (isReplacement ? "" : baseEntry.summary || ""),
+                merchantName: merchantName || (isReplacement ? "" : baseEntry.merchantName || ""),
+                sourceImage: sourceImage || (isReplacement ? "" : baseEntry.sourceImage || ""),
+                /* Drop stale candidate images when the link or photo
+                   changes \u2014 the old candidates belonged to a different
+                   product. */
+                sourceImageCandidates: isReplacement
+                    ? (sourceImage ? [sourceImage] : [])
+                    : (Array.isArray(baseEntry.sourceImageCandidates) ? baseEntry.sourceImageCandidates : []),
+                price: priceText || (isReplacement ? "" : baseEntry.price || ""),
+                exactPrice: priceValue > 0 ? priceValue : (isReplacement ? 0 : (baseEntry.exactPrice || 0)),
+                packagePrice: priceValue > 0 ? priceValue : (isReplacement ? 0 : (baseEntry.packagePrice || 0)),
+                /* Reset enriched merchant data on replacement so the new
+                   card doesn't show pricing/coverage from the old listing. */
+                derivedPricePerSqFt: isReplacement ? 0 : (baseEntry.derivedPricePerSqFt || 0),
+                coverageSqFtPerUnit: isReplacement ? 0 : (baseEntry.coverageSqFtPerUnit || 0),
+                pricingUnit: isReplacement ? "" : (baseEntry.pricingUnit || ""),
+                pricingSourceText: isReplacement ? "" : (baseEntry.pricingSourceText || ""),
+                productReference: isReplacement ? null : (baseEntry.productReference || null),
+                lastAnalyzedAt: new Date().toISOString()
+            });
+            if (!nextEntry) return currentRoomState;
+            return {
+                ...currentRoomState,
+                analysisError: "",
+                entries: existingEntry
+                    ? currentRoomState.entries.map((entry) => entry.id === existingEntry.id ? nextEntry : entry)
+                    : [...currentRoomState.entries, nextEntry]
+            };
+        });
     }
 
     function handleTrackMaterialProduct(roomKind, categoryName, url, sourceKind = "manual", referenceData = null) {
@@ -16039,12 +17269,12 @@ function App() {
     async function loadProjectUsers() {
         setProjectStorageError("");
         setIsProjectUsersLoading(true);
-        const generation = ++projectLoadGenerationRef.current;
+        const generation = ++projectUserLoadGenerationRef.current;
 
         try {
             const { result } = await requestProjectApi("/api/projects/users");
 
-            if (projectLoadGenerationRef.current !== generation) {
+            if (projectUserLoadGenerationRef.current !== generation) {
                 return;
             }
 
@@ -16052,21 +17282,21 @@ function App() {
             const storedUserId = getStoredProjectWorkspaceId(PROJECT_USER_STORAGE_KEY);
             const resolvedUserId = await resolveInitialProjectUserId(nextUsers, [activeProjectUserId, storedUserId]);
 
-            if (projectLoadGenerationRef.current !== generation) {
+            if (projectUserLoadGenerationRef.current !== generation) {
                 return;
             }
 
             setProjectUsers(nextUsers);
             setActiveProjectUserId(resolvedUserId);
         } catch (error) {
-            if (projectLoadGenerationRef.current !== generation) {
+            if (projectUserLoadGenerationRef.current !== generation) {
                 return;
             }
 
             setProjectUsers([]);
             setProjectStorageError(getFriendlyErrorMessage(error, "Impossible de charger les comptes projet.", language));
         } finally {
-            if (projectLoadGenerationRef.current === generation) {
+            if (projectUserLoadGenerationRef.current === generation) {
                 setIsProjectUsersLoading(false);
             }
         }
@@ -16080,13 +17310,13 @@ function App() {
         }
 
         setProjectStorageError("");
-        const generation = ++projectLoadGenerationRef.current;
+        const generation = ++projectVersionLoadGenerationRef.current;
 
         try {
             const searchParams = new URLSearchParams({ userId });
             const { result } = await requestProjectApi(`/api/projects?${searchParams.toString()}`);
 
-            if (projectLoadGenerationRef.current !== generation) {
+            if (projectVersionLoadGenerationRef.current !== generation) {
                 return;
             }
 
@@ -16107,7 +17337,7 @@ function App() {
                 return "";
             });
         } catch (error) {
-            if (projectLoadGenerationRef.current !== generation) {
+            if (projectVersionLoadGenerationRef.current !== generation) {
                 return;
             }
 
@@ -16762,7 +17992,7 @@ function App() {
             );
             // --- End product reference conditioning ---
 
-            if (resolvedProductReference) {
+            if (resolvedProductReference && import.meta.env.DEV) {
                 console.log("[executeImageEdit] product-reference applied: target=%s conditioning=%s", promptTargetElement, Boolean(productReferenceConditioningImage));
             }
 
@@ -17103,7 +18333,8 @@ function App() {
     }
 
     function handleModelProfileChange(nextProfile) {
-        hasManualModelProfileSelectionRef.current = true;
+        // Auto-pilot: model selection is automatic — manual overrides disabled for regular users
+        // The auto-routing in getDefaultModifyModelProfile handles engine selection
         setSelectedModelProfile(normalizeSelectedModelProfile(nextProfile));
     }
 
@@ -17312,8 +18543,10 @@ function App() {
                 }
             });
 
-            const sectionLabel = sectionName === "kitchen" ? "Cuisine" : "Salle de bain";
-            console.log(`[${sectionLabel}] ${categoryName}: ${value}`);
+            if (import.meta.env.DEV) {
+                const sectionLabel = sectionName === "kitchen" ? "Cuisine" : "Salle de bain";
+                console.log(`[${sectionLabel}] ${categoryName}: ${value}`);
+            }
 
             return nextSelections;
         });
@@ -17968,13 +19201,13 @@ function App() {
             : [];
 
         return [
-            structuredAnalysis.summary ? `Source room summary: ${structuredAnalysis.summary}.` : "",
-            structuredAnalysis.cameraViewpoint ? `Locked camera viewpoint: ${structuredAnalysis.cameraViewpoint}.` : "",
-            structuredAnalysis.visibleProgram ? `Locked visible program: ${structuredAnalysis.visibleProgram}.` : "",
-            placements.length > 0 ? `Keep these anchored elements in their current positions: ${placements.join(", ")}.` : "",
-            visibleReplaceableElements.length > 0 ? `Visible source elements available for renovation: ${visibleReplaceableElements.join(", ")}.` : "",
+            structuredAnalysis.summary ? `SOURCE ROOM (Image 1) — layout is the only reference: ${structuredAnalysis.summary}.` : "",
+            structuredAnalysis.cameraViewpoint ? `Locked camera viewpoint (must not change): ${structuredAnalysis.cameraViewpoint}.` : "",
+            structuredAnalysis.visibleProgram ? `Locked spatial configuration (all positions frozen — do not reposition any element): ${structuredAnalysis.visibleProgram}.` : "",
+            placements.length > 0 ? `These elements are spatially anchored — keep each at its exact source position, only update its visual style: ${placements.join(", ")}.` : "",
+            visibleReplaceableElements.length > 0 ? `Visible source elements to restyle in place (no relocation): ${visibleReplaceableElements.join(", ")}.` : "",
             Array.isArray(structuredAnalysis.editableZones) && structuredAnalysis.editableZones.length > 0
-                ? `Prioritize visible replacement across these editable zones: ${structuredAnalysis.editableZones.slice(0, 10).join(", ")}.`
+                ? `Prioritize visible style updates across these zones (position unchanged): ${structuredAnalysis.editableZones.slice(0, 10).join(", ")}.`
                 : ""
         ].filter(Boolean).join(" ");
     }
@@ -18001,11 +19234,10 @@ function App() {
             : [];
 
         return [
-            structuredAnalysis.summary ? `Inspiration summary: ${structuredAnalysis.summary}.` : "",
-            structuredAnalysis.visibleProgram ? `Inspiration visible program: ${structuredAnalysis.visibleProgram}.` : "",
-            describedElements.length > 0 ? `Translate these inspiration finishes and fixture attributes into the corresponding source-room elements: ${describedElements.join("; ")}.` : "",
+            structuredAnalysis.summary ? `Inspiration style summary (aesthetic only, ignore all layout/positions): ${structuredAnalysis.summary}.` : "",
+            describedElements.length > 0 ? `Apply these inspiration material and finish attributes onto the corresponding existing source-room elements in their current positions — do not relocate any fixture: ${describedElements.join("; ")}.` : "",
             Array.isArray(structuredAnalysis.editableZones) && structuredAnalysis.editableZones.length > 0
-                ? `Inspiration-equivalent elements to translate into the source room: ${structuredAnalysis.editableZones.slice(0, 10).join(", ")}.`
+                ? `Aesthetic targets to update in the source room (keep each in its original position): ${structuredAnalysis.editableZones.slice(0, 10).join(", ")}.`
                 : ""
         ].filter(Boolean).join(" ");
     }
@@ -18574,6 +19806,86 @@ function App() {
     function handleClearInpaintMask() {
         setInpaintMask(null);
         setInpaintMaskName("");
+    }
+
+    async function handleAutoSegmentMask() {
+        const sourceImage = referencePhoto?.dataUrl || referencePhoto?.url;
+
+        if (!sourceImage || isAutoSegmenting) {
+            return;
+        }
+
+        const targetEl = editTargetElement || inpaintTargetElementLabel || "";
+        setIsAutoSegmenting(true);
+        setGenerationError("");
+
+        try {
+            const { response, result } = await requestAiApi("/api/ai/segment-room", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    image: sourceImage,
+                    targetElement: targetEl,
+                    roomKind: targetRoomKind || "kitchen"
+                })
+            });
+
+            if (!response.ok || !result?.maskDataUrl) {
+                throw new Error(result?.error || "La segmentation n'a pas retourné de masque.");
+            }
+
+            const maskDataUrl = await normalizeSAMMaskToBinary(result.maskDataUrl, referencePhoto?.width, referencePhoto?.height);
+
+            handleApplyQuickInpaintMask({
+                name: "masque-sam.png",
+                type: "image/png",
+                dataUrl: maskDataUrl,
+                width: referencePhoto?.width || null,
+                height: referencePhoto?.height || null,
+                orientationLabel: referencePhoto?.orientationLabel || ""
+            });
+        } catch (err) {
+            setGenerationError(`Segmentation IA échouée : ${err?.message || "Erreur inconnue."}`);
+        } finally {
+            setIsAutoSegmenting(false);
+        }
+    }
+
+    async function normalizeSAMMaskToBinary(maskDataUrl, targetWidth, targetHeight) {
+        if (typeof document === "undefined") {
+            return maskDataUrl;
+        }
+
+        const img = await loadImageElement(maskDataUrl);
+        const width = targetWidth || img.naturalWidth || img.width || 512;
+        const height = targetHeight || img.naturalHeight || img.height || 512;
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+
+        if (!ctx) {
+            return maskDataUrl;
+        }
+
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const imageData = ctx.getImageData(0, 0, width, height);
+        const data = imageData.data;
+
+        for (let i = 0; i < data.length; i += 4) {
+            const isSegmented = data[i] > 20 || data[i + 1] > 20 || data[i + 2] > 20;
+            const val = isSegmented ? 255 : 0;
+            data[i] = val;
+            data[i + 1] = val;
+            data[i + 2] = val;
+            data[i + 3] = 255;
+        }
+
+        ctx.putImageData(imageData, 0, 0);
+        return canvas.toDataURL("image/png");
     }
 
     function handleInpaintTargetAnchorChange(anchorPayload) {
@@ -19419,6 +20731,36 @@ function App() {
             return false;
         }
 
+        // ── Pre-generation input guardrails ──────────────────────
+        const guardLanguage = language || "fr";
+        if (requestedMode === "edit" || requestedMode === "inpaint") {
+            const candidateBaseImage = editBaseImage?.imageUrl ? editBaseImage : (generationResult?.imageUrl ? generationResult : null);
+            const candidateInstruction = (overrides?.directEditPrompt || overrides?.editInstruction || editInstruction || "").trim();
+            const candidatePhotoPrompt = (overrides?.photoEditPrompt || photoEditPrompt || "").trim();
+            const effectivePrompt = requestedMode === "inpaint" ? candidatePhotoPrompt : candidateInstruction;
+
+            if (!candidateBaseImage?.imageUrl && !getActiveReferencePhoto()?.dataUrl) {
+                setGenerationError(guardLanguage === "en"
+                    ? "Upload or generate a base image first before applying edits."
+                    : "Téléversez ou générez une image de base avant d'appliquer des modifications.");
+                return false;
+            }
+            if (!effectivePrompt || effectivePrompt.length < 3) {
+                setGenerationError(guardLanguage === "en"
+                    ? "Describe what you want to change (e.g., \"white quartz countertop\", \"modern dark cabinets\")."
+                    : "Décrivez ce que vous voulez modifier (ex. : « comptoir en quartz blanc », « armoires modernes foncées »).");
+                return false;
+            }
+        } else if (requestedMode !== "submission") {
+            const candidatePrompt = (overrides?.simplePrompt || simplePrompt || "").trim();
+            if (!candidatePrompt && Object.keys(selections || {}).length === 0) {
+                setGenerationError(guardLanguage === "en"
+                    ? "Choose a style or describe your renovation concept before generating."
+                    : "Choisissez un style ou décrivez votre concept de rénovation avant de générer.");
+                return false;
+            }
+        }
+
         const overrideSimplePrompt = String(overrides?.simplePrompt || "").trim();
         const overrideEditInstruction = String(overrides?.editInstruction || "").trim();
         const overrideDirectEditPrompt = String(overrides?.directEditPrompt || "").trim();
@@ -19485,8 +20827,10 @@ function App() {
                 && requestedMode === "inpaint"
                 && Boolean(roomInspirationImage?.dataUrl);
 
-            console.log("[room-inspiration] ENTRY enabled=%s mode=%s hasInspirationImage=%s → earlyHasRoomInspirationTransfer=%s", ROOM_INSPIRATION_TRANSFER_ENABLED, requestedMode, Boolean(roomInspirationImage?.dataUrl), earlyHasRoomInspirationTransfer);
-            console.log("[room-inspiration] promptText=%s", (overridePhotoEditPrompt || photoEditPrompt.trim() || "").slice(0, 120) || "(vide)");
+            if (import.meta.env.DEV) {
+                console.log("[room-inspiration] ENTRY enabled=%s mode=%s hasInspirationImage=%s → earlyHasRoomInspirationTransfer=%s", ROOM_INSPIRATION_TRANSFER_ENABLED, requestedMode, Boolean(roomInspirationImage?.dataUrl), earlyHasRoomInspirationTransfer);
+                console.log("[room-inspiration] promptText=%s", (overridePhotoEditPrompt || photoEditPrompt.trim() || "").slice(0, 120) || "(vide)");
+            }
 
             // Launch product reference + room inspiration analysis in parallel to cut latency
             const productReferencePromise = shouldAutoAnalyzeProductReference
@@ -19790,6 +21134,8 @@ function App() {
                         occupancyState: propertyContextByRoom[targetRoomKind]?.occupancyState || "default",
                         constructionPeriod: propertyContextByRoom[targetRoomKind]?.constructionPeriod || "unknown",
                         protectedSectorState: propertyContextByRoom[targetRoomKind]?.protectedSectorState || "default",
+                        plumbingScope: propertyContextByRoom[targetRoomKind]?.plumbingScope || "auto",
+                        electricalScope: propertyContextByRoom[targetRoomKind]?.electricalScope || "auto",
                         measurements: submissionInputMeasurements,
                         plan: submissionInputPlan,
                         roomMetrics: submissionInputRoomMetrics,
@@ -19875,6 +21221,7 @@ function App() {
                         tradeBreakdown: Array.isArray(result.tradeBreakdown) ? result.tradeBreakdown : [],
                         scopePlan: result.scopePlan || null,
                         estimateDecisionContext: result.estimateDecisionContext || null,
+                        aiPricingEstimate: result.aiPricingEstimate || null,
                         analysisInputSignature: submissionAnalysisInputSignature,
                         inputMeasurements: submissionInputMeasurements,
                         inputPlan: submissionInputPlan,
@@ -19897,7 +21244,7 @@ function App() {
                 throw new Error("Une image source est requise pour l'inpainting.");
             }
 
-            if (requestedMode === "inpaint" && !shouldUseManualInpaintMask && prefersInpaintMask && supportsAutomaticInpaintMask) {
+            if (requestedMode === "inpaint" && !shouldUseManualInpaintMask && prefersInpaintMask && supportsAutomaticInpaintMask && !inpaintTargetAnchor) {
                 try {
                     automaticTargetLocalization = await requestTargetLocalization({
                         photoOverride: activeSourcePhoto,
@@ -19929,12 +21276,27 @@ function App() {
                 ? fullRoomInpaintMask
                 : (shouldUseManualInpaintMask ? inpaintMask : automaticInpaintMask);
             const hasEffectiveInpaintMask = Boolean(effectiveInpaintMask?.dataUrl);
+
+            if (requestedMode === "inpaint" && resolvedInpaintTargetElement && import.meta.env.DEV) {
+                console.log(
+                    "[inpaint-debug] target=%s anchor=%o envelope=%o usedManualMask=%s hasMask=%s photoSize=%dx%d",
+                    resolvedInpaintTargetElement,
+                    inpaintTargetAnchor,
+                    effectiveInpaintMask?.envelope || null,
+                    shouldUseManualInpaintMask,
+                    hasEffectiveInpaintMask,
+                    activeSourcePhoto?.width || 0,
+                    activeSourcePhoto?.height || 0
+                );
+            }
             const inpaintAnchorLockInstruction = requestedMode === "inpaint"
                 ? buildLocalizedAnchorLockInstruction({
                     targetElement: resolvedInpaintTargetElement,
-                    anchorPoint: automaticTargetLocalization?.anchorPoint || inpaintTargetAnchor,
+                    anchorPoint: inpaintTargetAnchor || automaticTargetLocalization?.anchorPoint,
                     envelope: automaticInpaintMask?.envelope || null,
-                    originalBox: automaticTargetLocalization?.box || null
+                    originalBox: inpaintTargetAnchor ? null : (automaticTargetLocalization?.box || null),
+                    imageWidth: activeSourcePhoto?.width || 0,
+                    imageHeight: activeSourcePhoto?.height || 0
                 })
                 : "";
             const finalInpaintPrompt = requestedMode === "inpaint"
@@ -20026,14 +21388,25 @@ function App() {
                     return;
                 }
 
-                const precisionAssessment = await assessLocalizedPhotoEditPrecision({
-                    roomKind: effectiveTargetRoomKind,
-                    requestText: effectivePhotoEditInstruction,
-                    generatedImageUrl,
-                    fallbackElements: modifiedElements,
-                    referencePhoto,
-                    targetElement: effectivePrimaryTargetElement || effectivePromptTargetElement
-                });
+                // Heavy precision audit (compares before/after with vision model)
+                // adds 10-15s. Run it only when the user opted into Superior
+                // quality; on Standard, skip to keep wall clock under 40s.
+                const precisionAssessment = selectedQualityTier === "superior"
+                    ? await assessLocalizedPhotoEditPrecision({
+                        roomKind: effectiveTargetRoomKind,
+                        requestText: effectivePhotoEditInstruction,
+                        generatedImageUrl,
+                        fallbackElements: modifiedElements,
+                        referencePhoto,
+                        targetElement: effectivePrimaryTargetElement || effectivePromptTargetElement
+                    })
+                    : {
+                        shouldReject: false,
+                        unexpectedChangedElements: [],
+                        comparedChangedElements: modifiedElements,
+                        visualComparison: null,
+                        driftAssessment: null
+                    };
 
                 if (precisionAssessment.shouldReject) {
                     console.warn(`[precision] Edit touched unexpected elements: ${precisionAssessment.unexpectedChangedElements.join(", ")}. Accepting result with warning.`);
@@ -20164,15 +21537,19 @@ function App() {
             let roomInspirationWetZoneRetryApplied = false;
 
             if (requestedMode === "inpaint" && useRoomInspirationEditPipeline) {
-                console.log("[room-inspiration] PIPELINE ACTIVE model=%s", roomInspirationTransferModelProfile);
-                console.log("[room-inspiration] sourcePhoto=%s inspirationImage=%s", Boolean(activeSourcePhoto?.dataUrl), Boolean(resolvedRoomInspirationImage?.dataUrl));
-                console.log("[room-inspiration] fixturePromptLen=%d finishPromptLen=%d fallbackPromptLen=%d", (roomInspirationFixturePassPrompt || "").length, (roomInspirationFinishPassPrompt || "").length, (effectiveInpaintPrompt || "").length);
+                if (import.meta.env.DEV) {
+                    console.log("[room-inspiration] PIPELINE ACTIVE model=%s", roomInspirationTransferModelProfile);
+                    console.log("[room-inspiration] sourcePhoto=%s inspirationImage=%s", Boolean(activeSourcePhoto?.dataUrl), Boolean(resolvedRoomInspirationImage?.dataUrl));
+                    console.log("[room-inspiration] fixturePromptLen=%d finishPromptLen=%d fallbackPromptLen=%d", (roomInspirationFixturePassPrompt || "").length, (roomInspirationFinishPassPrompt || "").length, (effectiveInpaintPrompt || "").length);
+                }
                 const inspirationPayload = resolvedRoomInspirationImage?.dataUrl
                     ? buildImageTransportPayload(resolvedRoomInspirationImage, resolvedRoomInspirationImage?.name || "Photo modèle")
                     : null;
                 const runRoomInspirationEditPass = async (passPrompt, baseImageUrl, includeInspirationRef = false) => {
                     const passReferenceImage = includeInspirationRef && inspirationPayload ? inspirationPayload : null;
-                    console.log("[room-inspiration] PASS prompt=%d chars, baseImage=%s, referenceImage=%s, model=%s", passPrompt.length, Boolean(baseImageUrl), Boolean(passReferenceImage), roomInspirationTransferModelProfile);
+                    if (import.meta.env.DEV) {
+                        console.log("[room-inspiration] PASS prompt=%d chars, baseImage=%s, referenceImage=%s, model=%s", passPrompt.length, Boolean(baseImageUrl), Boolean(passReferenceImage), roomInspirationTransferModelProfile);
+                    }
                     const { response: passResponse, result: passResult } = await requestAiJson(
                         "/api/ai/edit",
                         {
@@ -20442,14 +21819,22 @@ function App() {
                     return;
                 }
 
-                const precisionAssessment = await assessLocalizedPhotoEditPrecision({
-                    roomKind: effectiveTargetRoomKind,
-                    requestText: effectivePhotoEditInstruction,
-                    generatedImageUrl,
-                    fallbackElements,
-                    referencePhoto,
-                    targetElement: effectivePrimaryTargetElement || effectivePromptTargetElement
-                });
+                const precisionAssessment = selectedQualityTier === "superior"
+                    ? await assessLocalizedPhotoEditPrecision({
+                        roomKind: effectiveTargetRoomKind,
+                        requestText: effectivePhotoEditInstruction,
+                        generatedImageUrl,
+                        fallbackElements,
+                        referencePhoto,
+                        targetElement: effectivePrimaryTargetElement || effectivePromptTargetElement
+                    })
+                    : {
+                        shouldReject: false,
+                        unexpectedChangedElements: [],
+                        comparedChangedElements,
+                        visualComparison: null,
+                        driftAssessment: null
+                    };
 
                 if (precisionAssessment.shouldReject) {
                     console.warn(`[precision] Inpaint touched unexpected elements: ${precisionAssessment.unexpectedChangedElements.join(", ")}. Accepting result with warning.`);
@@ -20583,9 +21968,50 @@ function App() {
         URL.revokeObjectURL(objectUrl);
     }
 
+    async function handleShareProject(recipientEmail, message) {
+        if (!authUser) throw new Error("Non authentifié");
+        if (!activeProjectRecordId) throw new Error("Aucun projet actif");
+
+        const latestVersionId = Array.isArray(projectVersions) && projectVersions.length > 0
+            ? projectVersions[projectVersions.length - 1].id
+            : undefined;
+
+        const { result } = await requestProjectApi("/api/sharing/share", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                recipientEmail,
+                projectId: activeProjectRecordId,
+                versionId: latestVersionId,
+                message
+            })
+        });
+
+        return result;
+    }
+
     async function handleSaveProjectVersion(options = {}) {
+        // Flush any pending debounced submission draft edits BEFORE we read
+        // submissionDraft state — otherwise the most recent edits (notes,
+        // descriptif, échéancier, photos) might still be in the SubmissionSection's
+        // local state and not yet propagated to App state. The flush also returns
+        // the latest payload directly, sidestepping the React setState batching
+        // delay (setSubmissionDraft wouldn't update the variable until next render).
+        let latestSubmissionDraft = submissionDraft;
+        try {
+            const flushed = submissionDraftFlushRef.current?.();
+            if (flushed) latestSubmissionDraft = flushed;
+        } catch (_e) {}
         const normalizedProjectName = String(projectName || "").trim() || DEFAULT_PROJECT_NAME;
         const shouldSaveAsNewProject = Boolean(options?.saveAsNewProject);
+        // Autosave mode: silent (no UI feedback/error toasts) + a stable
+        // overrideVersionId so we UPSERT the SAME row instead of creating
+        // a new version every few seconds. Manual saves leave both off
+        // and continue to produce a fresh milestone version each click.
+        const isSilent = Boolean(options?.silent);
+        const overrideVersionId = typeof options?.overrideVersionId === "string" && options.overrideVersionId
+            ? options.overrideVersionId
+            : "";
         const projectIdToPersist = shouldSaveAsNewProject
             ? createProjectRecordId(normalizedProjectName, activeProjectUserId)
             : activeProjectRecordId;
@@ -20638,6 +22064,7 @@ function App() {
             referencePhotoNote,
             submissionAfterPhoto,
             submissionAfterPhotoName,
+            submissionDraft: latestSubmissionDraft,
             generationResult,
             generationHistory,
             editBaseImage,
@@ -20674,19 +22101,36 @@ function App() {
             photoEditPrompt
         });
         const snapshot = await prepareProjectSnapshotForSave(draftSnapshot);
+        if (overrideVersionId) {
+            // Force-pin the autosave slot id AFTER prepareProjectSnapshotForSave
+            // so it can't be regenerated by the media-preparation step.
+            snapshot.id = overrideVersionId;
+        }
+        try {
+            const symbolsCount = Array.isArray(snapshot?.plan?.plannerSymbols) ? snapshot.plan.plannerSymbols.length : 0;
+            const wallsCount = Array.isArray(snapshot?.plan?.walls) ? snapshot.plan.walls.length : 0;
+            const addFixturesCount = Array.isArray(snapshot?.plan?.additionalPlacementFixtures) ? snapshot.plan.additionalPlacementFixtures.length : 0;
+            const manualOverridesCount = snapshot?.plan?.manualPlacementOverrides && typeof snapshot.plan.manualPlacementOverrides === "object" ? Object.keys(snapshot.plan.manualPlacementOverrides).length : 0;
+            const hiddenIdsCount = Array.isArray(snapshot?.plan?.hiddenPlacementFixtureIds) ? snapshot.plan.hiddenPlacementFixtureIds.length : 0;
+            console.log(`[save] ${isSilent ? "autosave" : "manual"} → id=${snapshot.id} | plannerSymbols=${symbolsCount} | additionalFixtures=${addFixturesCount} | manualOverrides=${manualOverridesCount} | hiddenIds=${hiddenIdsCount} | walls=${wallsCount} | projectId=${snapshot.projectId}`);
+        } catch (_e) {}
 
-        setProjectStorageError("");
-        setProjectSaveFeedback("");
+        if (!isSilent) {
+            setProjectStorageError("");
+            setProjectSaveFeedback("");
+        }
 
         if (!activeProjectUserId) {
-            setProjectStorageError(language === "en"
-                ? "Create or select an account before saving the project."
-                : "Crée ou sélectionne un compte avant de sauvegarder le projet.");
+            if (!isSilent) {
+                setProjectStorageError(language === "en"
+                    ? "Create or select an account before saving the project."
+                    : "Crée ou sélectionne un compte avant de sauvegarder le projet.");
+            }
             return;
         }
 
         try {
-            setIsProjectSavePending(true);
+            if (!isSilent) setIsProjectSavePending(true);
             const payloadSizeBytes = estimateSerializedPayloadBytes(snapshot);
 
             if (payloadSizeBytes > 75 * 1024 * 1024) {
@@ -20713,13 +22157,19 @@ function App() {
             setEstimateSnapshotsByRoom(snapshotEstimateSnapshotsByRoom);
             setProjectName(normalizedProjectName);
             setActiveProjectRecordId(savedProjectId);
-            setProjectSaveFeedback(language === "en"
-                ? "Active project saved successfully."
-                : "Projet actif sauvegardé avec succès.");
+            if (!isSilent) {
+                setProjectSaveFeedback(language === "en"
+                    ? "Active project saved successfully."
+                    : "Projet actif sauvegardé avec succès.");
+            }
         } catch (error) {
-            setProjectStorageError(getFriendlyErrorMessage(error, "Impossible de sauvegarder ce projet.", language));
+            if (!isSilent) {
+                setProjectStorageError(getFriendlyErrorMessage(error, "Impossible de sauvegarder ce projet.", language));
+            } else if (typeof console !== "undefined") {
+                console.warn("[autosave] silent save failed:", error?.message || error);
+            }
         } finally {
-            setIsProjectSavePending(false);
+            if (!isSilent) setIsProjectSavePending(false);
         }
     }
 
@@ -20750,13 +22200,35 @@ function App() {
                 || !versionEntry.plan
             );
             if (needsFullFetch) {
+                let fullFetchError = null;
                 try {
                     const full = await fetchFullProjectVersion(versionEntry.id);
                     if (full && typeof full === "object") {
                         resolved = full;
+                    } else {
+                        fullFetchError = new Error("empty-response");
                     }
-                } catch {
-                    // fall back to stripped version
+                } catch (error) {
+                    fullFetchError = error;
+                }
+
+                // If we still don't have a plan after the full fetch, only
+                // abort when the FETCH itself failed (network/parse error).
+                // A successfully-loaded version that simply has no floorplan
+                // is legitimate — the user may have only filled the
+                // SubmissionSection (dimensions, addresses, Dropbox/Google
+                // links, per-line discounts, client info) without drawing
+                // a plan. Aborting in that case wipes the user's submission
+                // edits on every reload.
+                if (!resolved?.plan && fullFetchError) {
+                    setProjectStorageError(getFriendlyErrorMessage(
+                        fullFetchError,
+                        language === "en"
+                            ? "Could not load the saved plan for this project. Please retry."
+                            : "Impossible de charger le plan sauvegardé de ce projet. Réessaie.",
+                        language
+                    ));
+                    return;
                 }
             }
 
@@ -20764,15 +22236,29 @@ function App() {
                 setActiveProjectUserId(resolved.userId);
             }
 
-            if (resolved?.projectId) {
-                setActiveProjectRecordId(resolved.projectId);
-            }
-
+            try {
+                const symbolsCount = Array.isArray(resolved?.plan?.plannerSymbols) ? resolved.plan.plannerSymbols.length : 0;
+                const wallsCount = Array.isArray(resolved?.plan?.walls) ? resolved.plan.walls.length : 0;
+                const addFixturesCount = Array.isArray(resolved?.plan?.additionalPlacementFixtures) ? resolved.plan.additionalPlacementFixtures.length : 0;
+                const manualOverridesCount = resolved?.plan?.manualPlacementOverrides && typeof resolved.plan.manualPlacementOverrides === "object" ? Object.keys(resolved.plan.manualPlacementOverrides).length : 0;
+                const hiddenIdsCount = Array.isArray(resolved?.plan?.hiddenPlacementFixtureIds) ? resolved.plan.hiddenPlacementFixtureIds.length : 0;
+                console.log(`[load] versionId=${resolved.id} | plannerSymbols=${symbolsCount} | additionalFixtures=${addFixturesCount} | manualOverrides=${manualOverridesCount} | hiddenIds=${hiddenIdsCount} | walls=${wallsCount} | projectId=${resolved.projectId}`);
+            } catch (_e) {}
             const loadedRoomKind = resolved.targetRoomKind || "kitchen";
             const precisionSession = resolved.precisionSession && typeof resolved.precisionSession === "object"
                 ? resolved.precisionSession
                 : null;
             startTransition(() => {
+            // ── Set the project-record id INSIDE the same transition that
+            //    populates submissionDraft, plan, photos, etc. If the id is
+            //    set as a high-priority update outside the transition, the
+            //    SubmissionSection (keyed on activeProjectRecordId) remounts
+            //    with the OLD submissionDraft prop and locks in stale state
+            //    via its useState initializers — losing the user's saved
+            //    descriptif, notes, échéancier and photos on every reload.
+            if (resolved?.projectId) {
+                setActiveProjectRecordId(resolved.projectId);
+            }
             setProjectName(resolved.projectName || DEFAULT_PROJECT_NAME);
             setPlan(normalizePlanState(resolved.plan || plan));
             setPlannerSessionKey((current) => current + 1);
@@ -20799,6 +22285,8 @@ function App() {
             lastAutoReferencePhotoNoteRef.current = "";
             setSubmissionAfterPhoto(resolved.submissionAfterPhoto || null);
             setSubmissionAfterPhotoName(resolved.submissionAfterPhotoName || "");
+            setSubmissionDraft(resolved.submissionDraft || null);
+            setSubmissionDraftLoadStamp((current) => current + 1);
             setGenerationResult(resolved.generationResult || null);
             setGenerationHistory(mergeGenerationHistoryWithReferencePhoto(resolved.generationHistory || [], resolved.referencePhoto || null, {
                 note: resolved.referencePhotoNote || "",
@@ -20938,15 +22426,93 @@ function App() {
         setProjectName(value);
     }
 
+    /* ── Reset ALL project-specific workspace state ──────────────────
+       Called whenever the active project is cleared (no project
+       selected). Without this, the previous project's photos, material
+       board, prices, submission/invoice draft and studio dossier stay
+       on screen and confuse the user when they start fresh. The fields
+       reset here mirror those populated by handleLoadProjectVersion. */
+    function clearActiveProjectWorkspace() {
+        startTransition(() => {
+            setProjectName(DEFAULT_PROJECT_NAME);
+            setPlan({ ...initialPlanState });
+            setPlannerSessionKey((current) => current + 1);
+            setRoomDimensionsByRoom(normalizeRoomDimensionState());
+            setMaterialBoardLocksByRoom(normalizeMaterialBoardLockState());
+            setTrackedMaterialProductsByRoom(normalizeTrackedMaterialProductsState());
+            setStudioDossiersByRoom(normalizeStudioDossiersByRoom());
+            setEstimateSnapshotsByRoom(normalizeEstimateSnapshotsByRoom());
+            setCountertopMeasurements(normalizeCountertopMeasurementState());
+            setCabinetMeasurements(normalizeCabinetMeasurementState());
+            setTileMeasurements(normalizeTileMeasurementState());
+            setContractorPricingDraftsByRoom(normalizeContractorPricingDraftState());
+            setProjectExclusions(normalizeProjectExclusionState());
+            setCommercialAdjustmentsByRoom(normalizeCommercialAdjustmentState());
+            setPropertyContextByRoom(normalizePropertyContextState());
+            setMaterialConfirmations(normalizeMaterialConfirmationState());
+            setSelections(normalizeSelectionState(buildInitialSelections(designConfig)));
+            setReferencePhoto(null);
+            setReferencePhotoName("");
+            setReferencePhotoNote("");
+            lastAutoReferencePhotoNoteRef.current = "";
+            setUseReferencePhoto(false);
+            setSubmissionAfterPhoto(null);
+            setSubmissionAfterPhotoName("");
+            setSubmissionDraft(null);
+            setGenerationResult(null);
+            setGenerationHistory([]);
+            setGenerationError("");
+            setEditBaseImage(null);
+            setPhotoEditBaseImage(null);
+            setComparisonImage(null);
+            setSelectedEditorItem(null);
+            setEditTargetElement("");
+            setEditInstruction("");
+            setDirectEditPrompt("");
+            setPhotoEditPrompt("");
+            setInpaintMask(null);
+            setInpaintMaskName("");
+            setInpaintTargetAnchor(null);
+            setInpaintNegativePrompt("text, watermark, people, blurry");
+            setInpaintPromptStrength("0.8");
+            setProductReferenceUrl("");
+            setProductReferenceHtml("");
+            setProductReferenceImage(null);
+            setProductReferenceImageName("");
+            setProductReferenceError("");
+            setRoomInspirationImage(null);
+            setRoomInspirationImageName("");
+            setAnalyzedProductReference(null);
+            setUseAnalyzedProductReference(false);
+            setPhotoAnalysis("");
+            setPhotoAnalysisStructured(null);
+            setPhotoAnalysisError("");
+            setMaterialBoardError("");
+            setSelectedPresetIds(buildPerRoomState(() => ""));
+            setPricingTierByRoom(normalizePricingTierState());
+            setClientTermsByRoom(normalizeClientTermsState());
+            setSimplePrompt(buildSimplePromptFromSelections("kitchen", buildInitialSelections(designConfig), { ...initialPlanState }));
+            setProjectStorageError("");
+            lastAutoResumedProjectRecordIdRef.current = "";
+        });
+    }
+
     function handleSelectProjectUser(userId) {
         setActiveProjectUserId(userId || "");
         setActiveProjectRecordId("");
+        clearActiveProjectWorkspace();
     }
 
     function handleSelectProjectRecord(projectId) {
         const selectedProject = projectLibrary.find((projectEntry) => projectEntry.id === projectId) || null;
+        const normalizedId = projectId || "";
 
-        setActiveProjectRecordId(projectId || "");
+        setActiveProjectRecordId(normalizedId);
+
+        if (!normalizedId) {
+            clearActiveProjectWorkspace();
+            return;
+        }
 
         if (selectedProject?.projectName) {
             setProjectName(selectedProject.projectName);
@@ -20969,7 +22535,43 @@ function App() {
 
     function handleStartNewProjectRecord() {
         setActiveProjectRecordId("");
-        setProjectName(DEFAULT_PROJECT_NAME);
+        clearActiveProjectWorkspace();
+    }
+
+    function handleStartDraftProjectRecord() {
+        const normalizedProjectName = String(projectName || "").trim() || DEFAULT_PROJECT_NAME;
+        const draftId = createProjectRecordId(normalizedProjectName, activeProjectUserId || "anonymous");
+        setActiveProjectRecordId(draftId);
+
+        if (!projectName || !projectName.trim()) {
+            setProjectName(normalizedProjectName);
+        }
+    }
+
+    function handleStartBlankSubmission() {
+        /* User intent (mai 2026): "Nouvelle soumission vierge" should give a
+           blank submission document WITHIN the currently-opened project — it
+           must NOT spin up a new fake "Nouvelle soumission vierge" project
+           nor wipe the active workspace (rooms, plan, photos, etc.). It also
+           must not let the localStorage scavenge re-hydrate another project's
+           draft into the form.
+
+           Strategy:
+             1. Keep current projectName / activeProjectRecordId untouched.
+             2. Reset the submission draft + the post-renovation photo so
+                the Soumission section opens empty.
+             3. Stamp a fresh blankSubmissionToken so SubmissionSection skips
+                its localStorage scavenge (the "richest draft anywhere"
+                fallback) which is the source of cross-project bleed-through.
+             4. Navigate to the Soumission panel. */
+        startTransition(() => {
+            setSubmissionDraft(null);
+            setSubmissionAfterPhoto(null);
+            setSubmissionAfterPhotoName("");
+        });
+        const projectKey = String(activeProjectRecordId || projectName || "current").trim() || "current";
+        setBlankSubmissionToken(`${projectKey}@${Date.now()}`);
+        handleWorkspacePanelSelect("soumission");
     }
 
     async function handleDeleteProjectRecord(projectId) {
@@ -21073,6 +22675,22 @@ function App() {
         reader.readAsDataURL(file);
     }
 
+    const handleSaveSubmissionContractorDefaults = useCallback((patch = {}) => {
+        setCompanyProfile((current) => {
+            const next = {
+                ...current,
+                legalName: typeof patch.legalName === "string" ? patch.legalName : current.legalName,
+                address: typeof patch.address === "string" ? patch.address : current.address,
+                phone: typeof patch.phone === "string" ? patch.phone : current.phone,
+                email: typeof patch.email === "string" ? patch.email : current.email,
+                rbq: typeof patch.rbq === "string" ? patch.rbq : current.rbq,
+                reviewUrl: typeof patch.reviewUrl === "string" ? patch.reviewUrl : current.reviewUrl
+            };
+            try { localStorage.setItem(COMPANY_PROFILE_STORAGE_KEY, JSON.stringify(next)); } catch (_e) { /* quota */ }
+            return next;
+        });
+    }, []);
+
     async function handleExportPresentationPdf() {
         const isModificationPresentation = shouldFocusOnModificationEstimate && Boolean(activeModificationEstimate);
         const modificationPresentationEstimate = isModificationPresentation
@@ -21082,7 +22700,7 @@ function App() {
                 modificationEstimate: activeModificationEstimate
             })
             : null;
-        const estimate = modificationPresentationEstimate || (isModificationPresentation ? activeModificationEstimate : activeEstimate);
+        const estimate = translateEstimateOutput(language, modificationPresentationEstimate || (isModificationPresentation ? activeModificationEstimate : activeEstimate));
         const baseScenario = isModificationPresentation
             ? (buildFocusedModificationBudgetScenario(modificationPresentationEstimate || activeModificationEstimate) || activePresentationBudgetScenario)
             : activeClientBudgetScenario;
@@ -21234,6 +22852,8 @@ function App() {
         setPdfExportError("");
 
         try {
+            // DEBUG: Affiche la valeur du lien de partage juste avant l'export PDF
+            alert("[PDF EXPORT] shareLinkUrl: " + (submissionDraft?.shareLinkUrl ?? "<undefined>"));
             const { exportPresentationPdf } = await import("./presentationPdf.js");
 
             await exportPresentationPdf({
@@ -21261,7 +22881,20 @@ function App() {
                 pricingTierLabel: PRICING_TIERS[pricingTierByRoom[targetRoomKind]]?.label || "Profil standard",
                 projectName: projectName || DEFAULT_PROJECT_NAME,
                 roomLabel: getRoomDefinition(targetRoomKind)?.label || targetRoomKind,
-                studioDossier: activeStudioDossierRecord
+                studioDossier: activeStudioDossierRecord,
+                // Pass gallery QR/link fields from submissionDraft
+                shareLinkUrl: submissionDraft?.shareLinkUrl || "",
+                shareLinkLabel: submissionDraft?.shareLinkLabel || "",
+                showShareQr: submissionDraft?.showShareQr ?? true,
+                // Also pass photo fields for completeness
+                beforePhoto: submissionDraft?.beforePhoto || null,
+                beforePhoto2: submissionDraft?.beforePhoto2 || null,
+                afterPhoto: submissionDraft?.afterPhoto || null,
+                afterPhoto2: submissionDraft?.afterPhoto2 || null,
+                planPhoto1: submissionDraft?.planPhoto1 || null,
+                planPhoto2: submissionDraft?.planPhoto2 || null,
+                planPhoto3: submissionDraft?.planPhoto3 || null,
+                showPhotos: submissionDraft?.showPhotos ?? true
             });
         } catch (error) {
             setPdfExportError(getFriendlyErrorMessage(error, "Impossible de générer le PDF.", language));
@@ -21282,6 +22915,7 @@ function App() {
             pricingTier: pricingTierByRoom[targetRoomKind],
             analyzedMaterialBoard: activeAnalyzedMaterialBoard,
             trackedMaterialProducts: activeTrackedMaterialProducts,
+            trackedMaterialProductsState: activeTrackedMaterialProductsState,
             countertopMeasurementState: countertopMeasurements,
             cabinetMeasurementState: cabinetMeasurements,
             tileMeasurementState: tileMeasurements,
@@ -21289,7 +22923,7 @@ function App() {
             projectExclusionState: projectExclusions[targetRoomKind],
             clientTermsState: clientTermsByRoom[targetRoomKind],
             estimateIntelligenceCatalogs: aiInfo?.estimateIntelligenceCatalogs || null,
-            propertyContext: propertyContextsByRoom[targetRoomKind]
+            propertyContext: propertyContextByRoom[targetRoomKind]
         });
         const advisorProductGuidance = buildProductGuidanceBundle({
             roomKind: targetRoomKind,
@@ -21313,10 +22947,80 @@ function App() {
             estimate,
             productGuidance: advisorProductGuidance,
             hasGeneratedImageEstimate,
-            hasManualRoomDimensions: hasManualRoomDimensions(roomDimensionsByRoom[targetRoomKind])
+            hasManualRoomDimensions: hasManualRoomDimensions(roomDimensionsByRoom[targetRoomKind]),
+            pricingTier: pricingTierByRoom[targetRoomKind],
+            cabinetTierMeta: CABINET_MODULE_PRICING[pricingTierByRoom[targetRoomKind]] || CABINET_MODULE_PRICING.milieu
         });
         const recommendationLines = recommendations.map((recommendation) => formatRecommendationLine(recommendation, language));
         const question = advisorQuestion.trim();
+
+        /* Build a snapshot of what the user is actually seeing on the page
+           right now — rooms detected on the plan, their dimensions, current
+           panel, view mode — so Claude can answer questions like "comment
+           est configurée ma pièce ?" with the REAL layout, not generic
+           advice. The advisor was previously blind to the planner. */
+        const plannerContext = (() => {
+            try {
+                const pxPerFoot = Number(plan?.scale?.pixelsPerFoot) || 20;
+                const walls = Array.isArray(plan?.walls) ? plan.walls : [];
+                const openings = Array.isArray(plan?.openings) ? plan.openings : [];
+                const doorsCount = openings.filter((o) => o && (o.kind === "door" || o.type === "door")).length;
+                const windowsCount = openings.filter((o) => o && (o.kind === "window" || o.type === "window")).length;
+                const faces = getRoomFloorFaces(plan || {});
+                const rooms = faces.map((polygon, index) => {
+                    if (!Array.isArray(polygon) || polygon.length < 3) return null;
+                    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+                    let area2 = 0;
+                    for (let i = 0; i < polygon.length; i += 1) {
+                        const p = polygon[i];
+                        const q = polygon[(i + 1) % polygon.length];
+                        if (!p || !q) continue;
+                        if (p.x < minX) minX = p.x;
+                        if (p.x > maxX) maxX = p.x;
+                        if (p.y < minY) minY = p.y;
+                        if (p.y > maxY) maxY = p.y;
+                        area2 += (p.x * q.y) - (q.x * p.y);
+                    }
+                    const widthFt = Math.max(0, (maxX - minX) / pxPerFoot);
+                    const lengthFt = Math.max(0, (maxY - minY) / pxPerFoot);
+                    const areaFt2 = Math.abs(area2) / 2 / (pxPerFoot * pxPerFoot);
+                    return {
+                        index: index + 1,
+                        widthFeet: Number(widthFt.toFixed(1)),
+                        lengthFeet: Number(lengthFt.toFixed(1)),
+                        areaSquareFeet: Number(areaFt2.toFixed(1))
+                    };
+                }).filter(Boolean);
+                const totalAreaFt2 = rooms.reduce((sum, r) => sum + (r.areaSquareFeet || 0), 0);
+                const ceilingHeightFeet = Number(plan?.heightFeet) || Number(plan?.ceilingHeightFeet) || 0;
+                return {
+                    activePanel: activeWorkspacePanel || null,
+                    viewMode: viewMode || null,
+                    roomKind: targetRoomKind || null,
+                    wallCount: walls.length,
+                    doorsCount,
+                    windowsCount,
+                    ceilingHeightFeet: ceilingHeightFeet || null,
+                    detectedRoomsCount: rooms.length,
+                    totalFloorAreaSquareFeet: Number(totalAreaFt2.toFixed(1)) || null,
+                    rooms
+                };
+            } catch {
+                return null;
+            }
+        })();
+
+        /* Capture the prior turns BEFORE we append this question so the
+           backend can give Claude full conversation context (so follow-up
+           questions like "and the second one?" actually work). Limit to
+           the last ~10 turns to keep payload small. */
+        const conversationHistory = advisorMessages
+            .slice(-10)
+            .map((entry) => ({
+                role: entry.role === "assistant" ? "assistant" : "user",
+                content: String(entry.content || "")
+            }))
+            .filter((entry) => entry.content.trim().length > 0);
 
         setAdvisorMessages((current) => [...current, { id: `${Date.now()}-q`, role: "user", content: question }]);
         setAdvisorQuestion("");
@@ -21330,11 +23034,14 @@ function App() {
                 },
                 body: JSON.stringify({
                     question,
+                    history: conversationHistory,
                     roomKind: targetRoomKind,
                     selections: getEffectiveRoomSelections(targetRoomKind, advisorSelections),
                     estimate,
                     recommendations: recommendationLines,
-                    language
+                    language,
+                    propertyContext: propertyContextByRoom[targetRoomKind] || {},
+                    plannerContext
                 })
             });
 
@@ -21567,11 +23274,17 @@ function App() {
     }), [currentSubmissionInputPlan, activeSubmissionAnalysis]);
     const analysisEstimateStatusMessage = !hasSubmissionAnalysis
         ? (activeSavedEstimateSnapshot
-            ? `Aucune analyse chantier active. Le dernier instantané chiffrage sauvegardé (${formatHistoryTimestamp(activeSavedEstimateSnapshot.savedAt) || "version précédente"}) reste disponible comme repère, mais relance l'analyse pour recalculer un résultat propre au cas courant.`
-            : "Aucune analyse chantier active. Lance une analyse a partir de la photo actuelle et d'une photo finale ou modele pour calculer un chiffrage propre au cas, au plan et aux mesures saisies.")
+            ? (language === "en"
+                ? `No active site analysis. The last saved estimate snapshot (${formatHistoryTimestamp(activeSavedEstimateSnapshot.savedAt) || "previous version"}) is still available as a reference, but relaunch the analysis to recalculate a result specific to the current case.`
+                : `Aucune analyse chantier active. Le dernier instantané chiffrage sauvegardé (${formatHistoryTimestamp(activeSavedEstimateSnapshot.savedAt) || "version précédente"}) reste disponible comme repère, mais relance l'analyse pour recalculer un résultat propre au cas courant.`)
+            : (language === "en"
+                ? "No active site analysis. Launch an analysis from the current photo and a final photo or model to calculate an estimate specific to the case, the plan, and the entered measurements."
+                : "Aucune analyse chantier active. Lance une analyse a partir de la photo actuelle et d'une photo finale ou modele pour calculer un chiffrage propre au cas, au plan et aux mesures saisies."))
         : hasFreshSubmissionAnalysis
             ? ""
-            : "Les photos, le plan ou les mesures ont change depuis la derniere analyse. Relance l'analyse pour recalculer un resultat propre au cas courant.";
+            : (language === "en"
+                ? "The photos, plan, or measurements have changed since the last analysis. Relaunch the analysis to recalculate a result specific to the current case."
+                : "Les photos, le plan ou les mesures ont change depuis la derniere analyse. Relance l'analyse pour recalculer un resultat propre au cas courant.");
     const baseAutoCountertopSuggestion = useMemo(() => (targetRoomKind === "kitchen"
         ? estimateKitchenCountertopProject({
             plan,
@@ -21608,11 +23321,14 @@ function App() {
             roomSelections: activeStudioRoomSelections,
             manualMeasurements: activeCountertopMeasurementState
         })), [targetRoomKind, plan, activeStudioRoomSelections, activeAnalyzedMaterialBoard, activeCountertopMeasurementState]);
-    const baseAutoTileSuggestion = useMemo(() => (targetRoomKind === "bathroom"
+    const baseAutoTileSuggestion = useMemo(() => {
+        const tileMetrics = resolveEstimateRoomMetrics({ plan, roomKind: targetRoomKind, roomDimensionState: activeRoomDimensionState });
+        return targetRoomKind === "bathroom"
         ? estimateBathroomTileProject({
             plan,
             roomSelections: activeStudioRoomSelections,
             manualMeasurements: null,
+            resolvedRoomMetrics: tileMetrics,
             helpers: {
                 createCostRange,
                 getPlanMetrics,
@@ -21640,7 +23356,8 @@ function App() {
                 sumCostRanges,
                 scaleCostRange
             }
-        })), [targetRoomKind, plan, activeStudioRoomSelections, activeAutoCountertopSuggestion]);
+        });
+    }, [targetRoomKind, plan, activeStudioRoomSelections, activeAutoCountertopSuggestion, activeRoomDimensionState]);
     const activeAutoTileSuggestion = useMemo(() => {
         if (!baseAutoTileSuggestion) {
             return null;
@@ -21668,6 +23385,7 @@ function App() {
             cabinetMeasurementState: null,
             metrics: currentSubmissionInputRoomMetrics,
             costBook: COST_REFERENCE_BOOK.kitchen,
+            pricingTier: pricingTierByRoom[targetRoomKind],
             estimateIntelligenceCatalogs: aiInfo?.estimateIntelligenceCatalogs || null
         });
 
@@ -21680,7 +23398,8 @@ function App() {
         activeAutoTileSuggestion,
         currentSubmissionInputRoomMetrics,
         aiInfo,
-        activeSubmissionPlanWallAlignment
+        activeSubmissionPlanWallAlignment,
+        pricingTierByRoom
     ]);
     const activeRoomShapeAnalysis = useMemo(() => analyzeDrawnRoomShape(plan), [plan]);
     const activeRoomShapeDisplay = useMemo(() => getRoomShapeDisplay(activeRoomShapeAnalysis), [activeRoomShapeAnalysis]);
@@ -21695,6 +23414,7 @@ function App() {
         pricingTier: pricingTierByRoom[targetRoomKind],
         analyzedMaterialBoard: activeAnalyzedMaterialBoard,
         trackedMaterialProducts: activeTrackedMaterialProducts,
+        trackedMaterialProductsState: activeTrackedMaterialProductsState,
         countertopMeasurementState: deferredCountertopMeasurements,
         cabinetMeasurementState: deferredCabinetMeasurements,
         tileMeasurementState: deferredTileMeasurements,
@@ -21711,6 +23431,7 @@ function App() {
         pricingTierByRoom,
         activeAnalyzedMaterialBoard,
         activeTrackedMaterialProducts,
+        activeTrackedMaterialProductsState,
         deferredCountertopMeasurements,
         deferredCabinetMeasurements,
         deferredTileMeasurements,
@@ -21728,6 +23449,7 @@ function App() {
         pricingTier: "economique",
         analyzedMaterialBoard: activeAnalyzedMaterialBoard,
         trackedMaterialProducts: activeTrackedMaterialProducts,
+        trackedMaterialProductsState: activeTrackedMaterialProductsState,
         countertopMeasurementState: deferredCountertopMeasurements,
         cabinetMeasurementState: deferredCabinetMeasurements,
         tileMeasurementState: deferredTileMeasurements,
@@ -21743,6 +23465,7 @@ function App() {
         effectiveImageDrivenSelections,
         activeAnalyzedMaterialBoard,
         activeTrackedMaterialProducts,
+        activeTrackedMaterialProductsState,
         deferredCountertopMeasurements,
         deferredCabinetMeasurements,
         deferredTileMeasurements,
@@ -21826,6 +23549,7 @@ function App() {
         pricingTier: pricingTierByRoom[targetRoomKind],
         analyzedMaterialBoard: activeAnalyzedMaterialBoard,
         trackedMaterialProducts: activeTrackedMaterialProducts,
+        trackedMaterialProductsState: activeTrackedMaterialProductsState,
         countertopMeasurementState: countertopMeasurements,
         cabinetMeasurementState: cabinetMeasurements,
         tileMeasurementState: tileMeasurements,
@@ -21836,7 +23560,8 @@ function App() {
         estimateIntelligenceCatalogs: aiInfo?.estimateIntelligenceCatalogs || null,
         propertyContext: activePropertyContext,
         estimateDecisionContext: generationResult?.requestSummary?.estimateDecisionContext || null,
-        submissionAnalysis: generationResult?.requestSummary?.submissionAnalysis || null
+        submissionAnalysis: generationResult?.requestSummary?.submissionAnalysis || null,
+        aiPricingEstimate: generationResult?.requestSummary?.aiPricingEstimate || null
     }), [
         targetRoomKind,
         activeEstimate,
@@ -21846,6 +23571,7 @@ function App() {
         pricingTierByRoom,
         activeAnalyzedMaterialBoard,
         activeTrackedMaterialProducts,
+        activeTrackedMaterialProductsState,
         countertopMeasurements,
         cabinetMeasurements,
         tileMeasurements,
@@ -21916,7 +23642,8 @@ function App() {
         strictTargeting: shouldFocusOnModificationEstimate,
         displayedEstimate: activeDisplayedEstimate,
         baseEstimate: activeEstimate,
-        propertyContext: activePropertyContext
+        propertyContext: activePropertyContext,
+        pricingTier: pricingTierByRoom[targetRoomKind]
     }), [
         targetRoomKind,
         effectiveImageDrivenSelections,
@@ -21926,7 +23653,8 @@ function App() {
         activeMaterialBoard,
         activeDisplayedEstimate,
         activeEstimate,
-        activePropertyContext
+        activePropertyContext,
+        pricingTierByRoom
     ]);
     const activeProductGuidance = useMemo(() => buildProductGuidanceBundle({
         roomKind: targetRoomKind,
@@ -22027,6 +23755,7 @@ function App() {
             pricingTier: pricingTierByRoom[targetRoomKind],
             analyzedMaterialBoard: activeAnalyzedMaterialBoard,
             trackedMaterialProducts: activeTrackedMaterialProducts,
+            trackedMaterialProductsState: activeTrackedMaterialProductsState,
             countertopMeasurementState: countertopMeasurements,
             cabinetMeasurementState: cabinetMeasurements,
             tileMeasurementState: tileMeasurements,
@@ -22089,7 +23818,9 @@ function App() {
         productGuidance: activeProductGuidance,
         hasGeneratedImageEstimate,
         hasManualRoomDimensions: hasManualRoomDimensions(activeRoomDimensionState),
-        fixtureLibrary: activeFixtureLibrary
+        fixtureLibrary: activeFixtureLibrary,
+        pricingTier: pricingTierByRoom[targetRoomKind],
+        cabinetTierMeta: CABINET_MODULE_PRICING[pricingTierByRoom[targetRoomKind]] || CABINET_MODULE_PRICING.milieu
     });
     }, [
         isStudioOrPreparationActive,
@@ -22100,7 +23831,8 @@ function App() {
         activeProductGuidance,
         hasGeneratedImageEstimate,
         activeRoomDimensionState,
-        activeFixtureLibrary
+        activeFixtureLibrary,
+        pricingTierByRoom
     ]);
     const activeRecommendations = useMemo(() => baseRecommendations.map((recommendation) => {
         const usageKey = buildRecommendationUsageKey(recommendation, targetRoomKind);
@@ -22184,6 +23916,27 @@ function App() {
         return projectVersions.filter((versionEntry) => versionEntry.projectId === activeProjectRecordId);
     }, [activeProjectRecordId, projectVersions]);
 
+    /* ── Wipe workspace when no project is active ────────────────────
+       Without this guard, localStorage-restored data (contractor
+       pricing rows, tracked material products, studio dossier, photos,
+       etc.) keeps appearing in the Submission, Budget and Studio menus
+       even when the user has not selected any project. That confuses
+       users into thinking the previous project is still loaded. We
+       clear once per "empty session" so the views are blank and ready
+       to receive fresh selections. */
+    const lastClearedEmptySessionRef = useRef(false);
+    useEffect(() => {
+        if (activeProjectRecordId) {
+            lastClearedEmptySessionRef.current = false;
+            return;
+        }
+        if (lastClearedEmptySessionRef.current) {
+            return;
+        }
+        lastClearedEmptySessionRef.current = true;
+        clearActiveProjectWorkspace();
+    }, [activeProjectRecordId]); // eslint-disable-line react-hooks/exhaustive-deps
+
     useEffect(() => {
         if (!activeProjectRecordId) {
             lastAutoResumedProjectRecordIdRef.current = "";
@@ -22194,37 +23947,36 @@ function App() {
             return;
         }
 
-        if (lastAutoResumedProjectRecordIdRef.current === activeProjectRecordId) {
-            return;
-        }
+        /* Always load the latest cloud version on first project resume —
+           even if the workspace already has content from a local
+           submission draft. The cloud version typically carries fields
+           the local draft lacks (Dropbox/Google links, dimensions, client
+           info, etc.) and is the user's authoritative save. Skipping the
+           cloud load when local content is present silently leaves the UI
+           on a stale partial state and looks like the project was lost.
 
-        const currentWorkspaceHasResumeContent = hasProjectVersionResumeContent({
-            referencePhoto,
-            submissionAfterPhoto,
-            generationResult,
-            generationHistory,
-            comparisonImage,
-            roomInspirationImage,
-            plan
-        });
-
-        if (currentWorkspaceHasResumeContent) {
-            lastAutoResumedProjectRecordIdRef.current = activeProjectRecordId;
-            return;
-        }
+           The guard key combines the project ID with the latest version ID
+           so that when the cloud advances (because another browser/tab
+           saved a new version), we re-pull and load it automatically
+           instead of staying frozen on the first-resume snapshot. */
 
         const matchingVersion = selectProjectVersionForResume(activeProjectVersions, {
             projectId: activeProjectRecordId,
             latestVersionId: activeProjectSummary?.latestVersionId || ""
         });
 
+        const guardKey = `${activeProjectRecordId}::${matchingVersion?.id || activeProjectSummary?.latestVersionId || ""}`;
+        if (lastAutoResumedProjectRecordIdRef.current === guardKey) {
+            return;
+        }
+
         if (matchingVersion) {
-            lastAutoResumedProjectRecordIdRef.current = activeProjectRecordId;
+            lastAutoResumedProjectRecordIdRef.current = guardKey;
             handleLoadProjectVersion(matchingVersion);
             return;
         }
 
-        lastAutoResumedProjectRecordIdRef.current = activeProjectRecordId;
+        lastAutoResumedProjectRecordIdRef.current = guardKey;
     }, [
         activeProjectRecordId,
         activeProjectSummary?.latestVersionId,
@@ -22313,6 +24065,61 @@ function App() {
         projectVersionCount: activeProjectVersions.length
     }), [activeProjectVersions.length, activeRoomLabel, activeSelectionCount, activeWorkflowLabel, generationHistory.length, generationResult?.imageUrl, planElementCount]);
 
+    /* Business KPIs shown in the top ribbon. The previous tiles (Pièce
+       active, Étape active, Éléments du plan, Choix actifs) duplicated
+       contextual data already visible elsewhere on screen. The
+       contractor cares about money & deal flow at a glance: total
+       invoiced, accepted projects, cash collected, outstanding balance.
+       Everything is derived from the single source of truth (invoices +
+       projectStatuses) so the ribbon stays live with Dashboard /
+       Factures / Projets. */
+    const ribbonBusinessMetrics = useMemo(() => {
+        const TPS_RATE = 0.05;
+        const TVQ_RATE = 0.09975;
+        const WON_STATUSES = new Set(["accepté", "en_cours", "facturé", "payé"]);
+        const safeInvoices = Array.isArray(invoices) ? invoices : [];
+        let totalInvoiced = 0;
+        let totalPaid = 0;
+        for (const inv of safeInvoices) {
+            const lines = [
+                ...(inv?.lines?.labor || []),
+                ...(inv?.lines?.material || []),
+                ...(inv?.lines?.misc || [])
+            ];
+            const subtotal = lines.reduce((acc, l) => {
+                const qty = Number(l?.qty) || 0;
+                const unitPrice = Number(l?.unitPrice) || 0;
+                const disc = Math.max(0, Math.min(100, Number(l?.discountPercent) || 0));
+                return acc + Math.round(qty * unitPrice * (1 - disc / 100));
+            }, 0);
+            const taxes = inv?.taxesIncluded ? Math.round(subtotal * (TPS_RATE + TVQ_RATE)) : 0;
+            totalInvoiced += subtotal + taxes;
+            totalPaid += (inv?.payments || []).reduce((sum, p) => sum + (Number(p?.amount) || 0), 0);
+        }
+        const balanceDue = Math.max(0, totalInvoiced - totalPaid);
+        const acceptedCount = (Array.isArray(projectLibrary) ? projectLibrary : []).reduce((acc, project) => {
+            const status = projectStatuses?.[project?.id] || "soumission";
+            return acc + (WON_STATUSES.has(status) ? 1 : 0);
+        }, 0);
+        const fmt = (value) => {
+            try {
+                return new Intl.NumberFormat(language === "en" ? "en-CA" : "fr-CA", {
+                    style: "currency",
+                    currency: "CAD",
+                    maximumFractionDigits: 0
+                }).format(Number(value) || 0);
+            } catch {
+                return `${Math.round(Number(value) || 0)} $`;
+            }
+        };
+        return [
+            { label: language === "en" ? "Sales" : "Ventes", value: fmt(totalInvoiced) },
+            { label: language === "en" ? "Accepted projects" : "Projets acceptés", value: String(acceptedCount) },
+            { label: language === "en" ? "Collected" : "Perçu à ce jour", value: fmt(totalPaid) },
+            { label: language === "en" ? "Outstanding" : "Solde dû", value: fmt(balanceDue) }
+        ];
+    }, [invoices, projectStatuses, projectLibrary, language]);
+
     const nextWorkflowStep = useMemo(() => getNextWorkflowStep(workflowSteps), [workflowSteps]);
     const recommendedNextStep = useMemo(() => getRecommendedNextStep(activeWorkspacePanel, workflowSteps), [activeWorkspacePanel, workflowSteps]);
     const generationGuidance = useMemo(() => buildGenerationGuidance(workflowSteps, Boolean(generationResult?.imageUrl)), [workflowSteps, generationResult?.imageUrl]);
@@ -22323,8 +24130,9 @@ function App() {
 
     function handleWorkspacePanelSelect(panelId) {
         const normalizedPanelId = panelId === "design" ? "generate" : panelId;
-        const accessibleStep = getNearestAccessibleStep(workflowSteps, normalizedPanelId);
-        const nextPanelId = accessibleStep?.id || workflowSteps[0]?.id || panelId;
+        const isWorkflowPanel = workflowSteps.some((step) => step.id === normalizedPanelId);
+        const accessibleStep = isWorkflowPanel ? getNearestAccessibleStep(workflowSteps, normalizedPanelId) : null;
+        const nextPanelId = accessibleStep?.id || (!isWorkflowPanel ? normalizedPanelId : workflowSteps[0]?.id) || panelId;
         const isPanelChanging = nextPanelId !== activeWorkspacePanel;
 
         startTransition(() => {
@@ -22465,6 +24273,16 @@ function App() {
         setGenerationError("");
     }
 
+    function handleRemaskPrecisionTarget() {
+        if (generationResult?.imageUrl) {
+            setPhotoEditBaseImage(buildImageTransportPayload(generationResult, generationResult.name || "Dernier rendu modifié"));
+        }
+
+        setEditTargetElement("");
+        setGenerationMode("inpaint");
+        setGenerationError("");
+    }
+
     function handleCompareWithPreviousGeneration() {
         const previousGeneratedEntry = generationHistory.find((entry) => !entry?.isReferenceImport && entry?.imageUrl);
 
@@ -22532,6 +24350,7 @@ function App() {
         inpaintMask,
         inpaintMaskName,
         inpaintTargetAnchor,
+        isAutoSegmenting,
         inpaintTargetRequiresMask: prefersInpaintMaskForTargetElement(
             (useAnalyzedProductReference && analyzedProductReference?.targetElement) ? analyzedProductReference.targetElement : editTargetElement
         ),
@@ -22566,6 +24385,7 @@ function App() {
         referencePhotoName: activeResolvedReferencePhotoName,
         referencePhotoNote,
         selectedModelProfile,
+        selectedQualityTier,
         selectedEditorItem,
         selections,
         simplePrompt,
@@ -22575,7 +24395,11 @@ function App() {
         targetRoomKind,
         useAnalyzedProductReference,
         useReferencePhoto,
-        viewMode
+        viewMode,
+        activeSavedEstimateSnapshot,
+        hasSubmissionAnalysis,
+        analysisEstimateStatusMessage,
+        shouldFocusOnModificationEstimate
     };
         lastGenerationSectionModelRef.current = model;
         return model;
@@ -22631,6 +24455,7 @@ function App() {
         activeResolvedReferencePhotoName,
         referencePhotoNote,
         selectedModelProfile,
+        selectedQualityTier,
         selectedEditorItem,
         selections,
         simplePrompt,
@@ -22639,7 +24464,12 @@ function App() {
         submissionAfterPhotoName,
         targetRoomKind,
         useReferencePhoto,
-        viewMode
+        viewMode,
+        activeSavedEstimateSnapshot,
+        hasSubmissionAnalysis,
+        hasFreshSubmissionAnalysis,
+        analysisEstimateStatusMessage,
+        shouldFocusOnModificationEstimate
     ]);
     const generationSectionActions = useStableActionMap({
         onAnalyzeProductReference: requestProductReferenceAnalysis,
@@ -22660,6 +24490,7 @@ function App() {
         onGenerationModeChange: handleGenerationModeChange,
         onImageSizeChange: setImageSize,
         onApplyQuickInpaintMask: handleApplyQuickInpaintMask,
+        onAutoSegmentMask: handleAutoSegmentMask,
         onClearInpaintMask: handleClearInpaintMask,
         onClearInpaintTargetAnchor: () => setInpaintTargetAnchor(null),
         onInpaintMaskChange: handleInpaintMaskChange,
@@ -22667,9 +24498,11 @@ function App() {
         onInpaintNegativePromptChange: setInpaintNegativePrompt,
         onInpaintPromptStrengthChange: setInpaintPromptStrength,
         onModelProfileChange: handleModelProfileChange,
+        onQualityTierChange: (tier) => setSelectedQualityTier(tier === "superior" ? "superior" : "standard"),
         onApplyRoomInspirationPromptTemplate: handleApplyRoomInspirationPromptTemplate,
         onPhotoEditPromptChange: handlePhotoEditPromptChange,
         onPrepareLocalizedCorrection: handlePrepareLocalizedCorrection,
+        onRemaskPrecisionTarget: handleRemaskPrecisionTarget,
         onProductReferenceHtmlChange: handleProductReferenceHtmlChange,
         onProductReferenceImageChange: handleProductReferenceImageChange,
         onProductReferenceUrlChange: handleProductReferenceUrlChange,
@@ -22730,14 +24563,34 @@ function App() {
         activeEstimate,
         language
     ]);
-    const activeStudioEstimate = hasSubmissionAnalysis ? activeEstimate : null;
-    const activeStudioClientBudgetScenario = hasSubmissionAnalysis ? activeClientBudgetScenario : null;
+    const activeStudioEstimate = hasSubmissionAnalysis
+        ? translateEstimateOutput(language, activeEstimate)
+        : (activeSavedEstimateSnapshot?.range?.low || activeSavedEstimateSnapshot?.range?.high
+            ? {
+                low: activeSavedEstimateSnapshot.range.low,
+                high: activeSavedEstimateSnapshot.range.high,
+                mid: activeSavedEstimateSnapshot.range.mid,
+                clientFacingRange: activeSavedEstimateSnapshot.range,
+                clientFacingMid: activeSavedEstimateSnapshot.range.mid,
+                scopeLabel: activeSavedEstimateSnapshot.scopeLabel || "",
+                pricingTierLabel: activeSavedEstimateSnapshot.pricingTierLabel || "",
+                metricSourceSummary: activeSavedEstimateSnapshot.metricSourceSummary || "",
+                estimateConfidence: activeSavedEstimateSnapshot.estimateConfidence || null,
+                estimateDecisionContext: activeSavedEstimateSnapshot.decisionConfidence
+                    ? { decisionConfidence: activeSavedEstimateSnapshot.decisionConfidence }
+                    : null,
+                _fromSnapshot: true
+            }
+            : null);
+    const activeStudioClientBudgetScenario = hasSubmissionAnalysis
+        ? activeClientBudgetScenario
+        : (activeSavedEstimateSnapshot?.clientBudgetScenario || null);
     const activeStudioMaterialBoard = activeMaterialBoard;
     const activeStudioComparableProducts = activeComparableProducts;
     const activeStudioBrief = hasSubmissionAnalysis ? activeBrief : "";
     const activeStudioTechnicalPhotoAnalysis = hasSubmissionAnalysis ? activeTechnicalPhotoAnalysis : null;
-    const activeStudioModificationEstimate = hasSubmissionAnalysis ? activeModificationEstimate : null;
-    const activeStudioModificationPresentationEstimate = hasSubmissionAnalysis ? activeModificationPresentationEstimate : null;
+    const activeStudioModificationEstimate = hasSubmissionAnalysis ? translateEstimateOutput(language, activeModificationEstimate) : null;
+    const activeStudioModificationPresentationEstimate = hasSubmissionAnalysis ? translateEstimateOutput(language, activeModificationPresentationEstimate) : null;
     const shouldFocusOnStudioModificationEstimate = hasSubmissionAnalysis && shouldFocusOnModificationEstimate;
     const activeStudioDossier = useMemo(() => {
         if (!isStudioPanelActive) return null;
@@ -22791,75 +24644,148 @@ function App() {
             [targetRoomKind]: normalizedActiveStudioDossier
         }));
     }, [normalizedActiveStudioDossier, targetRoomKind]);
+    // Auto-link primary product recommendations onto the tracked material cards
+    // so that finishes that came back from the analyzed before/after planche
+    // surface a real merchant proof without requiring a manual click. We skip
+    // search-suggestion fallbacks (supplier search lanes) — those are not real
+    // product pages and would just produce pending/error tracked entries when
+    // the analyzer tries to fetch them.
+    const lastAutoLinkedSignatureRef = useRef("");
+    useEffect(() => {
+        if (!isStudioPanelActive) return;
+
+        const recommendations = Array.isArray(normalizedActiveStudioDossier?.primaryProducts)
+            ? normalizedActiveStudioDossier.primaryProducts
+            : [];
+
+        if (recommendations.length === 0) return;
+
+        const activeTrackedMaterialRoomState = trackedMaterialProductsByRoom?.[targetRoomKind] || createDefaultTrackedMaterialProductsState()[targetRoomKind];
+        const dismissedRecommendationKeys = Array.isArray(activeTrackedMaterialRoomState?.dismissedRecommendationCategories)
+            ? activeTrackedMaterialRoomState.dismissedRecommendationCategories
+            : [];
+
+        const linkableRecommendations = recommendations.filter((entry) => {
+            if (!entry?.href || !entry?.categoryName) return false;
+            if (entry.isSearchSuggestion) return false;
+            if (entry.isAlreadyLinked) return false;
+
+            const normalizedEntryCategoryKey = normalizeForMatching(entry.categoryName);
+            // Respect explicit user dismissals: if the user removed an entry for
+            // this category, never auto-relink the saved recommendation. The
+            // user must add a fresh manual entry to opt back in.
+            if (dismissedRecommendationKeys.includes(normalizedEntryCategoryKey)) return false;
+
+            const existing = activeTrackedMaterialProducts.find((tracked) => normalizeForMatching(tracked?.categoryName || "") === normalizedEntryCategoryKey);
+            return !existing;
+        });
+
+        if (linkableRecommendations.length === 0) return;
+
+        const signatureKey = `${targetRoomKind}::${linkableRecommendations.map((entry) => `${entry.categoryName}|${entry.href}`).join("##")}`;
+
+        if (signatureKey === lastAutoLinkedSignatureRef.current) return;
+        lastAutoLinkedSignatureRef.current = signatureKey;
+
+        linkableRecommendations.forEach((entry) => {
+            handleTrackMaterialProduct(targetRoomKind, entry.categoryName, entry.href, "auto-suggested", {
+                href: entry.href,
+                sourceUrl: entry.href,
+                productTitle: entry.title,
+                merchantName: entry.supplierName,
+                priceLabel: entry.priceLabel,
+                priceValue: entry.priceValue,
+                reasonLabel: entry.reasonLabel,
+                linkedMaterialCategory: entry.categoryName,
+                targetElement: entry.categoryName,
+                status: "pending"
+            });
+        });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [normalizedActiveStudioDossier, targetRoomKind, isStudioPanelActive, activeTrackedMaterialProducts]);
     const lastStudioSectionModelRef = useRef(null);
     const studioSectionModel = useMemo(() => {
         if (!isStudioPanelActive && lastStudioSectionModelRef.current) {
             return lastStudioSectionModelRef.current;
         }
+        // No active project → expose a stripped model so Budget/Studio
+        // panels render blank instead of leaking data from a previous
+        // project (material board, tracked products, estimate, dossier,
+        // photos, contractor pricing, etc.).
+        const hasActiveProject = Boolean(activeProjectRecordId);
+        const emptyContractorDraft = {
+            rows: [],
+            removedRows: [],
+            optionB: null,
+            estimateSignature: "",
+            hasStaleOverrides: false,
+            exactTotal: 0
+        };
         const model = {
+        hasActiveProject,
         activeApiBaseUrl,
-        activeAutoTileSuggestion,
-        activeAutoCountertopSuggestion,
-        activeAutoCabinetSuggestion,
-        activeBrief: activeStudioBrief,
-        activeClientBudgetScenario: activeStudioClientBudgetScenario,
-        activeStudioDossier: activeStudioDossierRecord,
-        activeTechnicalPhotoAnalysis: activeStudioTechnicalPhotoAnalysis,
-        planDerivedMetrics: getPlanMetrics(plan),
+        activeAutoTileSuggestion: hasActiveProject ? activeAutoTileSuggestion : null,
+        activeAutoCountertopSuggestion: hasActiveProject ? activeAutoCountertopSuggestion : null,
+        activeAutoCabinetSuggestion: hasActiveProject ? activeAutoCabinetSuggestion : null,
+        activeBrief: hasActiveProject ? activeStudioBrief : null,
+        activeClientBudgetScenario: hasActiveProject ? activeStudioClientBudgetScenario : null,
+        activeStudioDossier: hasActiveProject ? activeStudioDossierRecord : null,
+        activeTechnicalPhotoAnalysis: hasActiveProject ? activeStudioTechnicalPhotoAnalysis : null,
+        planDerivedMetrics: hasActiveProject ? getPlanMetrics(plan) : null,
         activeClientTermsState,
-        activeComparableProducts: activeStudioComparableProducts,
+        activeComparableProducts: hasActiveProject ? activeStudioComparableProducts : [],
         activeCommercialAdjustmentState,
-        activeContractorPricingDraft,
+        activeContractorPricingDraft: hasActiveProject ? activeContractorPricingDraft : emptyContractorDraft,
         decisionStages,
         activePropertyContext,
-        activeCountertopMaterialConfirmation: getConfirmedCountertopMaterial(targetRoomKind, materialConfirmations),
-        activeCountertopMeasurementPreview,
+        activeCountertopMaterialConfirmation: hasActiveProject ? getConfirmedCountertopMaterial(targetRoomKind, materialConfirmations) : null,
+        activeCountertopMeasurementPreview: hasActiveProject ? activeCountertopMeasurementPreview : null,
         activeCountertopMeasurementState,
         activeCabinetMeasurementState,
         activeTrackedMaterialProductsState,
-        activeTrackedMaterialProducts,
-        activeEstimate: activeStudioEstimate,
+        activeTrackedMaterialProducts: hasActiveProject ? activeTrackedMaterialProducts : [],
+        activeEstimate: hasActiveProject ? activeStudioEstimate : null,
         activeFixtureLibrary,
         hiddenFixtureLibraryCount,
-        activeMaterialBoard: activeStudioMaterialBoard,
-        activeMaterialBoardLockedAt: activeMaterialBoardLockState.lockedAt,
+        activeMaterialBoard: hasActiveProject ? activeStudioMaterialBoard : [],
+        activeMaterialBoardLockedAt: hasActiveProject ? activeMaterialBoardLockState.lockedAt : null,
         activeMaterialBoardRoomKind,
         activeMaterialBoardProviderLabel,
-        activeMaterialBoardValidationHighlights,
+        activeMaterialBoardValidationHighlights: hasActiveProject ? activeMaterialBoardValidationHighlights : [],
         activeMaterialBoardValidationLabel,
-        activeModificationEstimate: activeStudioModificationEstimate,
-        activeModificationPresentationEstimate: activeStudioModificationPresentationEstimate,
+        activeModificationEstimate: hasActiveProject ? activeStudioModificationEstimate : null,
+        activeModificationPresentationEstimate: hasActiveProject ? activeStudioModificationPresentationEstimate : null,
         activeRoomDimensionState,
-        currentSubmissionInputRoomMetrics,
-        activeSavedEstimateSnapshot,
-        estimateSnapshotsByRoom,
+        currentSubmissionInputRoomMetrics: hasActiveProject ? currentSubmissionInputRoomMetrics : null,
+        activeSavedEstimateSnapshot: hasActiveProject ? activeSavedEstimateSnapshot : null,
+        estimateSnapshotsByRoom: hasActiveProject ? estimateSnapshotsByRoom : {},
         analysisEstimateStatusMessage,
-        hasFreshSubmissionAnalysis,
-        hasSubmissionAnalysis,
+        hasFreshSubmissionAnalysis: hasActiveProject ? hasFreshSubmissionAnalysis : false,
+        hasSubmissionAnalysis: hasActiveProject ? hasSubmissionAnalysis : false,
         submissionMeasurementReadiness,
         countertopMaterialConfirmationOptions: Object.keys(COST_REFERENCE_BOOK.kitchen.materialAllowances.Comptoirs).filter((value) => value !== "default"),
         activeProjectExclusionState,
-        activeStudioProductReference,
-        activeRetainedGenerationDecision,
-        activeProductGuidance,
-        activeRecommendations,
-        activeClientRecommendations,
-        activeContractorRecommendations,
-        activeTilePricingImportCandidate,
+        activeStudioProductReference: hasActiveProject ? activeStudioProductReference : null,
+        activeRetainedGenerationDecision: hasActiveProject ? activeRetainedGenerationDecision : null,
+        activeProductGuidance: hasActiveProject ? activeProductGuidance : null,
+        activeRecommendations: hasActiveProject ? activeRecommendations : [],
+        activeClientRecommendations: hasActiveProject ? activeClientRecommendations : [],
+        activeContractorRecommendations: hasActiveProject ? activeContractorRecommendations : [],
+        activeTilePricingImportCandidate: hasActiveProject ? activeTilePricingImportCandidate : null,
         recommendationAnalytics,
         recommendationIgnoredSummary,
         recommendationUsageSummary,
         activeTileMeasurementState,
-        advisorMessages,
+        advisorMessages: hasActiveProject ? advisorMessages : [],
         advisorQuestion,
-        generationResult,
-        hasActiveImageMaterialBoard,
-        hasGeneratedImageEstimate,
+        generationResult: hasActiveProject ? generationResult : null,
+        hasActiveImageMaterialBoard: hasActiveProject ? hasActiveImageMaterialBoard : false,
+        hasGeneratedImageEstimate: hasActiveProject ? hasGeneratedImageEstimate : false,
         isAdvisorLoading,
-        isMaterialBoardLocked: hasLockedMaterialBoard,
+        isMaterialBoardLocked: hasActiveProject ? hasLockedMaterialBoard : false,
         isMaterialBoardLoading,
-        canLockMaterialBoard: activeAnalyzedMaterialBoard.length > 0,
-        canRefreshMaterialBoard: Boolean(generationResult?.imageUrl) && !isMaterialBoardLoading && !hasLockedMaterialBoard,
+        canLockMaterialBoard: hasActiveProject && activeAnalyzedMaterialBoard.length > 0,
+        canRefreshMaterialBoard: hasActiveProject && Boolean(generationResult?.imageUrl) && !isMaterialBoardLoading && !hasLockedMaterialBoard,
         materialBoardError,
         pdfExportError,
         pdfPricingMode,
@@ -22869,7 +24795,7 @@ function App() {
         projectLibrary,
         activeProjectSummary,
         activeProjectUser,
-        selections,
+        selections: hasActiveProject ? selections : null,
         shouldPreferImageDrivenMaterialBoard,
         shouldFocusOnModificationEstimate: shouldFocusOnStudioModificationEstimate,
         studioGuidance,
@@ -22877,13 +24803,16 @@ function App() {
         companyProfile,
         isCompanyProfileOpen,
         timelineCustomDurations,
-        renovationProgress,
-        viewMode
+        renovationProgress: hasActiveProject ? renovationProgress : null,
+        viewMode,
+        activeReferencePhotoDataUrl: hasActiveProject ? (activeResolvedReferencePhoto?.dataUrl || "") : "",
+        estimateFromSnapshot: hasActiveProject ? Boolean(activeStudioEstimate?._fromSnapshot) : false
     };
         lastStudioSectionModelRef.current = model;
         return model;
     }, [
         isStudioPanelActive,
+        activeProjectRecordId,
         activeApiBaseUrl,
         activeAutoTileSuggestion,
         activeAutoCountertopSuggestion,
@@ -22962,10 +24891,13 @@ function App() {
         isCompanyProfileOpen,
         timelineCustomDurations,
         renovationProgress,
-        plan
+        plan,
+        activeResolvedReferencePhoto,
+        activeStudioEstimate
     ]);
     const studioSectionActions = useStableActionMap({
         onAdvisorQuestionChange: setAdvisorQuestion,
+        onReferencePhotoChange: handleReferencePhotoChange,
         onAnalyzeTrackedMaterialProducts: () => handleAnalyzeTrackedMaterialProducts(targetRoomKind),
         onAnalyzeTrackedMaterialProduct: (categoryName) => handleAnalyzeTrackedMaterialProduct(targetRoomKind, categoryName),
         onAddTrackedMaterialProduct: (categoryName, url, sourceKind = "manual") => handleAddTrackedMaterialProduct(targetRoomKind, categoryName, url, sourceKind),
@@ -23016,9 +24948,12 @@ function App() {
         onHideMaterialBoardItem: (categoryKey) => handleHideMaterialBoardItem(targetRoomKind, categoryKey),
         onRestoreMaterialBoardItem: (categoryKey) => handleRestoreMaterialBoardItem(targetRoomKind, categoryKey),
         onRestoreAllMaterialBoardItems: () => handleRestoreAllMaterialBoardItems(targetRoomKind),
+        onMeasurementOverrideChange: (categoryKey, value) => handleMeasurementOverrideChange(targetRoomKind, categoryKey, value),
         onResetContractorPricing: (itemKey) => handleResetContractorPricing(targetRoomKind, itemKey),
         onToggleMaterialBoardLock: () => handleToggleMaterialBoardLock(targetRoomKind),
         onToggleTrackedMaterialProductCustom: (entryId, checked) => handleTrackedMaterialProductCustomToggle(targetRoomKind, entryId, checked),
+        onUpdateTrackedMaterialEntryField: (entryId, fieldName, value) => handleUpdateTrackedMaterialEntryField(targetRoomKind, entryId, fieldName, value),
+        onAddManualTrackedMaterialFinish: (payload) => handleAddManualTrackedMaterialFinish(targetRoomKind, payload),
         onResetRoomDimensions: () => handleResetRoomDimensions(targetRoomKind),
         onResetCabinetMeasurements: () => handleResetCabinetMeasurements(targetRoomKind),
         onResetCountertopMeasurements: () => handleResetCountertopMeasurements(targetRoomKind),
@@ -23062,6 +24997,10 @@ function App() {
     const studioSectionConfig = useMemo(() => ({
         defaultProjectName: DEFAULT_PROJECT_NAME,
         pricingTiers: PRICING_TIERS,
+        cabinetTierHints: Object.fromEntries(
+            Object.entries(CABINET_MODULE_PRICING).map(([id, t]) => [id, { label: t.label, budgetHint: t.budgetHint }])
+        ),
+        roomTierHints: ROOM_PRICING_TIER_HINTS,
         projectExclusionOptions: PROJECT_EXCLUSION_OPTIONS,
         trackedMaterialCategoryOptions: {
             kitchen: ["Armoires", "Comptoirs", "Dosseret", "Évier", "Robinetterie", "Plancher", "Éclairage"],
@@ -23107,12 +25046,198 @@ function App() {
     handleSaveProjectVersionRef.current = handleSaveProjectVersion;
     const handleSaveProjectAsNew = useCallback(() => handleSaveProjectVersionRef.current({ saveAsNewProject: true }), []);
 
+    /* ─────────────────────────────────────────────────────────────────
+       AUTOSAVE — every plan/symbol/submission change is persisted to
+       Supabase (cloud) AND the local React state is implicitly preserved
+       via state. We use a STABLE per-project slot id so each project has
+       exactly ONE autosave version row that gets overwritten in place
+       (UPSERT), instead of creating a new version every few seconds. The
+       manual "Sauvegarder" button still produces fresh milestone versions.
+       Debounce 8 s after the last change to avoid hammering Supabase.
+       ─────────────────────────────────────────────────────────────── */
+    const autosaveDirtyRef = useRef(false);
+    const autosaveTimerRef = useRef(null);
+    const autosaveSlotIdRef = useRef("");
+    const autosaveInitialSkipRef = useRef(true);
+    const autosaveLastProjectIdRef = useRef("");
+
+    // Reset slot when the active project changes
+    useEffect(() => {
+        if (!activeProjectRecordId) {
+            autosaveSlotIdRef.current = "";
+            autosaveLastProjectIdRef.current = "";
+            autosaveInitialSkipRef.current = true;
+            return;
+        }
+        if (autosaveLastProjectIdRef.current !== activeProjectRecordId) {
+            autosaveLastProjectIdRef.current = activeProjectRecordId;
+            autosaveInitialSkipRef.current = true; // ignore the "load" render
+            try {
+                const slotKey = `desiagn:autosave-slot:${activeProjectRecordId}`;
+                autosaveSlotIdRef.current = window.localStorage.getItem(slotKey) || "";
+            } catch (_e) {
+                autosaveSlotIdRef.current = "";
+            }
+        }
+    }, [activeProjectRecordId]);
+
+    // Watch the most user-visible state. Any change → schedule autosave.
+    useEffect(() => {
+        if (!activeProjectUserId || !activeProjectRecordId) return undefined;
+        if (autosaveInitialSkipRef.current) {
+            autosaveInitialSkipRef.current = false;
+            return undefined;
+        }
+        autosaveDirtyRef.current = true;
+        if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
+        autosaveTimerRef.current = setTimeout(async () => {
+            if (!autosaveDirtyRef.current) return;
+            // ── SAFETY GUARD ─────────────────────────────────────────
+            // NEVER overwrite an existing autosave slot with an "empty"
+            // snapshot. If the plan has no walls, no symbols, no doors,
+            // no windows AND no fixtures, the current React state is
+            // almost certainly transient (mid-project-switch, fresh
+            // remount, or new-project placeholder). Saving it now would
+            // wipe the user's actual saved work for this slot. Defer
+            // until real content is present again.
+            try {
+                const wallsCount = Array.isArray(plan?.walls) ? plan.walls.length : 0;
+                const doorsCount = Array.isArray(plan?.doors) ? plan.doors.length : 0;
+                const windowsCount = Array.isArray(plan?.windows) ? plan.windows.length : 0;
+                const symbolsCount = Array.isArray(plan?.plannerSymbols) ? plan.plannerSymbols.length : 0;
+                const fixturesCount = Array.isArray(plan?.additionalPlacementFixtures) ? plan.additionalPlacementFixtures.length : 0;
+                const isEmptyPlan = wallsCount === 0 && doorsCount === 0 && windowsCount === 0 && symbolsCount === 0 && fixturesCount === 0;
+                const trimmedName = String(projectName || "").trim();
+                const isDefaultName = !trimmedName || trimmedName === DEFAULT_PROJECT_NAME;
+                if (isEmptyPlan && isDefaultName) {
+                    console.warn("[autosave] SKIPPED — empty plan + default project name; refusing to overwrite slot", {
+                        slot: autosaveSlotIdRef.current,
+                        projectId: activeProjectRecordId
+                    });
+                    return; // keep dirty=true so a future real change retries
+                }
+            } catch (_e) {}
+            // Resolve / mint a stable slot id for this project
+            let slotId = autosaveSlotIdRef.current;
+            if (!slotId) {
+                slotId = `autosave-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+                autosaveSlotIdRef.current = slotId;
+                try {
+                    window.localStorage.setItem(`desiagn:autosave-slot:${activeProjectRecordId}`, slotId);
+                } catch (_e) {}
+            }
+            try {
+                await handleSaveProjectVersionRef.current?.({ silent: true, overrideVersionId: slotId });
+                autosaveDirtyRef.current = false;
+            } catch (_e) {
+                // silent — the save function already logs to console
+            }
+        }, 8000);
+        return () => {
+            if (autosaveTimerRef.current) {
+                clearTimeout(autosaveTimerRef.current);
+                autosaveTimerRef.current = null;
+            }
+        };
+    }, [
+        plan,
+        selections,
+        submissionDraft,
+        generationResult,
+        generationHistory,
+        countertopMeasurements,
+        cabinetMeasurements,
+        tileMeasurements,
+        contractorPricingDraftsByRoom,
+        roomDimensionsByRoom,
+        materialBoardLocksByRoom,
+        trackedMaterialProductsByRoom,
+        projectExclusions,
+        clientTermsByRoom,
+        commercialAdjustmentsByRoom,
+        propertyContextByRoom,
+        materialConfirmations,
+        targetRoomKind,
+        activeProjectRecordId,
+        activeProjectUserId
+    ]);
+
+    // Flush on tab/window close so the very last change makes it to Supabase
+    // even before the 8 s debounce elapses.
+    useEffect(() => {
+        const onBeforeUnload = () => {
+            if (!autosaveDirtyRef.current) return;
+            if (!autosaveSlotIdRef.current || !activeProjectUserId || !activeProjectRecordId) return;
+            // Same safety guard as the debounced autosave: never wipe an
+            // existing slot with an empty placeholder snapshot on unload.
+            try {
+                const wallsCount = Array.isArray(plan?.walls) ? plan.walls.length : 0;
+                const doorsCount = Array.isArray(plan?.doors) ? plan.doors.length : 0;
+                const windowsCount = Array.isArray(plan?.windows) ? plan.windows.length : 0;
+                const symbolsCount = Array.isArray(plan?.plannerSymbols) ? plan.plannerSymbols.length : 0;
+                const fixturesCount = Array.isArray(plan?.additionalPlacementFixtures) ? plan.additionalPlacementFixtures.length : 0;
+                const isEmptyPlan = wallsCount === 0 && doorsCount === 0 && windowsCount === 0 && symbolsCount === 0 && fixturesCount === 0;
+                const trimmedName = String(projectName || "").trim();
+                const isDefaultName = !trimmedName || trimmedName === DEFAULT_PROJECT_NAME;
+                if (isEmptyPlan && isDefaultName) return;
+            } catch (_e) {}
+            // Cancel pending timer; fire-and-forget. We can't await here —
+            // beforeunload doesn't wait for promises — but the POST will be
+            // initiated and most browsers will let it complete in flight.
+            if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
+            try {
+                handleSaveProjectVersionRef.current?.({ silent: true, overrideVersionId: autosaveSlotIdRef.current });
+            } catch (_e) {}
+        };
+        window.addEventListener("beforeunload", onBeforeUnload);
+        return () => window.removeEventListener("beforeunload", onBeforeUnload);
+    }, [activeProjectUserId, activeProjectRecordId]);
+
     const handleOpenGenerateSubviewRef = useRef(handleOpenGenerateSubview);
     handleOpenGenerateSubviewRef.current = handleOpenGenerateSubview;
     const handleOpenRetouchSubview = useCallback(() => handleOpenGenerateSubviewRef.current("retouch"), []);
 
+    const submissionSectionModel = useMemo(() => {
+        // When no project is selected, force every data slot empty so the
+        // submission editor opens blank — no leftover line items, photos,
+        // material board entries or contractor pricing rows from a previous
+        // project. This prevents the user from accidentally working in a
+        // ghost-loaded state.
+        const hasActiveProject = Boolean(activeProjectRecordId);
+        return {
+            activeEstimate: hasActiveProject ? (activeStudioModificationPresentationEstimate || activeStudioModificationEstimate || activeStudioEstimate) : null,
+            contractorPricingRows: hasActiveProject ? activeContractorPricingDraft.rows : [],
+            companyProfile,
+            activeProjectUser,
+            currentProjectName: hasActiveProject ? projectName : "",
+            currentProjectId: hasActiveProject ? activeProjectRecordId : "",
+            targetRoomKind,
+            generationResult: hasActiveProject ? generationResult : null,
+            beforePhotoDataUrl: hasActiveProject ? (activeResolvedReferencePhoto?.dataUrl || null) : null,
+            afterPhotoDataUrl: hasActiveProject ? (generationResult?.imageUrl || null) : null,
+            activeMaterialBoard: hasActiveProject ? activeAnalyzedMaterialBoard : [],
+            activeTrackedMaterialProducts: hasActiveProject ? activeTrackedMaterialProducts : [],
+            hiddenMaterialCategoryKeys: hasActiveProject && Array.isArray(activeTrackedMaterialProductsState?.hiddenCategoryKeys) ? activeTrackedMaterialProductsState.hiddenCategoryKeys : [],
+            selections: hasActiveProject ? selections : null,
+            submissionDraft: hasActiveProject ? submissionDraft : null,
+            onSubmissionDraftChange: setSubmissionDraft,
+            submissionDraftFlushRef,
+            onLogoUpload: handleCompanyLogoUpload,
+            onSaveCompanyProfile: handleSaveSubmissionContractorDefaults,
+            onStartBlankSubmission: handleStartBlankSubmission,
+            blankSubmissionToken,
+            apiBaseUrl: activeApiBaseUrl,
+            hasActiveProject,
+            /* Shared state for InvoiceSection. App owns invoices so any
+               edit propagates immediately to Dashboard + ProjectsSection
+               via React, without localStorage round-trips or custom
+               events. */
+            invoices,
+            onInvoicesChange: setInvoices
+        };
+    }, [activeProjectRecordId, activeStudioModificationPresentationEstimate, activeStudioModificationEstimate, activeStudioEstimate, activeContractorPricingDraft, companyProfile, activeProjectUser, projectName, targetRoomKind, generationResult, activeResolvedReferencePhoto, activeAnalyzedMaterialBoard, activeTrackedMaterialProducts, activeTrackedMaterialProductsState, selections, submissionDraft, handleSaveSubmissionContractorDefaults, activeApiBaseUrl, blankSubmissionToken, invoices]);
+
     const sidebarAccountWorkspace = useMemo(() => ({
-        activeProjectSummary,
         activeProjectUser,
         activeProjectVersions,
         currentProjectName: projectName,
@@ -23197,8 +25322,9 @@ function App() {
                     onBuyCredits={() => setShowBuyCredits(true)}
                     onSignOut={authSignOut}
                     currentStep={activeWorkflowStep}
-                    appMetrics={appMetrics}
+                    appMetrics={ribbonBusinessMetrics}
                     demoProjectTemplates={demoProjectTemplates}
+                    isAdvisorChatOpen={isAdvisorChatOpen}
                     isCollapsed={isSidebarCollapsed}
                     language={language}
                     nextStep={recommendedNextStep}
@@ -23215,11 +25341,19 @@ function App() {
                     onResumeProject={handleResumeProjectRecord}
                     onSaveProject={handleSaveProjectVersion}
                     onSaveProjectAsNew={handleSaveProjectAsNew}
+                    onShareProject={authUser ? () => setShowShareModal(true) : undefined}
                     onStartNewProject={handleStartNewProjectRecord}
+                    onStartBlankSubmission={handleStartBlankSubmission}
+                    onToggleAdvisorChat={() => setIsAdvisorChatOpen((current) => !current)}
+                    onOpenInbox={authUser ? () => setShowInbox(true) : undefined}
+                    inboxUnreadCount={inboxUnreadCount}
                     onUpdateProjectUser={handleUpdateProjectUser}
                     onUserSelect={handleSelectProjectUser}
                     onToggleSidebar={handleToggleSidebar}
                     onViewModeChange={setViewMode}
+                    onOpenLegalPage={setLegalPage}
+                    onOpenAccountSettings={() => setShowAccountSettings(true)}
+                    onOpenHelpFaq={() => setIsHelpFaqOpen(true)}
                     viewMode={viewMode}
                     viewModes={VIEW_MODES}
                     workflowProgress={workflowProgress}
@@ -23228,7 +25362,7 @@ function App() {
                 />
 
                     <section className="app-main">
-                    {activeWorkspacePanel !== "generate" && activeWorkspacePanel !== "planner" && activeWorkspacePanel !== "prepare-estimate" && activeWorkspacePanel !== "studio" ? (
+                    {activeWorkspacePanel !== "generate" && activeWorkspacePanel !== "planner" && activeWorkspacePanel !== "prepare-estimate" && activeWorkspacePanel !== "studio" && activeWorkspacePanel !== "factures" && activeWorkspacePanel !== "projets" && activeWorkspacePanel !== "dashboard" && activeWorkspacePanel !== "clients" && activeWorkspacePanel !== "agenda" && activeWorkspacePanel !== "expenses" && activeWorkspacePanel !== "labor" ? (
                         <WorkspaceHeader
                             activeRoomLabel={activeRoomLabel}
                             activeWorkspacePanel={activeWorkspacePanel}
@@ -23246,7 +25380,7 @@ function App() {
                         />
                     ) : null}
 
-                    {activeWorkspacePanel !== "generate" && activeWorkspacePanel !== "planner" && activeWorkspacePanel !== "prepare-estimate" && activeWorkspacePanel !== "studio" ? (
+                    {activeWorkspacePanel !== "generate" && activeWorkspacePanel !== "planner" && activeWorkspacePanel !== "prepare-estimate" && activeWorkspacePanel !== "studio" && activeWorkspacePanel !== "factures" && activeWorkspacePanel !== "projets" && activeWorkspacePanel !== "dashboard" && activeWorkspacePanel !== "clients" && activeWorkspacePanel !== "agenda" && activeWorkspacePanel !== "expenses" && activeWorkspacePanel !== "labor" ? (
                         <WorkflowGuide
                             currentPanelId={activeWorkspacePanel}
                             isExpanded={isWorkflowGuideExpanded}
@@ -23329,6 +25463,137 @@ function App() {
                                 />
                             </Suspense>
                         ) : null}
+
+                        {activeWorkspacePanel === "soumission" ? (
+                            !activeProjectRecordId ? (
+                                <section className="editor-section editor-empty-shell">
+                                    <div className="editor-empty-card">
+                                        <h2 className="editor-empty-title">
+                                            {language === "en" ? "No project selected" : "Aucun projet sélectionné"}
+                                        </h2>
+                                        <p className="editor-empty-text">
+                                            {language === "en"
+                                                ? "Open or create a project to build a quote. The submission editor will stay empty until a project provides line items, photos and prices."
+                                                : "Ouvre ou crée un projet pour bâtir une soumission. L'éditeur reste vide tant qu'aucun projet ne fournit de postes, photos et prix."}
+                                        </p>
+                                        <button
+                                            type="button"
+                                            className="primary-action-button"
+                                            onClick={handleStartBlankSubmission}
+                                            style={{ marginTop: 12 }}
+                                        >
+                                            {language === "en" ? "Start a blank quote" : "Démarrer une soumission vierge"}
+                                        </button>
+                                    </div>
+                                </section>
+                            ) : (
+                                <Suspense fallback={<section className="editor-section editor-loading-shell"><p className="status-text">{translateUiLabel(language, "Chargement de la soumission...")}</p></section>}>
+                                    <SubmissionSection
+                                        key={`${activeProjectRecordId}::${submissionDraft?.quoteNumber || "fresh"}::v${submissionDraftLoadStamp}::${blankSubmissionToken || ""}`}
+                                        language={language}
+                                        model={submissionSectionModel}
+                                    />
+                                </Suspense>
+                            )
+                        ) : null}
+
+                        {activeWorkspacePanel === "factures" ? (
+                            !activeProjectRecordId ? (
+                                <section className="editor-section editor-empty-shell">
+                                    <div className="editor-empty-card">
+                                        <h2 className="editor-empty-title">
+                                            {language === "en" ? "No project selected" : "Aucun projet sélectionné"}
+                                        </h2>
+                                        <p className="editor-empty-text">
+                                            {language === "en"
+                                                ? "Open a project (or convert an accepted quote) to start an invoice."
+                                                : "Ouvre un projet (ou convertis une soumission acceptée) pour démarrer une facture."}
+                                        </p>
+                                        <button
+                                            type="button"
+                                            className="primary-action-button"
+                                            onClick={handleStartDraftProjectRecord}
+                                            style={{ marginTop: 12 }}
+                                        >
+                                            {language === "en" ? "Start a blank invoice" : "Démarrer une facture vierge"}
+                                        </button>
+                                    </div>
+                                </section>
+                            ) : (
+                                <Suspense fallback={<section className="editor-section editor-loading-shell"><p className="status-text">{translateUiLabel(language, "Chargement des factures...")}</p></section>}>
+                                    <InvoiceSection
+                                        language={language}
+                                        model={submissionSectionModel}
+                                    />
+                                </Suspense>
+                            )
+                        ) : null}
+
+                        {activeWorkspacePanel === "projets" ? (
+                            <Suspense fallback={<section className="editor-section editor-loading-shell"><p className="status-text">{translateUiLabel(language, "Chargement du pipeline...")}</p></section>}>
+                                <ProjectsSection
+                                    language={language}
+                                    model={{
+                                        projectLibrary,
+                                        projectVersions,
+                                        invoices,
+                                        statuses: projectStatuses,
+                                        onInvoicesChange: setInvoices,
+                                        onStatusesChange: setProjectStatuses,
+                                        activeProjectRecordId
+                                    }}
+                                />
+                            </Suspense>
+                        ) : null}
+
+                        {activeWorkspacePanel === "dashboard" ? (
+                            <Suspense fallback={<section className="editor-section editor-loading-shell"><p className="status-text">{translateUiLabel(language, "Chargement du tableau de bord...")}</p></section>}>
+                                <DashboardSection
+                                    language={language}
+                                    model={{
+                                        projectLibrary,
+                                        projectVersions,
+                                        invoices,
+                                        statuses: projectStatuses,
+                                        onInvoicesChange: setInvoices,
+                                        onStatusesChange: setProjectStatuses,
+                                        activeProjectRecordId
+                                    }}
+                                />
+                            </Suspense>
+                        ) : null}
+
+                        {activeWorkspacePanel === "clients" ? (
+                            <Suspense fallback={<section className="editor-section editor-loading-shell"><p className="status-text">{translateUiLabel(language, "Chargement des clients...")}</p></section>}>
+                                <ClientsSection
+                                    language={language}
+                                />
+                            </Suspense>
+                        ) : null}
+
+                        {activeWorkspacePanel === "agenda" ? (
+                            <Suspense fallback={<section className="editor-section editor-loading-shell"><p className="status-text">{translateUiLabel(language, "Chargement de l'agenda...")}</p></section>}>
+                                <AgendaSection
+                                    language={language}
+                                />
+                            </Suspense>
+                        ) : null}
+
+                        {activeWorkspacePanel === "expenses" ? (
+                            <Suspense fallback={<section className="editor-section editor-loading-shell"><p className="status-text">{translateUiLabel(language, "Chargement des dépenses...")}</p></section>}>
+                                <ExpensesSection
+                                    language={language}
+                                />
+                            </Suspense>
+                        ) : null}
+
+                        {activeWorkspacePanel === "labor" ? (
+                            <Suspense fallback={<section className="editor-section editor-loading-shell"><p className="status-text">{translateUiLabel(language, "Chargement de la main-d'œuvre...")}</p></section>}>
+                                <LaborSection
+                                    language={language}
+                                />
+                            </Suspense>
+                        ) : null}
                     </div>
                     </section>
                 </div>
@@ -23338,6 +25603,111 @@ function App() {
                     onClose={() => setShowBuyCredits(false)}
                     requestProjectApi={requestProjectApi}
                 />
+            ) : null}
+
+            {/* Floating AI Advisor Chat Widget — always available */}
+            <div className={`advisor-chat-widget${isAdvisorChatOpen ? " advisor-chat-widget--open" : ""}`}>
+                {isAdvisorChatOpen ? (
+                    <div className="advisor-chat-panel">
+                        <div className="advisor-chat-header">
+                            <div className="advisor-chat-header-info">
+                                <span className="advisor-chat-avatar">✦</span>
+                                <div>
+                                    <strong>{language === "en" ? "AI Advisor" : "Conseiller IA"}</strong>
+                                    <span className="advisor-chat-status">{language === "en" ? "Online — Claude" : "En ligne — Claude"}</span>
+                                </div>
+                            </div>
+                            <button className="advisor-chat-close" onClick={() => setIsAdvisorChatOpen(false)} type="button" aria-label={language === "en" ? "Close advisor" : "Fermer le conseiller"}>✕</button>
+                        </div>
+                        <div className="advisor-chat-messages">
+                            {advisorMessages.length > 0 ? advisorMessages.map((message) => (
+                                <div className={message.role === "assistant" ? "advisor-chat-msg advisor-chat-msg--ai" : "advisor-chat-msg advisor-chat-msg--user"} key={message.id}>
+                                    {message.role === "assistant" ? <span className="advisor-chat-msg-avatar">✦</span> : null}
+                                    <div className="advisor-chat-msg-content">{message.content}</div>
+                                </div>
+                            )) : (
+                                <div className="advisor-chat-welcome">
+                                    <span className="advisor-chat-welcome-icon">✦</span>
+                                    <p>{language === "en"
+                                        ? "Hi! I'm your AI renovation advisor. Ask me about materials, pricing, design choices, or anything about your project."
+                                        : "Salut! Je suis ton conseiller IA en rénovation. Pose-moi des questions sur les matériaux, les prix, les choix de design, ou n'importe quoi sur ton projet."}</p>
+                                    <div className="advisor-chat-suggestions">
+                                        <button type="button" onClick={() => setAdvisorQuestion(language === "en" ? "What's the price of a 4x8 Durock sheet at Home Depot?" : "Quel est le prix d'une feuille Durock 4x8 au Home Depot?")}>{language === "en" ? "💲 Material prices" : "💲 Prix matériaux"}</button>
+                                        <button type="button" onClick={() => setAdvisorQuestion(language === "en" ? "What should I prioritize in my bathroom renovation?" : "Qu'est-ce que je devrais prioriser dans ma réno de salle de bain?")}>{language === "en" ? "🎯 What to prioritize" : "🎯 Quoi prioriser"}</button>
+                                        <button type="button" onClick={() => setAdvisorQuestion(language === "en" ? "Is my budget realistic for this scope?" : "Est-ce que mon budget est réaliste pour cette portée?")}>{language === "en" ? "📊 Budget check" : "📊 Valider budget"}</button>
+                                    </div>
+                                </div>
+                            )}
+                            {isAdvisorLoading ? (
+                                <div className="advisor-chat-msg advisor-chat-msg--ai">
+                                    <span className="advisor-chat-msg-avatar">✦</span>
+                                    <div className="advisor-chat-msg-content advisor-chat-typing">
+                                        <span></span><span></span><span></span>
+                                    </div>
+                                </div>
+                            ) : null}
+                            <div ref={advisorChatEndRef}></div>
+                        </div>
+                        <div className="advisor-chat-input">
+                            <textarea
+                                placeholder={language === "en" ? "Ask about prices, materials, design..." : "Prix, matériaux, design, conseils..."}
+                                onChange={(event) => setAdvisorQuestion(event.target.value)}
+                                onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && advisorQuestion.trim()) { event.preventDefault(); handleAskAdvisor(); } }}
+                                rows="2"
+                                value={advisorQuestion}
+                            ></textarea>
+                            <button
+                                className="advisor-chat-send"
+                                disabled={isAdvisorLoading || !advisorQuestion.trim()}
+                                onClick={handleAskAdvisor}
+                                type="button"
+                                aria-label={language === "en" ? "Send" : "Envoyer"}
+                            >➤</button>
+                        </div>
+                    </div>
+                ) : null}
+            </div>
+            <OnboardingTour language={language} />
+            <HelpFaq open={isHelpFaqOpen} onClose={() => setIsHelpFaqOpen(false)} language={language} />
+            <LegalModal page={legalPage} lang={language} onClose={() => setLegalPage("")} />
+            {showAccountSettings ? (
+                <Suspense fallback={null}>
+                    <AccountSettings
+                        language={language}
+                        authUser={authUser}
+                        requestProjectApi={requestProjectApi}
+                        onProfileChange={(profile) => {
+                            if (profile.province || profile.city || profile.postalCode) {
+                                const roomKind = targetRoomKind || "kitchen";
+                                handlePropertyContextChange(roomKind, "city", profile.city || "");
+                                if (profile.postalCode) handlePropertyContextChange(roomKind, "postalCode", profile.postalCode);
+                            }
+                        }}
+                        onClose={() => setShowAccountSettings(false)}
+                    />
+                </Suspense>
+            ) : null}
+            {showShareModal ? (
+                <Suspense fallback={null}>
+                    <ShareProjectModal
+                        isOpen={showShareModal}
+                        onClose={() => setShowShareModal(false)}
+                        onShare={handleShareProject}
+                        projectName={projectName || DEFAULT_PROJECT_NAME}
+                        language={language}
+                    />
+                </Suspense>
+            ) : null}
+            {showInbox ? (
+                <Suspense fallback={null}>
+                    <InboxPanel
+                        isOpen={showInbox}
+                        onClose={() => { setShowInbox(false); requestProjectApi("/api/sharing/inbox/unread-count").then(({ result }) => setInboxUnreadCount(result.unreadCount || 0)).catch(() => {}); }}
+                        requestProjectApi={requestProjectApi}
+                        onOpenSharedProject={(shareId) => { setShowInbox(false); console.log("Open shared project:", shareId); }}
+                        language={language}
+                    />
+                </Suspense>
             ) : null}
         </main>
     );

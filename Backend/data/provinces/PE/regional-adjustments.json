@@ -1,0 +1,7 @@
+{
+  "catalogVersion": 1, "profiles": [
+    { "id": "charlottetown-default", "region": "Charlottetown", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 1, "materialMultiplier": 1, "logisticsRisk": "standard" },
+    { "id": "summerside-default", "region": "Summerside", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 0.92, "materialMultiplier": 1.03, "logisticsRisk": "standard" },
+    { "id": "rural-pei-default", "region": "Rural PEI", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 0.88, "materialMultiplier": 1.06, "logisticsRisk": "elevated", "notes": ["Limited contractor availability in rural areas."] }
+  ]
+}

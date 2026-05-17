@@ -1,0 +1,6 @@
+{
+  "catalogVersion": 1, "province": "PE", "entries": [
+    { "id": "pe-building-permit-2026", "category": "building-code", "severity": "high", "priority": 10, "title": "PEI Building Code — building permit required", "summary": "PEI uses the National Building Code. Building permits required for structural, plumbing, electrical work. Permits issued by the municipality or the provincial government.", "jurisdiction": "Prince Edward Island", "confidenceLabel": "high" },
+    { "id": "pe-no-contractor-licence-2026", "category": "contractor-licensing", "severity": "medium", "priority": 20, "title": "PEI does not require a provincial contractor licence for renovation", "summary": "PEI does not mandate contractor licensing for renovation. Verify Workers Compensation Board of PEI coverage and insurance.", "sourceUrl": "https://www.wcb.pe.ca/", "jurisdiction": "Prince Edward Island", "confidenceLabel": "high" }
+  ]
+}

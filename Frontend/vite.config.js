@@ -4,7 +4,7 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
     plugins: [react()],
     build: {
-        cssMinify: "lightningcss",
+        cssMinify: "esbuild",
         rollupOptions: {
             output: {
                 manualChunks(id) {
@@ -63,6 +63,26 @@ export default defineConfig({
                     if (id.includes("src/plannerLayoutIntelligence.js") || id.includes("src/plannerDemoPresets.js")) {
                         return "room-editor";
                     }
+
+                    if (id.includes("src/promptPolicy.js") || id.includes("src/conceptDirections.js") || id.includes("src/dominantDesignBrief.js") || id.includes("src/conceptProfileBakeoff")) {
+                        return "workspace-generate";
+                    }
+
+                    if (id.includes("src/targetedScopeBenchmarks.js") || id.includes("src/targetedEstimatePrecision.js") || id.includes("src/supportMaterialBenchmarks.js") || id.includes("src/estimateMeasurementSanity.js") || id.includes("src/estimateSnapshots.js") || id.includes("src/submissionMeasurementGrounding.js")) {
+                        return "estimate-engine";
+                    }
+
+                    if (id.includes("src/materialBoardRules.js") || id.includes("src/tileRules.js") || id.includes("src/countertopRules.js") || id.includes("src/compactKitchenetteRules.js")) {
+                        return "material-rules";
+                    }
+
+                    if (id.includes("src/comparableCatalog.js") || id.includes("src/recommendationRules.js") || id.includes("src/recommendationAnalytics.js") || id.includes("src/productGuidanceRules.js") || id.includes("src/quebecMerchantDirectory.js")) {
+                        return "merchant-engine";
+                    }
+
+                    if (id.includes("src/components/BuyCreditsScreen.jsx")) {
+                        return "buy-credits";
+                    }
                 }
             }
         }
@@ -75,6 +95,7 @@ export default defineConfig({
     test: {
         environment: "node",
         include: ["src/**/*.test.{js,jsx}"],
-        globals: true
+        globals: true,
+        hookTimeout: 30000
     }
 });

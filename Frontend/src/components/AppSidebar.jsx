@@ -1,4 +1,4 @@
-import { memo, useState } from "react";
+import { memo, useState, useRef, useEffect } from "react";
 import { translateUiLabel } from "../i18n.js";
 
 function SidebarPanelIcon({ panelId }) {
@@ -40,6 +40,59 @@ function SidebarPanelIcon({ panelId }) {
         );
     }
 
+    if (panelId === "soumission") {
+        return (
+            <svg aria-hidden="true" viewBox="0 0 20 20">
+                <path d="M5 4h8l2 2v10.5a.5.5 0 0 1-.5.5H5.5A.5.5 0 0 1 5 16.5z" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.4"></path>
+                <path d="M13 4v2.5H15" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.2"></path>
+                <path d="M7.5 9.5h5M7.5 12h5M7.5 14.5h3" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.3"></path>
+            </svg>
+        );
+    }
+
+    if (panelId === "clients") {
+        return (
+            <svg aria-hidden="true" viewBox="0 0 20 20">
+                <circle cx="10" cy="7.5" r="2.6" fill="none" stroke="currentColor" strokeWidth="1.5"></circle>
+                <path d="M4.5 16c.6-2.8 2.9-4.4 5.5-4.4s4.9 1.6 5.5 4.4" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5"></path>
+            </svg>
+        );
+    }
+
+    if (panelId === "agenda") {
+        return (
+            <svg aria-hidden="true" viewBox="0 0 20 20">
+                <rect x="4" y="5" width="12" height="11" rx="1.6" fill="none" stroke="currentColor" strokeWidth="1.5"></rect>
+                <path d="M4 8.5h12" fill="none" stroke="currentColor" strokeWidth="1.5"></path>
+                <path d="M7.5 4v2M12.5 4v2" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5"></path>
+                <circle cx="7.5" cy="11.5" r="0.9" fill="currentColor"></circle>
+                <circle cx="10" cy="11.5" r="0.9" fill="currentColor" opacity="0.5"></circle>
+            </svg>
+        );
+    }
+
+    if (panelId === "expenses") {
+        return (
+            <svg aria-hidden="true" viewBox="0 0 20 20">
+                <path d="M4 6h12v9H4z" fill="none" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.5"></path>
+                <path d="M4 9h12" fill="none" stroke="currentColor" strokeWidth="1.5"></path>
+                <path d="M9 12h2" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5"></path>
+                <circle cx="7" cy="12.5" r="0.6" fill="currentColor"></circle>
+            </svg>
+        );
+    }
+
+    if (panelId === "labor") {
+        return (
+            <svg aria-hidden="true" viewBox="0 0 20 20">
+                <path d="M6 13l-2-2 4-4 2 2-4 4z" fill="none" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.5"></path>
+                <path d="M11 8l4-4" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5"></path>
+                <circle cx="15.5" cy="4.5" r="1.3" fill="none" stroke="currentColor" strokeWidth="1.5"></circle>
+                <path d="M5 15l-1 1" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5"></path>
+            </svg>
+        );
+    }
+
     return (
         <svg aria-hidden="true" viewBox="0 0 20 20">
             <path d="M5 5h10v10H5z" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5"></path>
@@ -50,11 +103,19 @@ function SidebarPanelIcon({ panelId }) {
 
 function getCompactPanelTitle(panelId, language) {
     const titles = {
-        planner: language === "en" ? "Base" : "Base",
-        generate: language === "en" ? "Choices" : "Choix",
+        planner: language === "en" ? "Plan" : "Plan",
+        generate: language === "en" ? "Retouches" : "Retouches",
         "prepare-estimate": language === "en" ? "Budget" : "Budget",
-        studio: language === "en" ? "Dossier" : "Dossier",
-        design: language === "en" ? "Design" : "Design"
+        studio: language === "en" ? "Estimé" : "Estimé",
+        design: language === "en" ? "Design" : "Design",
+        soumission: language === "en" ? "Quote" : "Soumission",
+        factures: language === "en" ? "Invoices" : "Factures",
+        projets: language === "en" ? "Projects" : "Projets",
+        dashboard: language === "en" ? "Dashboard" : "Tableau",
+        clients: language === "en" ? "Clients" : "Clients",
+        agenda: language === "en" ? "Agenda" : "Agenda",
+        expenses: language === "en" ? "Expenses" : "Dépenses",
+        labor: language === "en" ? "Labor" : "Main-d'œuvre"
     };
 
     return titles[panelId] || panelId;
@@ -92,6 +153,7 @@ function AppSidebar({
     onSignOut,
     currentStep,
     demoProjectTemplates,
+    isAdvisorChatOpen,
     isCollapsed,
     language,
     nextStep,
@@ -108,11 +170,18 @@ function AppSidebar({
     onResumeProject,
     onSaveProject,
     onSaveProjectAsNew,
+    onShareProject,
     onStartNewProject,
+    onToggleAdvisorChat,
     onToggleSidebar,
     onUpdateProjectUser,
     onUserSelect,
+    onOpenLegalPage,
+    onOpenAccountSettings,
+    onOpenHelpFaq,
+    onOpenInbox,
     onViewModeChange,
+    inboxUnreadCount,
     viewMode,
     viewModes,
     workflowProgress,
@@ -121,6 +190,37 @@ function AppSidebar({
 }) {
     const [isAccountSectionOpen, setIsAccountSectionOpen] = useState(false);
     const [isPreferencesOpen, setIsPreferencesOpen] = useState(false);
+    const [missionCompleteMsg, setMissionCompleteMsg] = useState(null);
+    const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+    const moreMenuRef = useRef(null);
+    const prevCompletedStepsRef = useRef(new Set());
+
+    useEffect(() => {
+        if (!isMoreMenuOpen) return;
+        const onClickAway = (e) => {
+            if (moreMenuRef.current && !moreMenuRef.current.contains(e.target)) setIsMoreMenuOpen(false);
+        };
+        document.addEventListener("mousedown", onClickAway);
+        return () => document.removeEventListener("mousedown", onClickAway);
+    }, [isMoreMenuOpen]);
+
+    useEffect(() => {
+        if (!Array.isArray(workflowSteps)) return;
+        const nowCompleted = new Set(workflowSteps.filter((s) => s.completed).map((s) => s.id));
+        let justCompletedLabel = null;
+        for (const id of nowCompleted) {
+            if (!prevCompletedStepsRef.current.has(id)) {
+                const step = workflowSteps.find((s) => s.id === id);
+                justCompletedLabel = step?.label || "Étape";
+            }
+        }
+        prevCompletedStepsRef.current = nowCompleted;
+        if (justCompletedLabel) {
+            setMissionCompleteMsg(justCompletedLabel);
+            const timer = setTimeout(() => setMissionCompleteMsg(null), 3800);
+            return () => clearTimeout(timer);
+        }
+    }, [workflowSteps]);
 
     const tx = (label) => translateUiLabel(language, label);
     const activePanel = Array.isArray(workspacePanels)
@@ -326,6 +426,11 @@ function AppSidebar({
                     <button className="app-secondary-sidebar-button" disabled={isSavingProject} onClick={onStartNewProject} type="button">
                         {tx("Préparer un nouveau projet")}
                     </button>
+                    {onShareProject && authUser ? (
+                        <button className="app-secondary-sidebar-button app-share-project-btn" onClick={onShareProject} type="button">
+                            📤 {tx("Partager ce projet")}
+                        </button>
+                    ) : null}
                 </div>
             </div>
             {authUser ? (
@@ -514,14 +619,49 @@ function AppSidebar({
                 <button aria-selected={language === "fr"} className={language === "fr" ? "active" : ""} onClick={() => onLanguageChange("fr")} type="button">FR</button>
                 <button aria-selected={language === "en"} className={language === "en" ? "active" : ""} onClick={() => onLanguageChange("en")} type="button">EN</button>
             </div>
+            {authUser && onOpenAccountSettings ? (
+                <button
+                    className="app-primary-sidebar-button"
+                    onClick={() => { setIsPreferencesOpen(false); onOpenAccountSettings(); }}
+                    type="button"
+                    style={{ marginTop: "8px", width: "100%", padding: "9px 14px", borderRadius: "8px", border: "1px solid var(--input-border, #d4cbbf)", background: "var(--surface-card, #fff)", color: "var(--text-secondary, #3a3127)", fontSize: "13px", fontWeight: 600, cursor: "pointer", textAlign: "center" }}
+                >
+                    {language === "en" ? "My Account — Province, city, preferences" : "Mon compte — Province, ville, préférences"}
+                </button>
+            ) : null}
             <p className="sidebar-shortcut-note">{tx("Raccourcis : 1-4 changent de vue, Ctrl+B replie le panneau.")}</p>
         </div>
     );
 
     return (
         <>
+            {missionCompleteMsg ? (
+                <div className="mission-complete-toast" key={missionCompleteMsg}>
+                    {[
+                        { tx: '-32px', ty: '-22px', delay: '20ms', bg: '#34d399' },
+                        { tx: '32px',  ty: '-26px', delay: '55ms', bg: '#6ee7b7' },
+                        { tx: '-24px', ty: '28px',  delay: '10ms', bg: '#10b981' },
+                        { tx: '26px',  ty: '26px',  delay: '75ms', bg: '#a7f3d0' },
+                        { tx: '-38px', ty: '4px',   delay: '35ms', bg: '#34d399' },
+                        { tx: '40px',  ty: '-4px',  delay: '15ms', bg: '#6ee7b7' },
+                        { tx: '8px',   ty: '-34px', delay: '62ms', bg: '#d1fae5' },
+                        { tx: '-8px',  ty: '34px',  delay: '44ms', bg: '#10b981' },
+                    ].map((p, i) => (
+                        <span
+                            key={i}
+                            className="mission-toast-particle"
+                            style={{ '--tx': p.tx, '--ty': p.ty, '--delay': p.delay, background: p.bg }}
+                        />
+                    ))}
+                    <span className="mission-complete-icon" aria-hidden="true">✦</span>
+                    <div>
+                        <strong>{language === "en" ? "Mission complete!" : "Mission accomplie !"}</strong>
+                        <span>{tx(missionCompleteMsg)}</span>
+                    </div>
+                </div>
+            ) : null}
             <aside className={isCollapsed ? "app-sidebar is-collapsed" : "app-sidebar"}>
-                <div className={isTopRibbonMenuOpen ? "app-top-ribbon surface-card app-top-ribbon--menu-open" : "app-top-ribbon surface-card"}>
+                <div className={isTopRibbonMenuOpen ? "app-top-ribbon surface-card app-top-ribbon--menu-open" : "app-top-ribbon surface-card"} style={{ '--project-progress': `${progressPercent}%` }}>
                 <div className="app-top-ribbon-brand">
                     <div className="app-sidebar-utility-brand">
                         <img alt="DesIAgn Studio" className="app-sidebar-mini-logo app-top-ribbon-logo" src="/logo-removebg-preview.png" />
@@ -530,62 +670,147 @@ function AppSidebar({
                             <strong>{tx(activeWorkflowLabel || activePanel?.label || activeRoomLabel || currentStep?.label || "Studio")}</strong>
                         </div>
                     </div>
-                    <button
-                        aria-expanded={!isCollapsed}
-                        aria-label={tx(isCollapsed ? "Afficher le panneau" : "Replier le panneau")}
-                        className="app-sidebar-toggle-button app-top-ribbon-toggle"
-                        onClick={() => {
-                            closeTopRibbonMenus();
-                            onToggleSidebar();
-                        }}
-                        title="Ctrl+B"
-                        type="button"
-                    >
-                        <span className="app-sidebar-toggle-icon" aria-hidden="true">{isCollapsed ? "→" : "←"}</span>
-                    </button>
                 </div>
 
-                <nav aria-label={tx("Navigation rapide")} className="app-nav app-top-ribbon-nav">
-                    {(Array.isArray(workspacePanels) ? workspacePanels : []).map((panel) => (
-                        <button
-                            aria-pressed={activeWorkspacePanel === panel.id}
-                            className={[
-                                "app-nav-button",
-                                "app-top-ribbon-nav-button",
-                                `app-top-ribbon-nav-button--${panel.id}`,
-                                activeWorkspacePanel === panel.id ? "active" : "",
-                                panel.disabled ? "is-disabled" : ""
-                            ].filter(Boolean).join(" ")}
-                            data-panel-status={getCompactPanelStatusTone(panel)}
-                            disabled={panel.disabled}
-                            key={panel.id}
-                            onClick={() => {
-                                closeTopRibbonMenus();
-                                onPanelSelect(panel.id);
-                            }}
-                            title={panel.disabled ? `${tx(panel.label)}: ${tx(panel.statusReason)}` : `${tx(panel.label)} (${panel.keyboardHint})`}
-                            type="button"
-                        >
-                            <span className="app-nav-index">{panel.keyboardHint}</span>
-                            <span aria-hidden="true" className="app-top-ribbon-nav-key">{panel.keyboardHint}</span>
-                            <span className="app-nav-glyph" aria-hidden="true">
-                                <SidebarPanelIcon panelId={panel.id} />
-                            </span>
-                            <span className="app-nav-text">
-                                <span className="app-nav-eyebrow">{tx(panel.eyebrow)}</span>
-                                <strong>{tx(panel.label)}</strong>
-                                <span className="app-nav-status">{tx(panel.statusLabel)}</span>
-                                <span className="app-nav-copy">{tx(panel.actionLabel)}</span>
-                            </span>
-                            <span className="app-top-ribbon-nav-copy">
-                                <span className="app-top-ribbon-nav-label">{getCompactPanelTitle(panel.id, language)}</span>
-                                <span className="app-top-ribbon-nav-meta">{tx(panel.eyebrow)}</span>
-                            </span>
-                        </button>
-                    ))}
+                <nav aria-label={tx("Navigation rapide")} className="app-nav app-top-ribbon-nav app-top-ribbon-nav--compact">
+                    {(() => {
+                        const PRIMARY_IDS = ["planner", "generate", "prepare-estimate", "studio", "soumission", "factures", "projets", "agenda"];
+                        const allPanels = Array.isArray(workspacePanels) ? workspacePanels : [];
+                        const byId = new Map(allPanels.map((p) => [p.id, p]));
+                        const primary = PRIMARY_IDS.map((id) => byId.get(id)).filter(Boolean);
+                        const overflow = allPanels.filter((p) => !PRIMARY_IDS.includes(p.id));
+                        const renderBtn = (panel) => (
+                            <button
+                                aria-pressed={activeWorkspacePanel === panel.id}
+                                className={[
+                                    "app-nav-button",
+                                    "app-top-ribbon-nav-button",
+                                    `app-top-ribbon-nav-button--${panel.id}`,
+                                    activeWorkspacePanel === panel.id ? "active" : "",
+                                    panel.disabled ? "is-disabled" : "",
+                                    panel.completed ? "is-mission-done" : ""
+                                ].filter(Boolean).join(" ")}
+                                data-panel-status={getCompactPanelStatusTone(panel)}
+                                data-step-completed={panel.completed ? "true" : "false"}
+                                disabled={panel.disabled}
+                                key={panel.id}
+                                onClick={() => {
+                                    closeTopRibbonMenus();
+                                    setIsMoreMenuOpen(false);
+                                    onPanelSelect(panel.id);
+                                }}
+                                title={panel.disabled ? `${tx(panel.label)}: ${tx(panel.statusReason)}` : `${tx(panel.label)} (${panel.keyboardHint})`}
+                                type="button"
+                            >
+                                <span className="app-nav-index">{panel.keyboardHint}</span>
+                                <span aria-hidden="true" className="app-top-ribbon-nav-key">{panel.keyboardHint}</span>
+                                <span className="app-nav-glyph" aria-hidden="true">
+                                    <SidebarPanelIcon panelId={panel.id} />
+                                </span>
+                                <span className="app-nav-text">
+                                    <span className="app-nav-eyebrow">{tx(panel.eyebrow)}</span>
+                                    <strong>{tx(panel.label)}</strong>
+                                    <span className="app-nav-status">{tx(panel.statusLabel)}</span>
+                                    <span className="app-nav-copy">{tx(panel.actionLabel)}</span>
+                                </span>
+                                <span className="app-top-ribbon-nav-copy">
+                                    <span className="app-top-ribbon-step-dot" aria-hidden="true">
+                                        {panel.completed ? "✓" : "·"}
+                                    </span>
+                                    <span className="app-top-ribbon-nav-label">{getCompactPanelTitle(panel.id, language)}</span>
+                                </span>
+                            </button>
+                        );
+                        const overflowActive = overflow.some((p) => p.id === activeWorkspacePanel);
+                        return (
+                            <>
+                                {primary.map(renderBtn)}
+                                {(overflow.length > 0 || onOpenHelpFaq) && (
+                                    <div className="app-nav-more" ref={moreMenuRef}>
+                                        <button
+                                            type="button"
+                                            className={`app-nav-button app-top-ribbon-nav-button app-nav-more-trigger${overflowActive ? " active" : ""}${isMoreMenuOpen ? " is-open" : ""}`}
+                                            aria-haspopup="menu"
+                                            aria-expanded={isMoreMenuOpen}
+                                            onClick={() => setIsMoreMenuOpen((v) => !v)}
+                                            title={tx("Plus d'outils")}
+                                        >
+                                            <span className="app-nav-glyph" aria-hidden="true">
+                                                <svg viewBox="0 0 20 20" width="16" height="16">
+                                                    <circle cx="5" cy="10" r="1.5" fill="currentColor"/>
+                                                    <circle cx="10" cy="10" r="1.5" fill="currentColor"/>
+                                                    <circle cx="15" cy="10" r="1.5" fill="currentColor"/>
+                                                </svg>
+                                            </span>
+                                            <span className="app-top-ribbon-nav-copy">
+                                                <span className="app-top-ribbon-nav-label">
+                                                    {overflowActive ? tx(byId.get(activeWorkspacePanel)?.label || "Plus") : tx("Plus")}
+                                                </span>
+                                            </span>
+                                        </button>
+                                        {isMoreMenuOpen && (
+                                            <div className="app-nav-more-menu" role="menu">
+                                                {overflow.map((panel) => (
+                                                    <button
+                                                        key={panel.id}
+                                                        role="menuitem"
+                                                        type="button"
+                                                        disabled={panel.disabled}
+                                                        className={`app-nav-more-item${activeWorkspacePanel === panel.id ? " active" : ""}${panel.disabled ? " is-disabled" : ""}`}
+                                                        onClick={() => {
+                                                            closeTopRibbonMenus();
+                                                            setIsMoreMenuOpen(false);
+                                                            onPanelSelect(panel.id);
+                                                        }}
+                                                    >
+                                                        <span className="app-nav-more-icon">
+                                                            <SidebarPanelIcon panelId={panel.id} />
+                                                        </span>
+                                                        <span className="app-nav-more-text">
+                                                            <strong>{tx(panel.label)}</strong>
+                                                            <span>{tx(panel.eyebrow)}</span>
+                                                        </span>
+                                                        {panel.completed && <span className="app-nav-more-check">✓</span>}
+                                                    </button>
+                                                ))}
+                                                {onOpenHelpFaq ? (
+                                                    <button
+                                                        role="menuitem"
+                                                        type="button"
+                                                        className="app-nav-more-item"
+                                                        onClick={() => {
+                                                            closeTopRibbonMenus();
+                                                            setIsMoreMenuOpen(false);
+                                                            onOpenHelpFaq();
+                                                        }}
+                                                    >
+                                                        <span className="app-nav-more-icon" aria-hidden="true" style={{ fontSize: "16px" }}>❓</span>
+                                                        <span className="app-nav-more-text">
+                                                            <strong>{language === "en" ? "Help & FAQ" : "Aide & FAQ"}</strong>
+                                                            <span>{language === "en" ? "Search every feature" : "Recherche par mot-clé"}</span>
+                                                        </span>
+                                                    </button>
+                                                ) : null}
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </>
+                        );
+                    })()}
                 </nav>
 
-                <div className="app-top-ribbon-project">
+                <div className="app-top-ribbon-project-wrap">
+                <button
+                    type="button"
+                    aria-expanded={isAccountSectionOpen}
+                    className={`app-top-ribbon-project app-top-ribbon-project-button${isAccountSectionOpen ? " is-active" : ""}`}
+                    onClick={() => {
+                        setIsPreferencesOpen(false);
+                        setIsAccountSectionOpen((current) => !current);
+                    }}
+                    title={authUser?.email || activeProjectUser?.displayName || tx("Ouvrir l'espace compte")}
+                >
                     <p className="panel-eyebrow">{tx("Projet actif")}</p>
                     <strong className="app-top-ribbon-project-title">{accountWorkspace?.currentProjectName || tx("Projet Rénovaction Studio")}</strong>
                     <p className="app-top-ribbon-project-meta">
@@ -593,24 +818,9 @@ function AppSidebar({
                         {authUser ? ` • ${isUnlimitedCredits ? "∞" : (creditBalance ?? "…")} ${tx("crédits")}` : ""}
                         {activeProjectUpdatedAt ? ` • ${tx("Mis à jour")} ${activeProjectUpdatedAt}` : ""}
                     </p>
-                    <div className="app-top-ribbon-inline-actions">
-                        <button className="app-primary-sidebar-button app-top-ribbon-primary" disabled={isSavingProject} onClick={onSaveProject} type="button">
-                            {compactSaveActionLabel}
-                        </button>
-                        <button
-                            aria-expanded={isAccountSectionOpen}
-                            className="sidebar-section-toggle app-top-ribbon-secondary"
-                            onClick={() => {
-                                setIsPreferencesOpen(false);
-                                setIsAccountSectionOpen((current) => !current);
-                            }}
-                            type="button"
-                        >
-                            <span>{language === "en" ? "Account" : "Compte"}</span>
-                            <strong aria-hidden="true">+</strong>
-                        </button>
-                        {isAccountSectionOpen ? accountDrawer : null}
-                    </div>
+                    <span className="app-top-ribbon-project-caret" aria-hidden="true">{isAccountSectionOpen ? "▲" : "▼"}</span>
+                </button>
+                {isAccountSectionOpen ? accountDrawer : null}
                 </div>
 
                 <div className="app-top-ribbon-status">
@@ -622,26 +832,122 @@ function AppSidebar({
                             </div>
                         ))}
                     </div>
-                    <div className="app-top-ribbon-preferences">
-                        <span className="workflow-summary-pill">{compactViewModeLabel}</span>
-                        <span className="workflow-summary-pill">{language.toUpperCase()}</span>
+                    <div className="app-top-ribbon-toolkit">
+                        <div className="ribbon-toolkit-pills">
+                            <span className="ribbon-pill ribbon-pill--tier" title={compactViewModeLabel}>{compactViewModeLabel}</span>
+                            <button
+                                type="button"
+                                className="ribbon-pill ribbon-pill--lang"
+                                onClick={() => onLanguageChange(language === "fr" ? "en" : "fr")}
+                                title={language === "fr" ? "Switch to English" : "Passer en français"}
+                            >
+                                {language.toUpperCase()}
+                            </button>
+                        </div>
+
                         <button
+                            type="button"
+                            className="ribbon-save-btn"
+                            disabled={isSavingProject}
+                            onClick={onSaveProject}
+                            title={compactSaveActionLabel}
+                        >
+                            <span className="ribbon-save-icon" aria-hidden="true">
+                                <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M4 4h10l3 3v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/>
+                                    <path d="M7 4v4h6V4"/>
+                                    <rect x="6" y="11" width="8" height="5" rx="0.5"/>
+                                </svg>
+                            </span>
+                            <span className="ribbon-save-label">{compactSaveActionLabel}</span>
+                        </button>
+
+                        <div className="ribbon-icon-cluster">
+                            <button
+                                type="button"
+                                aria-pressed={isAdvisorChatOpen}
+                                className={`ribbon-icon-btn${isAdvisorChatOpen ? " is-active" : ""}`}
+                                onClick={onToggleAdvisorChat}
+                                title={tx("Assistant IA")}
+                            >
+                                <span className="ribbon-icon-glyph" aria-hidden="true">✦</span>
+                                <span className="ribbon-icon-label">{tx("IA")}</span>
+                            </button>
+                            {onShareProject && authUser ? (
+                                <button
+                                    type="button"
+                                    className="ribbon-icon-btn"
+                                    onClick={onShareProject}
+                                    title={tx("Partager")}
+                                >
+                                    <span className="ribbon-icon-glyph" aria-hidden="true">
+                                        <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                            <circle cx="6" cy="10" r="2"/>
+                                            <circle cx="14" cy="5" r="2"/>
+                                            <circle cx="14" cy="15" r="2"/>
+                                            <path d="M7.7 9 12.3 6.1M7.7 11l4.6 2.9"/>
+                                        </svg>
+                                    </span>
+                                    <span className="ribbon-icon-label">{tx("Partager")}</span>
+                                </button>
+                            ) : null}
+                            {onOpenInbox ? (
+                                <button
+                                    type="button"
+                                    className="ribbon-icon-btn ribbon-icon-btn--inbox"
+                                    onClick={onOpenInbox}
+                                    title={tx("Boîte de réception")}
+                                >
+                                    <span className="ribbon-icon-glyph" aria-hidden="true">
+                                        <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                            <path d="M3 12V6a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v6"/>
+                                            <path d="M3 12h4l1 2h4l1-2h4v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/>
+                                        </svg>
+                                    </span>
+                                    <span className="ribbon-icon-label">{tx("Boîte")}</span>
+                                    {(inboxUnreadCount || 0) > 0 ? (
+                                        <strong className="ribbon-icon-badge">{inboxUnreadCount}</strong>
+                                    ) : null}
+                                </button>
+                            ) : null}
+                        <button
+                            type="button"
                             aria-expanded={isPreferencesOpen}
-                            className="sidebar-section-toggle app-top-ribbon-secondary"
+                            className={`ribbon-icon-btn${isPreferencesOpen ? " is-active" : ""}`}
                             onClick={() => {
                                 setIsAccountSectionOpen(false);
                                 setIsPreferencesOpen((current) => !current);
                             }}
-                            type="button"
+                            title={tx("Réglages")}
                         >
-                            <span>{tx("Réglages")}</span>
-                            <strong aria-hidden="true">+</strong>
+                            <span className="ribbon-icon-glyph" aria-hidden="true">
+                                <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                                    <circle cx="10" cy="10" r="2.4"/>
+                                    <path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4"/>
+                                </svg>
+                            </span>
+                            <span className="ribbon-icon-label">{tx("Réglages")}</span>
                         </button>
+                        </div>
+
                         {isPreferencesOpen ? preferencesDrawer : null}
                     </div>
                 </div>
 
                 </div>
+                {onOpenLegalPage ? (
+                    <div className="app-sidebar-legal" style={{ display: "flex", justifyContent: "center", gap: "10px", padding: "8px 12px 10px", fontSize: "11px", borderTop: "1px solid var(--sidebar-separator, rgba(122,110,95,0.12))" }}>
+                        <button onClick={() => onOpenLegalPage("privacy")} type="button" style={{ background: "none", border: "none", color: "var(--sidebar-muted, #9a8e7f)", cursor: "pointer", fontSize: "11px", textDecoration: "underline", padding: 0 }}>
+                            {language === "en" ? "Privacy" : "Confidentialité"}
+                        </button>
+                        <span style={{ color: "var(--sidebar-muted, #c4b9a8)" }}>·</span>
+                        <button onClick={() => onOpenLegalPage("terms")} type="button" style={{ background: "none", border: "none", color: "var(--sidebar-muted, #9a8e7f)", cursor: "pointer", fontSize: "11px", textDecoration: "underline", padding: 0 }}>
+                            {language === "en" ? "Terms" : "Conditions"}
+                        </button>
+                        <span style={{ color: "var(--sidebar-muted, #c4b9a8)" }}>·</span>
+                        <span style={{ color: "var(--sidebar-muted, #9a8e7f)" }}>© 2026</span>
+                    </div>
+                ) : null}
             </aside>
 
             {isTopRibbonMenuOpen ? (

@@ -1,0 +1,8 @@
+{
+  "catalogVersion": 1, "province": "MB", "entries": [
+    { "id": "mb-building-permit-2026", "category": "building-code", "severity": "high", "priority": 10, "title": "Manitoba Building Code — building permit required", "summary": "Manitoba uses the National Building Code with provincial amendments via the Manitoba Building Code. Building permits required for structural, plumbing, electrical, HVAC work. City of Winnipeg has specific requirements and processes.", "jurisdiction": "Manitoba", "confidenceLabel": "high" },
+    { "id": "mb-electrical-permit-2026", "category": "electrical", "severity": "high", "priority": 15, "title": "Manitoba electrical permit — licensed electrician required", "summary": "All electrical work must be performed by a licensed electrician. Permits and inspections through Manitoba Hydro Electrical Inspection department.", "sourceUrl": "https://www.hydro.mb.ca/your_business/electrical_permits_and_inspections/", "jurisdiction": "Manitoba", "confidenceLabel": "high" },
+    { "id": "mb-plumbing-2026", "category": "plumbing", "severity": "high", "priority": 15, "title": "Manitoba plumbing permit — licensed plumber required", "summary": "Plumbing work requires a licensed plumber and provincial plumbing permit.", "jurisdiction": "Manitoba", "confidenceLabel": "high" },
+    { "id": "mb-no-contractor-licence-2026", "category": "contractor-licensing", "severity": "medium", "priority": 20, "title": "Manitoba does not require a general contractor licence for renovation", "summary": "Manitoba does not mandate a general contractor licence. Verify WCB Manitoba coverage and liability insurance.", "sourceUrl": "https://www.wcb.mb.ca/", "jurisdiction": "Manitoba", "confidenceLabel": "high" }
+  ]
+}

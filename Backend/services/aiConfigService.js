@@ -1,8 +1,10 @@
 const DEFAULT_GENERAL_MODEL = "black-forest-labs/flux-dev";
 const DEFAULT_IMAGE_TO_IMAGE_MODEL = "black-forest-labs/flux-kontext-pro";
-const DEFAULT_ROOM_EDIT_MODEL = "google/nano-banana";
-const DEFAULT_INPAINT_MODEL = "bria/genfill";
-const DEFAULT_INPAINT_REFERENCE_REFINER_MODEL = "google/nano-banana";
+const DEFAULT_IMAGE_TO_IMAGE_SUPERIOR_MODEL = "black-forest-labs/flux-2-max";
+const DEFAULT_ROOM_EDIT_MODEL = "google/nano-banana-pro";
+const DEFAULT_INPAINT_MODEL = "black-forest-labs/flux-fill-pro";
+const DEFAULT_INPAINT_REFERENCE_REFINER_MODEL = "google/nano-banana-pro";
+const DEFAULT_FINISH_UPSCALE_MODEL = "philz1337x/clarity-upscaler";
 const DEFAULT_PRODUCT_REFERENCE_ANALYSIS_TIMEOUT_MS = 12000;
 const DEFAULT_VISION_TASK_KIND = "default";
 const VISION_TASK_PROVIDER_ENV_KEYS = {
@@ -49,6 +51,19 @@ function getInteriorDesignModelIdentifier() {
 
 function getImageToImageModelIdentifier() {
     return process.env.REPLICATE_IMAGE_TO_IMAGE_MODEL || DEFAULT_IMAGE_TO_IMAGE_MODEL;
+}
+
+function getImageToImageSuperiorModelIdentifier() {
+    return process.env.REPLICATE_IMAGE_TO_IMAGE_SUPERIOR_MODEL || DEFAULT_IMAGE_TO_IMAGE_SUPERIOR_MODEL;
+}
+
+function getFinishUpscaleModelIdentifier() {
+    return process.env.REPLICATE_FINISH_UPSCALE_MODEL || DEFAULT_FINISH_UPSCALE_MODEL;
+}
+
+function isFinishUpscaleEnabled() {
+    const raw = String(process.env.REPLICATE_FINISH_UPSCALE_ENABLED ?? "true").trim().toLowerCase();
+    return raw === "true" || raw === "1" || raw === "yes";
 }
 
 function getRoomEditModelIdentifier() {
@@ -102,7 +117,7 @@ function getOpenAIVisionModelIdentifier() {
 }
 
 function getGeminiVisionModelIdentifier() {
-    return process.env.GEMINI_VISION_MODEL || "gemini-2.5-flash";
+    return process.env.GEMINI_VISION_MODEL || "gemini-2.5-pro";
 }
 
 function getAnthropicVisionModelIdentifier() {
@@ -128,7 +143,22 @@ function getConfiguredVisionProvider(taskKind = DEFAULT_VISION_TASK_KIND) {
         return taskConfiguredProvider;
     }
 
-    return normalizeVisionProvider(process.env.VISION_ANALYSIS_PROVIDER);
+    const globalConfiguredProvider = normalizeVisionProvider(process.env.VISION_ANALYSIS_PROVIDER);
+    if (globalConfiguredProvider) {
+        return globalConfiguredProvider;
+    }
+
+    // Photo comparison (avant/après) benefits most from Gemini's spatial
+    // reasoning — prefer Gemini when the credential is available, otherwise
+    // let the regular fallback chain pick the next best provider.
+    if (normalizedTaskKind === "photoComparison") {
+        const availableProviders = getAvailableVisionProviders();
+        if (availableProviders.gemini) {
+            return "gemini";
+        }
+    }
+
+    return null;
 }
 
 function hasUsableApiCredential(value) {
@@ -215,7 +245,7 @@ function getVisionProviderCandidates(preferredProvider = getPreferredVisionProvi
         return availableProviders[preferredProvider] ? [preferredProvider] : [];
     }
 
-    const orderedProviders = [preferredProvider, "replicate", "gemini", "openai", "anthropic"];
+    const orderedProviders = [preferredProvider, "gemini", "openai", "anthropic", "replicate"];
 
     return Array.from(new Set(orderedProviders.filter((provider) => availableProviders[provider])));
 }
@@ -253,6 +283,9 @@ module.exports = {
     getConfiguredVisionProvider,
     getGeminiVisionModelIdentifier,
     getImageToImageModelIdentifier,
+    getImageToImageSuperiorModelIdentifier,
+    getFinishUpscaleModelIdentifier,
+    isFinishUpscaleEnabled,
     getInpaintModelIdentifier,
     getInpaintReferenceRefinerModelIdentifier,
     getInpaintReferenceRefinerModelIdentifiers,

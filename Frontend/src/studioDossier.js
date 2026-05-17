@@ -757,6 +757,37 @@ function buildPrimaryProductRecommendation({ boardItem, products = [], trackedEn
         return null;
     }
 
+    // Resolve the board's expected color (e.g. "gris" for analyzed gray
+    // cabinets). Search-suggestion fallbacks must not surface candidates whose
+    // text explicitly contradicts this color, otherwise gray cabinets would be
+    // illustrated by a white cabinet supplier link.
+    const expectedBoardColor = resolveVisualSignal(
+        [boardItem?.color, boardItem?.value, boardItem?.details, boardItem?.appearanceSignature]
+            .filter(Boolean)
+            .join(" "),
+        "color"
+    );
+    const candidateColorIsCompatible = (candidate) => {
+        if (!expectedBoardColor) {
+            return true;
+        }
+
+        const candidateText = [
+            candidate?.title,
+            candidate?.supplierName,
+            candidate?.reasonLabel,
+            candidate?.appearanceText,
+            candidate?.href
+        ].filter(Boolean).join(" ");
+        const candidateColors = extractVisualSignalSet([candidateText], "color");
+
+        if (candidateColors.length === 0) {
+            return true;
+        }
+
+        return candidateColors.includes(expectedBoardColor);
+    };
+
     const rankedProducts = (Array.isArray(products) ? products : [])
         .map((product) => {
             const alignment = buildComparablePriceAlignment(product, language);
@@ -764,16 +795,27 @@ function buildPrimaryProductRecommendation({ boardItem, products = [], trackedEn
                 ...(Array.isArray(product?.sampleEntries) ? product.sampleEntries : []).map((entry) => buildReferenceCandidate(entry, product, language)),
                 ...(Array.isArray(product?.links) ? product.links : []).map((entry) => buildReferenceCandidate(entry, product, language))
             ].filter(Boolean);
-            const productLikeCandidates = filterProductLikeMerchantReferences(candidates, product);
+            const colorCompatibleCandidates = candidates.filter(candidateColorIsCompatible);
+            const productLikeCandidates = filterProductLikeMerchantReferences(colorCompatibleCandidates, product);
+            // Fallback: if no direct product pages were found, surface the best supplier
+            // search link so each tracked board card still gets a recommendation pointing
+            // to similar products. The card UI will treat these as search suggestions.
+            const fallbackCandidates = productLikeCandidates.length === 0 && colorCompatibleCandidates.length > 0
+                ? [...colorCompatibleCandidates]
+                    .sort((left, right) => (Number(right?.referenceQualityScore || 0) || 0) - (Number(left?.referenceQualityScore || 0) || 0))
+                    .slice(0, 3)
+                    .map((candidate) => ({ ...candidate, isSearchSuggestion: true }))
+                : [];
+            const usableCandidates = productLikeCandidates.length > 0 ? productLikeCandidates : fallbackCandidates;
 
-            if (productLikeCandidates.length === 0) {
+            if (usableCandidates.length === 0) {
                 return null;
             }
 
             return {
                 product,
                 alignment,
-                candidates: productLikeCandidates.filter((candidate, index, values) => values.findIndex((entry) => entry.href === candidate.href) === index),
+                candidates: usableCandidates.filter((candidate, index, values) => values.findIndex((entry) => entry.href === candidate.href) === index),
                 score: scoreComparableProduct(product, alignment)
             };
         })
@@ -868,6 +910,7 @@ function buildPrimaryProductRecommendation({ boardItem, products = [], trackedEn
         priceLabel: primaryReference.priceLabel,
         reasonLabel: primaryReference.reasonLabel,
         sourceKind: primaryReference.sourceKind,
+        isSearchSuggestion: Boolean(primaryReference.isSearchSuggestion),
         alignmentTone: selectedProduct?.alignment?.tone || "watch",
         alignmentLabel: selectedProduct?.alignment?.label || (language === "en" ? "Review" : "A revoir"),
         alignmentDetail: selectedProduct?.alignment?.detail || "",
@@ -2051,6 +2094,7 @@ function normalizeSavedPrimaryProduct(item = {}) {
         priceLabel: String(item?.priceLabel || "").trim(),
         reasonLabel: String(item?.reasonLabel || "").trim(),
         sourceKind: String(item?.sourceKind || "sample-entry").trim(),
+        isSearchSuggestion: Boolean(item?.isSearchSuggestion),
         alignmentTone: String(item?.alignmentTone || "watch").trim(),
         alignmentLabel: String(item?.alignmentLabel || "").trim(),
         alignmentDetail: String(item?.alignmentDetail || "").trim(),
@@ -2235,6 +2279,41 @@ export function buildStudioRoomDossier({
     });
 
     const comparableProductsByCategory = new Map();
+    // Aliases collapse common singular/plural and label variants between the
+    // analyzed material board (e.g. "Dosserets", "Tuiles de sol") and the
+    // comparable product linkedMaterialCategory (e.g. "Dosseret", "Plancher")
+    // so every board item can find its matching comparable group.
+    const COMPARABLE_CATEGORY_ALIAS_KEYS = [
+        ["dosseret", "dosserets", "tuiles-murales", "murs"],
+        ["plancher", "tuiles-de-sol", "tuiles-plancher"],
+        ["evier", "eviers"],
+        ["armoires", "armoire"],
+        ["comptoirs", "comptoir"],
+        ["poignees", "poignee"],
+        ["toilettes", "toilette"],
+        ["cuisiniere-plaque", "plaque-chauffante", "cuisiniere", "plaque"],
+        ["meuble-lavabo", "type-de-vanite", "type-de-base"],
+        ["comptoir-lavabo", "type-de-comptoir"],
+        ["lavabo", "type-de-lavabo", "materiau-lavabo"]
+    ];
+    const aliasGroupByKey = new Map();
+
+    COMPARABLE_CATEGORY_ALIAS_KEYS.forEach((aliasGroup) => {
+        aliasGroup.forEach((aliasKey) => {
+            aliasGroupByKey.set(aliasKey, aliasGroup);
+        });
+    });
+
+    const registerProductForKey = (categoryKey, product) => {
+        if (!categoryKey) return;
+        const currentGroup = comparableProductsByCategory.get(categoryKey) || [];
+
+        if (!currentGroup.includes(product)) {
+            currentGroup.push(product);
+        }
+
+        comparableProductsByCategory.set(categoryKey, currentGroup);
+    };
 
     (Array.isArray(comparableProducts) ? comparableProducts : []).forEach((product) => {
         const categoryKey = normalizeStudioDossierKey(product?.linkedMaterialCategory || "");
@@ -2243,15 +2322,43 @@ export function buildStudioRoomDossier({
             return;
         }
 
-        const currentGroup = comparableProductsByCategory.get(categoryKey) || [];
-        currentGroup.push(product);
-        comparableProductsByCategory.set(categoryKey, currentGroup);
+        registerProductForKey(categoryKey, product);
+
+        const aliasGroup = aliasGroupByKey.get(categoryKey);
+
+        if (aliasGroup) {
+            aliasGroup.forEach((aliasKey) => registerProductForKey(aliasKey, product));
+        }
     });
+
+    const resolveProductsForBoardItem = (boardItem) => {
+        const direct = comparableProductsByCategory.get(boardItem.key);
+
+        if (direct && direct.length > 0) {
+            return direct;
+        }
+
+        const aliasGroup = aliasGroupByKey.get(boardItem.key);
+
+        if (!aliasGroup) {
+            return [];
+        }
+
+        for (const aliasKey of aliasGroup) {
+            const grouped = comparableProductsByCategory.get(aliasKey);
+
+            if (grouped && grouped.length > 0) {
+                return grouped;
+            }
+        }
+
+        return [];
+    };
 
     const primaryProducts = boardItems
         .map((boardItem) => buildPrimaryProductRecommendation({
             boardItem,
-            products: comparableProductsByCategory.get(boardItem.key) || [],
+            products: resolveProductsForBoardItem(boardItem),
             trackedEntry: trackedEntriesByCategory.get(boardItem.key) || null,
             language
         }))

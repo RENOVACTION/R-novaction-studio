@@ -1,7 +1,9 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { formatLocalizedRange, translateUiLabel } from "../i18n.js";
+import { AideButton } from "./WorkspaceAide.jsx";
+import WorkspaceAide from "./WorkspaceAide.jsx";
 import { buildClientEstimatePresentation } from "../clientEstimatePresentation.js";
-import { buildBudgetRouteCards } from "../estimateRouteCards.js";
+import { buildBudgetRouteCards, buildEstimateScenarios } from "../estimateRouteCards.js";
 import { buildStudioDossierConfidenceCards, buildStudioDossierReinforcementItems } from "../studioDossier.js";
 import { getStudioDossierStatus } from "../workspaceModel.js";
 import {
@@ -23,6 +25,7 @@ import {
 import {
     DEFAULT_API_BASE_URL,
     getStoredApiBaseUrl,
+    getAuthHeaders,
     requestApiWithBaseUrlFallback
 } from "../backendConnection.js";
 import {
@@ -731,6 +734,8 @@ function ContractorPriceInput({ className, hasDraftInput, itemKey, manualAmountI
                 onCommit(itemKey, latestValueRef.current);
             }}
             placeholder={String(suggestedExactAmount)}
+            spellCheck={false}
+            style={{ background: "#ffffff", color: "#1e293b" }}
             type="text"
             value={localValue}
         />
@@ -780,6 +785,8 @@ function ContractorLabelInput({ itemKey, originalLabel, labelOverride, language,
                     setIsEditing(false);
                 }
             }}
+            spellCheck={false}
+            style={{ background: "#ffffff", color: "#1e293b" }}
             type="text"
             value={localLabel}
         />
@@ -830,6 +837,8 @@ function ContractorNoteInput({ itemKey, originalNote, noteOverride, language, de
                 }
             }}
             rows={2}
+            spellCheck={false}
+            style={{ background: "#ffffff", color: "#374151" }}
             value={localNote}
         />
     );
@@ -1085,11 +1094,13 @@ function buildMaterialCardQuantityBadges(categoryName, model, trackedEntry, help
         if (rawAreaSqFt <= 0) return;
 
         const areaWithWaste = Math.ceil(rawAreaSqFt * TILE_WASTE_FACTOR);
-        badges.push({ label: surfaceLabel ? `${surfaceLabel} +10%` : `${unitSqFt} +10%`, value: String(areaWithWaste) });
+        badges.push({ label: surfaceLabel ? `${surfaceLabel} +10%` : `${unitSqFt} +10%`, value: String(areaWithWaste), isSurfaceArea: true, rawAreaSqFt, isOverridden: measurementOverrideSqFt > 0 });
 
         if (coverageSqFtPerUnit > 0) {
-            const unitsNeeded = Math.max(1, Math.ceil(areaWithWaste / coverageSqFtPerUnit));
-            badges.push({ label: `${coverageSqFtPerUnit} ${unitSqFt}/${unitLabel}`, value: `${unitsNeeded} ${unitsNeeded > 1 ? pluralUnitLabel : unitLabel}` });
+            const computedUnits = Math.max(1, Math.ceil(areaWithWaste / coverageSqFtPerUnit));
+            const quantityOverride = Number(trackedEntry?.quantityOverride || 0) || 0;
+            const unitsNeeded = quantityOverride > 0 ? quantityOverride : computedUnits;
+            badges.push({ label: `${coverageSqFtPerUnit} ${unitSqFt}/${unitLabel}`, value: `${unitsNeeded} ${unitsNeeded > 1 ? pluralUnitLabel : unitLabel}`, isOverridden: quantityOverride > 0 });
 
             if (packagePrice > 0) {
                 const totalCost = unitsNeeded * packagePrice;
@@ -1100,25 +1111,34 @@ function buildMaterialCardQuantityBadges(categoryName, model, trackedEntry, help
             badges.push({ label: `${formatPrice(derivedPricePerSqFt)}/${unitSqFt}`, value: formatPrice(totalCost), tone: "accent" });
         }
     };
+    const roomMeasOverrides = model.activeTrackedMaterialProductsState?.measurementOverrides || {};
+    const normalizedCatKey = normalizeTrackedBoardCategoryName(categoryName);
+    const roomLevelOverride = Number(roomMeasOverrides[normalizedCatKey] || 0) || 0;
+    const entryLevelOverride = Number(trackedEntry?.measurementOverrideSqFt || 0) || 0;
+    const measurementOverrideSqFt = roomLevelOverride > 0 ? roomLevelOverride : entryLevelOverride;
 
     if (normalizedCategory.includes("comptoir") || normalizedCategory.includes("countertop")) {
-        const area = Number(countertopPreview?.effectiveSurfaceAreaSqFt || 0);
+        const rawArea = Number(countertopPreview?.effectiveSurfaceAreaSqFt || 0);
+        const area = measurementOverrideSqFt > 0 ? measurementOverrideSqFt : rawArea;
         if (area > 0) {
-            badges.push({ label: unitSqFt, value: area.toFixed(1) });
+            badges.push({ label: unitSqFt, value: area.toFixed(1), isOverridden: measurementOverrideSqFt > 0, isSurfaceArea: true, rawAreaSqFt: area });
             if (derivedPricePerSqFt > 0) {
                 badges.push({ label: `${formatPrice(derivedPricePerSqFt)}/${unitSqFt}`, value: formatPrice(area * derivedPricePerSqFt), tone: "accent" });
             }
         }
     } else if (normalizedCategory.includes("dosseret") || normalizedCategory.includes("backsplash")) {
-        const area = Number(tileState?.backsplashAreaSqFt || 0);
+        const rawArea = Number(tileState?.backsplashAreaSqFt || 0);
+        const area = measurementOverrideSqFt > 0 ? measurementOverrideSqFt : rawArea;
         addTileSurfaceBadges(area, null);
     } else if (normalizedCategory.includes("plancher") || normalizedCategory.includes("floor") || normalizedCategory.includes("couvre-sol")) {
         const floorArea = Number(tileState?.floorAreaSqFt || 0);
         const roomArea = Number(roomMetrics?.areaSqFt || 0);
-        const area = floorArea > 0 ? floorArea : roomArea;
+        const rawArea = floorArea > 0 ? floorArea : roomArea;
+        const area = measurementOverrideSqFt > 0 ? measurementOverrideSqFt : rawArea;
         addTileSurfaceBadges(area, null);
     } else if (normalizedCategory.includes("murale") || normalizedCategory.includes("wall tile") || normalizedCategory.includes("céramique mur")) {
-        const wallArea = Number(tileState?.wallAreaSqFt || 0);
+        const rawWallArea = Number(tileState?.wallAreaSqFt || 0);
+        const wallArea = measurementOverrideSqFt > 0 ? measurementOverrideSqFt : rawWallArea;
         addTileSurfaceBadges(wallArea, language === "en" ? "wall" : "mur");
         const showerArea = Number(tileState?.showerWallAreaSqFt || 0);
         if (showerArea > 0 && showerArea !== wallArea) {
@@ -1194,6 +1214,21 @@ function buildComparableProductPreviewRequestKey(productUrl = "") {
     return String(productUrl || "").trim();
 }
 
+const PRODUCT_PREVIEW_MAX_CONCURRENT = 1;
+let _productPreviewActiveCount = 0;
+const _productPreviewQueue = [];
+
+function _drainProductPreviewQueue() {
+    while (_productPreviewActiveCount < PRODUCT_PREVIEW_MAX_CONCURRENT && _productPreviewQueue.length > 0) {
+        const next = _productPreviewQueue.shift();
+        _productPreviewActiveCount++;
+        next.run().finally(() => {
+            _productPreviewActiveCount--;
+            _drainProductPreviewQueue();
+        });
+    }
+}
+
 async function requestComparableProductPreview(productUrl, apiBaseUrl = "") {
     const requestKey = buildComparableProductPreviewRequestKey(productUrl);
 
@@ -1212,13 +1247,25 @@ async function requestComparableProductPreview(productUrl, apiBaseUrl = "") {
         return comparableProductPreviewRequestCache.get(requestKey);
     }
 
-    const requestPromise = requestApiWithBaseUrlFallback({
-        endpoint: `/api/ai/product-reference-preview?url=${encodeURIComponent(requestKey)}`,
-        activeApiBaseUrl: String(apiBaseUrl || getStoredApiBaseUrl() || DEFAULT_API_BASE_URL).trim(),
-        defaultApiBaseUrl: DEFAULT_API_BASE_URL,
-        storedBaseUrl: getStoredApiBaseUrl(),
-        allowBroadScan: true,
-        unavailableMessage: "Impossible de charger l'aperçu marchand."
+    const requestPromise = new Promise((resolve, reject) => {
+        const runRequest = () => {
+            const previewBaseUrl = String(apiBaseUrl || getStoredApiBaseUrl() || DEFAULT_API_BASE_URL).trim();
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 6000);
+            return getAuthHeaders().then(authHeaders =>
+                fetch(`${previewBaseUrl}/api/ai/product-reference-preview?url=${encodeURIComponent(requestKey)}`, {
+                    signal: controller.signal,
+                    headers: { ...authHeaders }
+                })
+            )
+                .then(r => r.ok ? r.json() : Promise.reject(new Error(r.status + '')))
+                .then(result => resolve({ result, baseUrl: previewBaseUrl }))
+                .catch(reject)
+                .finally(() => clearTimeout(timeoutId));
+        };
+
+        _productPreviewQueue.push({ run: runRequest });
+        _drainProductPreviewQueue();
     })
         .then(({ result, baseUrl }) => {
             const resolvedPreview = mergeComparableProductPreview(
@@ -1306,6 +1353,65 @@ function useComparableProductPreview(productUrl, apiBaseUrl = "") {
         isLoading,
         resolvedApiBaseUrl
     };
+}
+
+// ── Live merchant product search hook ─────────────────────────────────────────
+const _merchantLiveSearchCache = new Map(); // key: `${merchants.join(",")}:${query}`
+
+function useMerchantLiveSearch(query, merchantIds = [], apiBaseUrl = "", enabled = true) {
+    const cacheKey = `${merchantIds.sort().join(",")}:${String(query || "").trim()}`;
+    const [results, setResults] = useState(() => _merchantLiveSearchCache.get(cacheKey) || null);
+    const [isLoading, setIsLoading] = useState(false);
+    const [hasFetched, setHasFetched] = useState(() => _merchantLiveSearchCache.has(cacheKey));
+    const mountedRef = useRef(true);
+
+    useEffect(() => {
+        mountedRef.current = true;
+        return () => { mountedRef.current = false; };
+    }, []);
+
+    useEffect(() => {
+        if (!enabled || !query || !query.trim() || merchantIds.length === 0) return;
+
+        const key = `${merchantIds.slice().sort().join(",")}:${query.trim()}`;
+
+        if (_merchantLiveSearchCache.has(key)) {
+            setResults(_merchantLiveSearchCache.get(key));
+            setHasFetched(true);
+            return;
+        }
+
+        setIsLoading(true);
+
+        const effectiveBase = String(apiBaseUrl || getStoredApiBaseUrl() || DEFAULT_API_BASE_URL).trim();
+
+        requestApiWithBaseUrlFallback(
+            effectiveBase,
+            "/api/ai/merchant-product-search",
+            {
+                method: "POST",
+                headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+                body: JSON.stringify({ query: query.trim(), merchants: merchantIds, maxPerMerchant: 3 })
+            }
+        )
+            .then((resp) => resp.json())
+            .then((data) => {
+                if (!mountedRef.current) return;
+
+                if (data?.success && data?.results) {
+                    _merchantLiveSearchCache.set(key, data.results);
+                    setResults(data.results);
+                }
+            })
+            .catch(() => { /* silently ignore — fallback to link-only */ })
+            .finally(() => {
+                if (!mountedRef.current) return;
+                setIsLoading(false);
+                setHasFetched(true);
+            });
+    }, [query, merchantIds.join(","), apiBaseUrl, enabled]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    return { results, isLoading, hasFetched };
 }
 
 const ComparableCategoryMediaCue = memo(function ComparableCategoryMediaCue({
@@ -1446,10 +1552,22 @@ const ComparableProductPreviewCard = memo(function ComparableProductPreviewCard(
     );
 });
 
-const ComparableSupplierLinkCard = memo(function ComparableSupplierLinkCard({ actions, apiBaseUrl = "", inferredTrackedCategory = "", language = "fr", link }) {
+const ComparableSupplierLinkCard = memo(function ComparableSupplierLinkCard({ actions, apiBaseUrl = "", inferredTrackedCategory = "", language = "fr", link, searchQuery = "" }) {
     if (!link?.href) {
         return null;
     }
+
+    const merchantId = String(link?.supplierId || "").trim();
+    const { results, isLoading } = useMerchantLiveSearch(
+        searchQuery,
+        merchantId ? [merchantId] : [],
+        apiBaseUrl,
+        Boolean(searchQuery && merchantId)
+    );
+
+    const liveProducts = (results && merchantId && Array.isArray(results[merchantId]))
+        ? results[merchantId]
+        : [];
 
     const merchantBadgeEntry = buildComparableMerchantBadgeEntry({
         supplierName: link?.supplierName,
@@ -1459,13 +1577,43 @@ const ComparableSupplierLinkCard = memo(function ComparableSupplierLinkCard({ ac
     const detailNote = String(link?.reasonLabel || "").trim();
     const sourceLabel = shortenTrackedUrl(link?.href || "");
 
+    if (liveProducts.length > 0) {
+        return (
+            <div className="merchant-live-lane">
+                <div className="merchant-live-lane-header">
+                    <TrackedMerchantBadge apiBaseUrl={apiBaseUrl} entry={merchantBadgeEntry} />
+                    <strong className="merchant-live-lane-name">{displayTitle}</strong>
+                    {detailNote ? <span className="merchant-live-lane-reason">{detailNote}</span> : null}
+                    <a className="merchant-live-lane-see-all" href={link.href} rel="noreferrer" target="_blank">
+                        {language === "en" ? "See all →" : "Voir tout →"}
+                    </a>
+                </div>
+                <div className="merchant-live-product-grid">
+                    {liveProducts.map((product, idx) => (
+                        <MerchantLiveProductCard
+                            actions={actions}
+                            inferredTrackedCategory={inferredTrackedCategory}
+                            key={`${merchantId}-${idx}`}
+                            language={language}
+                            product={product}
+                        />
+                    ))}
+                </div>
+            </div>
+        );
+    }
+
     return (
         <article className="supplier-link-row comparable-supplier-card">
             <div className="comparable-supplier-card-body">
                 <div className="comparable-supplier-card-copy">
                     <div className="comparable-supplier-card-topline">
                         <TrackedMerchantBadge apiBaseUrl={apiBaseUrl} entry={merchantBadgeEntry} />
-                        <span className="material-card-recommendation-pill">{language === "en" ? "Merchant lane" : "Voie marchande"}</span>
+                        <span className="material-card-recommendation-pill">
+                            {isLoading
+                                ? (language === "en" ? "Loading products…" : "Chargement produits…")
+                                : (language === "en" ? "Merchant lane" : "Voie marchande")}
+                        </span>
                     </div>
                     <strong className="comparable-supplier-card-title">{displayTitle}</strong>
                     {detailNote ? <p className="comparable-supplier-card-reason">{detailNote}</p> : null}
@@ -1483,6 +1631,78 @@ const ComparableSupplierLinkCard = memo(function ComparableSupplierLinkCard({ ac
         </article>
     );
 });
+
+// ── Live product card — shown when backend returns actual products ─────────────
+const MerchantLiveProductCard = memo(function MerchantLiveProductCard({ actions, inferredTrackedCategory = "", language = "fr", product }) {
+    if (!product?.productUrl) return null;
+
+    const name = String(product.name || "").trim();
+    const price = String(product.price || "").trim();
+    const imageUrl = String(product.imageUrl || "").trim();
+    const productUrl = String(product.productUrl || "").trim();
+
+    return (
+        <article className="merchant-live-product-card">
+            <a className={`merchant-live-product-media-shell${imageUrl ? "" : " is-empty"}`} href={productUrl} rel="noreferrer" target="_blank">
+                {imageUrl ? (
+                    <img
+                        alt={name}
+                        className="merchant-live-product-media"
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        src={imageUrl}
+                    />
+                ) : (
+                    <span className="merchant-live-product-media-placeholder" aria-hidden="true">🏷️</span>
+                )}
+                {price ? <span className="merchant-live-product-price-badge">{price}</span> : null}
+            </a>
+            <div className="merchant-live-product-copy">
+                <strong className="merchant-live-product-name">{name}</strong>
+                <div className="merchant-live-product-actions">
+                    <a className="secondary-action-button" href={productUrl} rel="noreferrer" target="_blank">
+                        {language === "en" ? "View" : "Voir"}
+                    </a>
+                    {inferredTrackedCategory && productUrl ? (
+                        <button
+                            className="secondary-action-button"
+                            onClick={() => actions.onTrackMaterialProduct(
+                                inferredTrackedCategory,
+                                productUrl,
+                                "market-reference",
+                                { productTitle: name, imageSource: imageUrl, price, merchantName: product.merchantName || "" }
+                            )}
+                            type="button"
+                        >
+                            {language === "en" ? "Link" : "Lier"}
+                        </button>
+                    ) : null}
+                </div>
+            </div>
+        </article>
+    );
+});
+
+const MATERIAL_CATEGORY_ICONS = {
+    armoires: "🗄️", comptoirs: "🪨", dosserets: "🔲", dosseret: "🔲",
+    plancher: "🪵", évier: "🚰", robinetterie: "🚿", poignées: "🔘",
+    luminaires: "💡", luminaire: "💡", éclairage: "💡", peinture: "🎨",
+    tuiles: "🧱", céramique: "🧱", miroir: "🪞", miroirs: "🪞",
+    vanité: "🪞", toilette: "🚽", baignoire: "🛁", douche: "🚿",
+    fenêtres: "🪟", rideaux: "🪟", stores: "🪟", moulures: "📏",
+    quincaillerie: "🔩", accessoires: "✨", rangement: "📦",
+    ventilation: "🌀", hotte: "🌀", électroménagers: "🏠",
+    default: "🏷️"
+};
+
+function getMaterialCategoryIcon(categoryName) {
+    const key = String(categoryName || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    for (const [k, v] of Object.entries(MATERIAL_CATEGORY_ICONS)) {
+        const norm = k.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        if (key.includes(norm) || norm.includes(key)) return v;
+    }
+    return MATERIAL_CATEGORY_ICONS.default;
+}
 
 const TrackedMaterialSpotlightCard = memo(function TrackedMaterialSpotlightCard({ apiBaseUrl = "", entry, helpers, language = "fr", revealDelayMs = 120 }) {
     const trackedImageUrl = buildTrackedProductPreviewImageUrl(entry, apiBaseUrl);
@@ -2200,7 +2420,7 @@ function buildTrackedMaterialImageActionLabel(hasImage, language = "fr") {
         : (language === "en" ? "Add product image" : "Ajouter l'image produit");
 }
 
-function normalizeTrackedBoardCategoryName(categoryName = "") {
+export function normalizeTrackedBoardCategoryName(categoryName = "") {
     const normalizedCategory = normalizeStudioMaterialKey(categoryName);
 
     if (["type de meuble lavabo", "type de base", "meuble lavabo", "meuble vanite", "meuble vanité", "vanite", "vanité"].includes(normalizedCategory)) {
@@ -2823,10 +3043,77 @@ function StudioDisclosure({ title, caption, defaultOpen = false, children, tone 
                     <strong>{title}</strong>
                     {caption ? <span>{caption}</span> : null}
                 </div>
-                <span className="app-disclosure-toggle">Afficher</span>
+                <span className="app-disclosure-toggle" aria-hidden="true">
+                    <span className="app-disclosure-toggle-when-closed">Afficher</span>
+                    <span className="app-disclosure-toggle-when-open">Masquer</span>
+                </span>
             </summary>
             <div className="app-disclosure-content">{children}</div>
         </details>
+    );
+}
+
+// ─── EstimateScenarioBlock ────────────────────────────────────────────────────
+// Renders the 3-scenario block (optimistic / probable / pessimistic) with
+// risk reasons per column. Pure display — no side effects.
+function EstimateScenarioBlock({ scenarios, language }) {
+    if (!scenarios) return null;
+    const isEn = language === "en";
+    const title = isEn ? "Budget scenarios" : "Scénarios budgétaires";
+    const subtitle = isEn
+        ? "Actual cost depends on site conditions, hidden work, and permit needs."
+        : "Le coût réel dépend de l'état du chantier, des travaux cachés et des permis.";
+
+    const cols = [scenarios.optimistic, scenarios.probable, scenarios.pessimistic];
+
+    return (
+        <div className="est-scenario-block">
+            <div className="est-scenario-header">
+                <span className="est-scenario-title">{title}</span>
+                <span className="est-scenario-subtitle">{subtitle}</span>
+            </div>
+            <div className="est-scenario-grid">
+                {cols.map((col) => (
+                    <div
+                        key={col.label}
+                        className={`est-scenario-col${col.highlighted ? " est-scenario-col--highlighted" : ""}`}
+                        style={{ "--sc-color": col.color }}
+                    >
+                        <div className="est-scenario-col-label">{col.label}</div>
+                        <div className="est-scenario-col-value">{col.value}</div>
+                        <ul className="est-scenario-reasons">
+                            {col.reasons.map((r) => (
+                                <li key={r} className="est-scenario-reason">{r}</li>
+                            ))}
+                        </ul>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+// ─── EstimateDeltaBanner ──────────────────────────────────────────────────────
+// Compact banner comparing modification estimate mid vs original estimate mid.
+// Shows absolute delta + % with colour-coded arrow.
+function EstimateDeltaBanner({ delta, formatCurrency, language }) {
+    if (!delta) return null;
+    const { diff, pct, origMid } = delta;
+    const isPos = diff >= 0;
+    const sign = isPos ? "+" : "−";
+    const absAmt = formatCurrency(Math.abs(diff));
+    const absPct = Math.abs(pct);
+    const origFmt = formatCurrency(origMid);
+    const label = language === "en"
+        ? `vs. initial estimate (${origFmt} mid)`
+        : `vs. estimé initial (${origFmt} médian)`;
+    return (
+        <div className={`est-delta-banner${isPos ? " est-delta-banner--up" : " est-delta-banner--down"}`}>
+            <span className="est-delta-arrow" aria-hidden="true">{isPos ? "↑" : "↓"}</span>
+            <span className="est-delta-amount">{sign}{absAmt}</span>
+            <span className="est-delta-pct">({sign}{absPct}%)</span>
+            <span className="est-delta-label">{label}</span>
+        </div>
     );
 }
 
@@ -2844,6 +3131,77 @@ function buildBriefPreview(text, language) {
     }
 
     return `${normalizedText.slice(0, 217).trim()}...`;
+}
+
+// ─── EstimateAssumptionsPanel ─────────────────────────────────────────────────
+// Contractor-facing panel showing: confidence badge, pricing scenario scope
+// zones, and top price drivers extracted from estimateDecisionContext.
+const SEVERITY_COLOR = { high: "#f87171", medium: "#fbbf24", low: "#94a3b8" };
+const CONF_COLOR = { high: "#4ade80", medium: "#fbbf24", moderate: "#fbbf24", low: "#f87171" };
+
+function EstimateAssumptionsPanel({ estimate, language }) {
+    const ctx = estimate?.estimateDecisionContext;
+    if (!ctx) return null;
+
+    const isEn = language === "en";
+    const confidence = ctx.decisionConfidence || null;
+    const scenario = ctx.pricingScenario || null;
+    const drivers = Array.isArray(ctx.primaryPriceDrivers) ? ctx.primaryPriceDrivers.slice(0, 4) : [];
+    const hiddenCount = Array.isArray(ctx.hiddenWorkTriggers) ? ctx.hiddenWorkTriggers.length : 0;
+
+    const confKey = String(confidence?.level || "").toLowerCase();
+    const confColor = CONF_COLOR[confKey] || "#94a3b8";
+
+    if (!confidence && !scenario && drivers.length === 0) return null;
+
+    return (
+        <div className="est-assumptions-panel">
+            <div className="est-assumptions-header">
+                <span className="est-assumptions-title">
+                    {isEn ? "Estimate assumptions" : "Hypothèses de l'estimé"}
+                </span>
+                {confidence?.label && (
+                    <span className="est-assumptions-conf-badge" style={{ color: confColor, borderColor: confColor + "44", background: confColor + "11" }}>
+                        {confidence.label}
+                    </span>
+                )}
+                {hiddenCount > 0 && (
+                    <span className="est-assumptions-hidden-pill">
+                        {hiddenCount} {isEn ? "hidden work risk" + (hiddenCount > 1 ? "s" : "") : "risque" + (hiddenCount > 1 ? "s" : "") + " caché" + (hiddenCount > 1 ? "s" : "")}
+                    </span>
+                )}
+            </div>
+            {confidence?.summary && (
+                <p className="est-assumptions-conf-summary">{confidence.summary}</p>
+            )}
+            {scenario?.includedScopeLabels?.length > 0 && (
+                <div className="est-assumptions-zones">
+                    {scenario.includedScopeLabels.map((z) => (
+                        <span key={z} className="est-assumptions-zone-chip">{z}</span>
+                    ))}
+                </div>
+            )}
+            {drivers.length > 0 && (
+                <ul className="est-assumptions-drivers">
+                    {drivers.map((d) => (
+                        <li key={d.id || d.label} className="est-assumptions-driver">
+                            <span
+                                className="est-assumptions-driver-dot"
+                                style={{ background: SEVERITY_COLOR[d.severity] || "#94a3b8" }}
+                                aria-hidden="true"
+                            />
+                            <div className="est-assumptions-driver-body">
+                                <span className="est-assumptions-driver-label">{d.label}</span>
+                                {d.detail && (
+                                    <span className="est-assumptions-driver-detail">{d.detail}</span>
+                                )}
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
 }
 
 function StudioHeroCard({ budgetLabel, ctaLabel, note, onPrimaryAction, rangeLabel, statusPill }) {
@@ -3358,6 +3716,7 @@ function ComparableMarketGrid({ actions, apiBaseUrl = "", helpers, language, pro
                                                 key={`${product.title}-${link.supplierName}`}
                                                 language={language}
                                                 link={link}
+                                                searchQuery={product.generatedSearchQuery || ""}
                                             />
                                         ))}
                                     </div>
@@ -3448,6 +3807,8 @@ function buildFixtureLibraryGroups(fixtures = []) {
 }
 
 function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, language, workspaceVariant = "studio" }) {
+    const [isStudioAideOpen, setIsStudioAideOpen] = useState(false);
+    const swapPhotoInputRef = useRef(null);
     const tx = (value) => translateUiLabel(language, value);
     const isContractorView = model.viewMode === viewModes.contractor;
     const isClientView = model.viewMode === viewModes.client;
@@ -3555,6 +3916,29 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
         language,
         variant: "modification"
     }), [displayedModificationEstimate, model.activeClientBudgetScenario, activeConceptDirectionId, helpers.formatCurrency, language]);
+
+    const activeEstimateScenarios = useMemo(() => buildEstimateScenarios({
+        estimate: model.activeEstimate || {},
+        formatCurrency: helpers.formatCurrency,
+        language
+    }), [model.activeEstimate, helpers.formatCurrency, language]);
+
+    const modificationEstimateScenarios = useMemo(() => buildEstimateScenarios({
+        estimate: displayedModificationEstimate || {},
+        formatCurrency: helpers.formatCurrency,
+        language
+    }), [displayedModificationEstimate, helpers.formatCurrency, language]);
+
+    // Delta: modification estimate mid vs original estimate mid (for real-time diff banner)
+    const estimateMidDelta = useMemo(() => {
+        const origMid = model.activeEstimate?.clientFacingMid || model.activeEstimate?.mid || 0;
+        const modMid = displayedModificationEstimate?.clientFacingMid || displayedModificationEstimate?.mid || 0;
+        if (!origMid || !modMid) return null;
+        const diff = Math.round(modMid - origMid);
+        const pct = Math.round((diff / origMid) * 100);
+        return { diff, pct, origMid, modMid };
+    }, [model.activeEstimate, displayedModificationEstimate]);
+
     const countertopAreaPreviewValue = model.activeCountertopMeasurementState.useManual
         && model.activeCountertopMeasurementPreview?.usedManualMeasurements
         && Number.isFinite(model.activeCountertopMeasurementPreview.effectiveSurfaceAreaSqFt)
@@ -3739,11 +4123,18 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
     const visibleMaterialBoardCategoryKeys = useMemo(() => new Set(materialBoardItems
         .map((item) => normalizeTrackedBoardCategoryName(item?.categoryName || ""))
         .filter(Boolean)), [materialBoardItems]);
-    const trackedBoardLinkedCount = materialBoardItems.filter((item) => Boolean(findTrackedMaterialEntryForCategory(trackedMaterialProducts, item?.categoryName))).length;
-    const trackedBoardUnlinkedItems = materialBoardItems.filter((item) => !findTrackedMaterialEntryForCategory(trackedMaterialProducts, item?.categoryName));
-    const materialCoverageRatio = materialBoardItems.length > 0 ? trackedBoardLinkedCount / materialBoardItems.length : 0;
-    const materialCoverageLabel = materialBoardItems.length > 0
-        ? `${trackedBoardLinkedCount}/${materialBoardItems.length}`
+    /* Coverage stats only count cards that are actually shown on the board
+       (hidden categories are excluded so deleting a card decreases the
+       denominator and the budget headline matches what the user sees). */
+    const visibleBoardItemsForCoverage = useMemo(() => materialBoardItems.filter((item) => {
+        const categoryKey = normalizeTrackedBoardCategoryName(item?.categoryName || "");
+        return !hiddenMaterialCategoryKeys.has(categoryKey);
+    }), [materialBoardItems, hiddenMaterialCategoryKeys]);
+    const trackedBoardLinkedCount = visibleBoardItemsForCoverage.filter((item) => Boolean(findTrackedMaterialEntryForCategory(trackedMaterialProducts, item?.categoryName))).length;
+    const trackedBoardUnlinkedItems = visibleBoardItemsForCoverage.filter((item) => !findTrackedMaterialEntryForCategory(trackedMaterialProducts, item?.categoryName));
+    const materialCoverageRatio = visibleBoardItemsForCoverage.length > 0 ? trackedBoardLinkedCount / visibleBoardItemsForCoverage.length : 0;
+    const materialCoverageLabel = visibleBoardItemsForCoverage.length > 0
+        ? `${trackedBoardLinkedCount}/${visibleBoardItemsForCoverage.length}`
         : "0";
     const availableExtraTrackedCategorySuggestions = extraTrackedCategorySuggestions.filter((categoryName) => {
         const normalizedCategoryKey = normalizeTrackedBoardCategoryName(categoryName);
@@ -3799,10 +4190,12 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
     const [activeStudioBoardView, setActiveStudioBoardView] = useState("budget");
     const [activePreparationBoardView, setActivePreparationBoardView] = useState("board");
     const [materialProductDraftsByCategory, setMaterialProductDraftsByCategory] = useState({});
-    const [extraTrackedProductDraft, setExtraTrackedProductDraft] = useState({ categoryName: "", url: "" });
+    const [extraTrackedProductDraft, setExtraTrackedProductDraft] = useState({ categoryName: "", url: "", productTitle: "", price: "", sourceImage: "" });
     const [expandedMaterialCategoryKey, setExpandedMaterialCategoryKey] = useState("");
     const [isExtraMerchantDockExpanded, setIsExtraMerchantDockExpanded] = useState(false);
-    const [materialBoardFilter, setMaterialBoardFilter] = useState("all");
+    const [materialBoardFilter, setMaterialBoardFilter] = useState("linked");
+    const [editingMaterialCategoryKey, setEditingMaterialCategoryKey] = useState("");
+    const [editingDraft, setEditingDraft] = useState({ productTitle: "", summary: "", price: "", sourceImage: "" });
     const cabinetMeasurementSummary = model.activeEstimate?.cabinetEstimateSummary?.summaryLines || [];
     const hasTechnicalEstimateContent = Boolean(
         model.activeTechnicalPhotoAnalysis
@@ -3834,31 +4227,100 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
         roomKind: preparationBudgetRoomKind
     });
     const preparationMaterialBudgetEntryMap = new Map(preparationMaterialBudgetModel.entries.map((entry) => [entry.categoryKey, entry]));
-    const preparationLinkedBudgetTracker = (() => {
-        if (!canShowEstimateContent || !preparationMaterialBudgetModel.materialTotals) {
+    // When the pro has edited the line-by-line pricing editor, derive material/labor/total
+    // budgets from those exact amounts so every price card and tracker reflects the edits.
+    const contractorPricingHasEdits = Boolean(contractorPricingDraft.hasManualOverrides || contractorPricingDraft.isConfirmed);
+    const contractorBudgetTotals = (() => {
+        if (!contractorPricingHasEdits) {
             return null;
         }
-        const materialMid = getPreparationBudgetRangeMid(preparationMaterialBudgetModel.materialTotals);
-        if (materialMid <= 0) { return null; }
+        const rows = Array.isArray(contractorPricingDraft.rows) ? contractorPricingDraft.rows : [];
+        let materialsSum = 0;
+        let laborSum = 0;
+        rows.forEach((row) => {
+            const amount = Number(row?.exactAmount || 0) || 0;
+            const meta = helpers.getEstimateCategoryTypeMeta
+                ? helpers.getEstimateCategoryTypeMeta(row?.label, row)
+                : { key: row?.categoryType };
+            if (meta?.key === "materials" || meta?.key === "accessoires") {
+                materialsSum += amount;
+            } else {
+                laborSum += amount;
+            }
+        });
+        const exactTotal = Number(contractorPricingDraft.exactTotal || (materialsSum + laborSum)) || 0;
+        return {
+            materialsRange: { low: materialsSum, high: materialsSum },
+            laborRange: { low: laborSum, high: laborSum },
+            totalRange: { low: exactTotal, high: exactTotal }
+        };
+    })();
+    const heroMaterialTotals = contractorBudgetTotals?.materialsRange || preparationMaterialBudgetModel.materialTotals;
+    const heroLaborTotals = contractorBudgetTotals?.laborRange || preparationMaterialBudgetModel.laborTotals;
+    const heroTotalRange = contractorBudgetTotals?.totalRange || preparationMaterialBudgetModel.totalRange;
+    const preparationLinkedBudgetTracker = (() => {
+        if (!canShowEstimateContent) {
+            return null;
+        }
+        /* The linked finish products are budgeted against the "Visible finish
+           allocation" (provision finitions liée), not against the post-edit
+           materials subtotal. The materials subtotal is the contractor's full
+           materials line which may net out finish allowances differently and
+           therefore reads as a false overrun. Prefer the visible-finish range
+           when available and fall back to the materials range only if no
+           per-board allocation exists. */
+        const allocationRange = preparationMaterialBudgetModel?.visibleBoardMaterialTotals || null;
+        const allocationMid = allocationRange ? getPreparationBudgetRangeMid(allocationRange) : 0;
+        const fallbackRange = heroMaterialTotals || null;
+        const fallbackMid = fallbackRange ? getPreparationBudgetRangeMid(fallbackRange) : 0;
+        const plannedRange = allocationMid > 0 ? allocationRange : fallbackRange;
+        const plannedMid = allocationMid > 0 ? allocationMid : fallbackMid;
+        if (!plannedRange || plannedMid <= 0) { return null; }
+        const plannedLow = Number(plannedRange?.low || 0) || 0;
+        const plannedHigh = Number(plannedRange?.high || 0) || plannedMid;
+        /* Restrict the tracker to entries whose card is still visible on the board.
+           Hiding a card via the ✕ button must remove it from this rollup. */
+        const visibleCategoryKeys = new Set(visibleBoardItemsForCoverage
+            .map((item) => normalizeTrackedBoardCategoryName(item?.categoryName || ""))
+            .filter(Boolean));
         let linkedTotal = 0;
         let linkedCount = 0;
         trackedMaterialProducts.forEach((entry) => {
+            const entryKey = normalizeTrackedBoardCategoryName(entry?.categoryName || "");
+            if (entryKey && !visibleCategoryKeys.has(entryKey)) return;
             const exactPrice = Number(entry?.exactPrice || 0) || 0;
             if (exactPrice > 0) {
                 linkedTotal += exactPrice;
                 linkedCount += 1;
             }
         });
-        const delta = linkedCount > 0 ? Math.round(linkedTotal - materialMid) : 0;
+        /* Within the [low, high] planned range we treat the spend as on-budget
+           (delta = 0). Only count an overrun above the high bound, and savings
+           below the low bound. This keeps the bar from screaming "dépassement"
+           when the user is sitting comfortably inside the allocation range. */
+        let delta = 0;
+        let isOverBudget = false;
+        if (linkedCount > 0) {
+            if (linkedTotal > plannedHigh) {
+                delta = Math.round(linkedTotal - plannedHigh);
+                isOverBudget = true;
+            } else if (linkedTotal < plannedLow) {
+                delta = Math.round(linkedTotal - plannedLow);
+                isOverBudget = false;
+            } else {
+                delta = 0;
+                isOverBudget = false;
+            }
+        }
         return {
-            plannedMid: materialMid,
-            plannedRange: preparationMaterialBudgetModel.materialTotals,
+            plannedMid,
+            plannedRange,
             linkedTotal: Math.round(linkedTotal),
             linkedCount,
-            totalItems: materialBoardItems.length,
+            totalItems: visibleBoardItemsForCoverage.length,
             delta,
-            isOverBudget: delta > 0,
-            fillRatio: materialMid > 0 ? Math.min(linkedTotal / materialMid, 1.5) : 0
+            isOverBudget,
+            fillRatio: plannedMid > 0 ? Math.min(linkedTotal / plannedMid, 1.5) : 0
         };
     })();
     const preparationDecisionConfidence = preparationEstimate?.estimateDecisionContext?.decisionConfidence || preparationEstimate?.estimateConfidence || null;
@@ -3982,22 +4444,36 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                 : `${trackedProductsErrorCount} produit${trackedProductsErrorCount > 1 ? "s liés demandent" : " lié demande"} une nouvelle analyse.`)
             : ""
     ]).slice(0, 3);
+    const heroBudgetEditedDetailFr = contractorPricingDraft.isConfirmed
+        ? "Total exact confirmé par l'entrepreneur dans l'éditeur poste par poste."
+        : "Total ajusté par l'entrepreneur via l'éditeur poste par poste (provisoire).";
+    const heroBudgetEditedDetailEn = contractorPricingDraft.isConfirmed
+        ? "Exact total confirmed by the contractor in the line-by-line editor."
+        : "Total adjusted by the contractor in the line-by-line editor (draft).";
     const preparationBudgetSummaryCards = canShowEstimateContent ? [
-        preparationMaterialBudgetModel.materialTotals ? {
+        heroMaterialTotals ? {
             key: "materials",
             label: language === "en" ? "Materials subtotal" : "Sous-total matériaux",
-            value: helpers.formatCostRange(preparationMaterialBudgetModel.materialTotals),
-            detail: language === "en"
-                ? "Finish supply, fixtures, and material-side allowances already carried in the estimate."
-                : "Fournitures, finis, appareils et provisions côté matériaux déjà portés dans l'estimé."
+            value: helpers.formatCostRange(heroMaterialTotals),
+            detail: contractorBudgetTotals
+                ? (language === "en"
+                    ? "Materials side after the contractor's line-by-line adjustments."
+                    : "Côté matériaux après ajustements poste par poste de l'entrepreneur.")
+                : (language === "en"
+                    ? "Finish supply, fixtures, and material-side allowances already carried in the estimate."
+                    : "Fournitures, finis, appareils et provisions côté matériaux déjà portés dans l'estimé.")
         } : null,
-        preparationMaterialBudgetModel.laborTotals ? {
+        heroLaborTotals ? {
             key: "labor",
             label: language === "en" ? "Labor subtotal" : "Sous-total main-d'oeuvre",
-            value: helpers.formatCostRange(preparationMaterialBudgetModel.laborTotals),
-            detail: language === "en"
-                ? "Demolition, installation, chantier coordination, and adjustment work."
-                : "Démolition, pose, coordination chantier et ajustements de main-d'oeuvre."
+            value: helpers.formatCostRange(heroLaborTotals),
+            detail: contractorBudgetTotals
+                ? (language === "en"
+                    ? "Labor side after the contractor's line-by-line adjustments."
+                    : "Côté main-d'oeuvre après ajustements poste par poste de l'entrepreneur.")
+                : (language === "en"
+                    ? "Demolition, installation, chantier coordination, and adjustment work."
+                    : "Démolition, pose, coordination chantier et ajustements de main-d'oeuvre.")
         } : null,
         preparationMaterialBudgetModel.visibleBoardMaterialTotals && preparationMaterialBudgetModel.boardItemCount > 0 ? {
             key: "board-visible",
@@ -4007,11 +4483,13 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                 ? `${preparationMaterialBudgetModel.boardBudgetedCount}/${preparationMaterialBudgetModel.boardItemCount} board items already carry a linked finish allowance.`
                 : `${preparationMaterialBudgetModel.boardBudgetedCount}/${preparationMaterialBudgetModel.boardItemCount} postes de planche portent déjà une provision finitions liée.`
         } : null,
-        preparationMaterialBudgetModel.totalRange ? {
+        heroTotalRange ? {
             key: "total",
             label: language === "en" ? "Current total" : "Total actuel",
-            value: helpers.formatCostRange(preparationMaterialBudgetModel.totalRange),
-            detail: preparationMaterialBudgetModel.businessTotals
+            value: helpers.formatCostRange(heroTotalRange),
+            detail: contractorBudgetTotals
+                ? (language === "en" ? heroBudgetEditedDetailEn : heroBudgetEditedDetailFr)
+                : preparationMaterialBudgetModel.businessTotals
                 ? (language === "en"
                     ? "Includes the active business frame before the final submission is frozen."
                     : "Inclut le cadre entreprise actif avant le gel final de la soumission.")
@@ -4108,10 +4586,12 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
 
     useEffect(() => {
         setMaterialProductDraftsByCategory({});
-        setExtraTrackedProductDraft({ categoryName: "", url: "" });
+        setExtraTrackedProductDraft({ categoryName: "", url: "", productTitle: "", price: "", sourceImage: "" });
         setExpandedMaterialCategoryKey("");
         setIsExtraMerchantDockExpanded(false);
-        setMaterialBoardFilter("all");
+        setMaterialBoardFilter("linked");
+        setEditingMaterialCategoryKey("");
+        setEditingDraft({ productTitle: "", summary: "", price: "", sourceImage: "" });
     }, [model.targetRoomKind]);
 
     useEffect(() => {
@@ -4304,13 +4784,149 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
     function handleTrackExtraMerchantReference() {
         const categoryName = String(extraTrackedProductDraft.categoryName || "").trim();
         const nextUrl = String(extraTrackedProductDraft.url || "").trim();
+        const productTitle = String(extraTrackedProductDraft.productTitle || "").trim();
+        const price = String(extraTrackedProductDraft.price || "").trim();
+        const sourceImage = String(extraTrackedProductDraft.sourceImage || "").trim();
 
-        if (!categoryName || !nextUrl) {
-            return;
+        if (!categoryName) return;
+
+        /* If the user previously hid this category from the board, the
+           card would still be filtered out by hiddenMaterialCategoryKeys
+           even after re-adding it. Always restore visibility first so
+           the new card actually shows. */
+        const restoredCategoryKey = normalizeTrackedBoardCategoryName(categoryName);
+        if (restoredCategoryKey && typeof actions.onRestoreMaterialBoardItem === "function") {
+            actions.onRestoreMaterialBoardItem(restoredCategoryKey);
         }
 
-        actions.onTrackMaterialProduct(categoryName, nextUrl, "manual");
-        setExtraTrackedProductDraft({ categoryName: "", url: "" });
+        /* Always create the manual entry first so the card is guaranteed
+           to land on the board, regardless of any URL analysis that might
+           follow. The optional URL scrape later just enriches the same
+           entry \u2014 it never gates whether the card appears. */
+        if (typeof actions.onAddManualTrackedMaterialFinish === "function") {
+            actions.onAddManualTrackedMaterialFinish({
+                categoryName,
+                productTitle,
+                price,
+                sourceImage,
+                sourceUrl: nextUrl,
+                url: nextUrl
+            });
+        }
+
+        /* Reset the draft + close the dock immediately so the user gets
+           visual feedback the click was registered. */
+        setExtraTrackedProductDraft({ categoryName: "", url: "", productTitle: "", price: "", sourceImage: "" });
+        setIsExtraMerchantDockExpanded(false);
+        /* Force the board filter to "all" so the freshly-added card is
+           never hidden by a previously-selected filter (ready / attention
+           / linked). The user always wants to SEE the thing they just
+           added. */
+        setMaterialBoardFilter("all");
+
+        /* Defer the optional URL scrape one microtask so the manual entry
+           has already been committed to React state. Otherwise the URL
+           handler may read stale state and the analyse step skips.
+
+           IMPORTANT \u2014 only run the background scrape when the user did
+           NOT already supply title/price/photo manually. If they pasted
+           URL + photo + title together, they already have authoritative
+           data; running the scraper afterward would clobber the fresh
+           manual data with whatever it pulled from the merchant page
+           (often stale cache or a different listing) and the user would
+           see the OLD item instead of what they just typed. */
+        const userSuppliedManualData = Boolean(productTitle || price || sourceImage);
+        if (nextUrl && !userSuppliedManualData && typeof actions.onTrackMaterialProduct === "function") {
+            setTimeout(() => {
+                try {
+                    actions.onTrackMaterialProduct(categoryName, nextUrl, "manual");
+                } catch (_error) {
+                    /* Network or analysis errors must not undo the manual
+                       card that already landed on the board. */
+                }
+            }, 60);
+        }
+    }
+
+    function handleExtraTrackedProductImageFile(event) {
+        const file = event?.target?.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (loadEvent) => {
+            const dataUrl = String(loadEvent?.target?.result || "").trim();
+            if (dataUrl) {
+                handleExtraTrackedProductDraftChange("sourceImage", dataUrl);
+            }
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function openMaterialCardEditor(materialCardKey, trackedEntry) {
+        setEditingMaterialCategoryKey(materialCardKey);
+        setEditingDraft({
+            productTitle: String(trackedEntry?.productTitle || "").trim(),
+            summary: String(trackedEntry?.summary || "").trim(),
+            price: String(trackedEntry?.price || (trackedEntry?.exactPrice ? String(trackedEntry.exactPrice) : "")).trim(),
+            sourceImage: String(trackedEntry?.sourceImage || "").trim()
+        });
+    }
+
+    function closeMaterialCardEditor() {
+        setEditingMaterialCategoryKey("");
+        setEditingDraft({ productTitle: "", summary: "", price: "", sourceImage: "" });
+    }
+
+    function handleEditingDraftChange(fieldName, nextValue) {
+        setEditingDraft((current) => ({ ...current, [fieldName]: nextValue }));
+    }
+
+    function handleEditingDraftImageFile(event) {
+        const file = event?.target?.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (loadEvent) => {
+            const dataUrl = String(loadEvent?.target?.result || "").trim();
+            if (dataUrl) {
+                handleEditingDraftChange("sourceImage", dataUrl);
+            }
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function commitMaterialCardEditor(materialCardKey, item, trackedEntry) {
+        const productTitle = String(editingDraft.productTitle || "").trim();
+        const summary = String(editingDraft.summary || "").trim();
+        const price = String(editingDraft.price || "").trim();
+        const sourceImage = String(editingDraft.sourceImage || "").trim();
+
+        if (trackedEntry && typeof actions.onUpdateTrackedMaterialEntryField === "function") {
+            // Existing entry — push field updates.
+            if (productTitle !== String(trackedEntry.productTitle || "").trim()) {
+                actions.onUpdateTrackedMaterialEntryField(trackedEntry.id, "productTitle", productTitle);
+            }
+            if (summary !== String(trackedEntry.summary || "").trim()) {
+                actions.onUpdateTrackedMaterialEntryField(trackedEntry.id, "summary", summary);
+            }
+            if (price !== String(trackedEntry.price || "").trim()) {
+                actions.onUpdateTrackedMaterialEntryField(trackedEntry.id, "price", price);
+            }
+            if (sourceImage !== String(trackedEntry.sourceImage || "").trim()) {
+                actions.onUpdateTrackedMaterialEntryField(trackedEntry.id, "sourceImage", sourceImage);
+            }
+        } else if (item?.categoryName && typeof actions.onAddManualTrackedMaterialFinish === "function") {
+            // No tracked entry yet — create a manual one for this board slot.
+            if (productTitle || summary || price || sourceImage) {
+                actions.onAddManualTrackedMaterialFinish({
+                    categoryName: item.categoryName,
+                    productTitle,
+                    summary,
+                    price,
+                    sourceImage
+                });
+            }
+        }
+
+        closeMaterialCardEditor();
     }
 
             const materialBoardFilterOptions = [
@@ -4893,6 +5509,7 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                             />
                         ))}
                     </div>
+                    <AideButton language={language} onClick={() => setIsStudioAideOpen(true)} />
                 </div>
             ) : null}
             {isPreparationWorkspace ? (
@@ -4917,8 +5534,10 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                             />
                         ))}
                     </div>
+                    <AideButton language={language} onClick={() => setIsStudioAideOpen(true)} />
                 </div>
             ) : null}
+            <WorkspaceAide workspaceId={isPreparationWorkspace ? "prepare-estimate" : "studio"} language={language} isOpen={isStudioAideOpen} onClose={() => setIsStudioAideOpen(false)} />
             {activeRetainedGenerationDecision ? (
                 <StudioRetainedDecisionCard
                     actionLabel={!model.hasFreshSubmissionAnalysis && activeRetainedGenerationDecision.mode !== "submission"
@@ -4967,6 +5586,30 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                                     {model.activeMaterialBoardValidationLabel ? <span className="shape-indicator-pill">{model.activeMaterialBoardValidationLabel}</span> : null}
                                     <span className="shape-indicator-pill">{language === "en" ? `${materialBoardItems.length} items` : `${materialBoardItems.length} postes`}</span>
                                 </div>
+                                {config.roomTierHints?.[model.targetRoomKind] ? (
+                                    <div style={{ display: "flex", alignItems: "center", gap: "6px", marginLeft: "auto", flexWrap: "wrap" }}>
+                                        <span style={{ fontSize: "0.65rem", fontWeight: 700, color: "#34d399", textTransform: "uppercase", letterSpacing: "0.06em", whiteSpace: "nowrap" }}>
+                                            {language === "en" ? "Tier:" : "Gamme :"}
+                                        </span>
+                                        {["economique", "milieu", "haut"].map((tierId) => {
+                                            const hint = config.roomTierHints[model.targetRoomKind][tierId];
+                                            const tierLabel = config.pricingTiers?.[tierId]?.label || tierId;
+                                            return (
+                                                <button
+                                                    key={tierId}
+                                                    className={`pdf-pricing-mode-btn${model.pricingTier === tierId ? " is-active" : ""}`}
+                                                    onClick={() => actions.onPricingTierChange(tierId)}
+                                                    type="button"
+                                                    style={{ lineHeight: 1.3 }}
+                                                    title={hint?.budgetHint || ""}
+                                                >
+                                                    {tierLabel}
+                                                    {hint?.budgetHint ? <span style={{ display: "block", fontSize: "0.6rem", opacity: 0.65 }}>{hint.budgetHint}</span> : null}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                ) : null}
                             </div>
                         ) : (
                             <div className="studio-inline-pill-group">
@@ -5137,6 +5780,19 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                             {trackedProductsErrorCount > 0 ? (
                                 <span className="shape-indicator-pill">{language === "en" ? `${trackedProductsErrorCount} errors` : `${trackedProductsErrorCount} erreurs`}</span>
                             ) : null}
+                            {hiddenMaterialBoardItems.length > 0 && typeof actions.onRestoreAllMaterialBoardItems === "function" ? (
+                                <button
+                                    className="shape-indicator-pill"
+                                    onClick={() => actions.onRestoreAllMaterialBoardItems()}
+                                    style={{ cursor: "pointer", color: "#fbbf24", borderColor: "rgba(251,191,36,0.35)" }}
+                                    type="button"
+                                    title={language === "en" ? "Restore hidden cards" : "Restaurer les cartes masquées"}
+                                >
+                                    ↩ {language === "en"
+                                        ? `Restore ${hiddenMaterialBoardItems.length} hidden`
+                                        : `Restaurer ${hiddenMaterialBoardItems.length} masquée(s)`}
+                                </button>
+                            ) : null}
                         </div>
                     </div>
                     {featuredTrackedProducts.length > 0 ? (
@@ -5156,10 +5812,10 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                     {hasMaterialBoardContent ? (
                         <StudioDisclosure
                             caption={language === "en"
-                                ? "Open the finish cards only when you want to link products, confirm a finish, or correct a priced slot."
-                                : "Ouvre les cartes finitions seulement quand tu veux lier un produit, confirmer un fini ou corriger un poste chiffré."}
+                                ? "Tracked finish cards — link products, confirm a finish, or correct a priced slot."
+                                : "Cartes finitions suivies — lie un produit, confirme un fini ou corrige un poste chiffré."}
                             className="preparation-board-items-disclosure"
-                            defaultOpen={Boolean(expandedMaterialCategoryKey) || filteredMaterialBoardItems.length <= 3}
+                            defaultOpen={true}
                             title={language === "en" ? `Tracked finish cards (${materialCoverageLabel} linked)` : `Cartes finitions suivies (${materialCoverageLabel} liées)`}
                             tone="secondary"
                         >
@@ -5172,6 +5828,39 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                                     <small>{language === "en"
                                         ? "Linking real products improves estimate accuracy and confidence."
                                         : "Lier des produits réels améliore la précision et la confiance de l\u2019estimé."}</small>
+                                </div>
+                            </div>
+                        ) : null}
+                        {filteredMaterialBoardItems.length === 0 && materialBoardItems.length > 0 ? (
+                            <div className="material-coverage-gap-banner" role="status">
+                                <span className="material-coverage-gap-icon" aria-hidden="true">ℹ</span>
+                                <div className="material-coverage-gap-copy">
+                                    <strong>{language === "en" ? "No finish cards visible in this view" : "Aucune carte de finition visible dans cette vue"}</strong>
+                                    <span>
+                                        {materialBoardFilter !== "all"
+                                            ? (language === "en"
+                                                ? `Filter “${(materialBoardFilterOptions.find((option) => option.key === materialBoardFilter) || {}).label || materialBoardFilter}” is active and no items match.`
+                                                : `Le filtre « ${(materialBoardFilterOptions.find((option) => option.key === materialBoardFilter) || {}).label || materialBoardFilter} » est actif et aucun poste ne correspond.`)
+                                            : hiddenMaterialBoardItems.length > 0
+                                                ? (language === "en"
+                                                    ? `${hiddenMaterialBoardItems.length} card(s) hidden — restore them to see linked products.`
+                                                    : `${hiddenMaterialBoardItems.length} carte(s) masquée(s) — restaure-les pour voir les produits liés.`)
+                                                : (language === "en"
+                                                    ? "Cards may still be loading."
+                                                    : "Les cartes sont peut-être encore en chargement.")}
+                                    </span>
+                                    <div className="material-coverage-gap-actions" style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
+                                        {materialBoardFilter !== "all" ? (
+                                            <button className="secondary-action-button" onClick={() => setMaterialBoardFilter("all")} type="button">
+                                                {language === "en" ? "Show all" : "Tout afficher"}
+                                            </button>
+                                        ) : null}
+                                        {hiddenMaterialBoardItems.length > 0 && typeof actions.onRestoreAllMaterialBoardItems === "function" ? (
+                                            <button className="secondary-action-button" onClick={() => actions.onRestoreAllMaterialBoardItems()} type="button">
+                                                {language === "en" ? `Restore ${hiddenMaterialBoardItems.length} hidden` : `Restaurer ${hiddenMaterialBoardItems.length} masquée(s)`}
+                                            </button>
+                                        ) : null}
+                                    </div>
                                 </div>
                             </div>
                         ) : null}
@@ -5268,46 +5957,201 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
 
                                 return (
                                     <div className={`material-card material-card-premium material-board-stage-reveal ${materialCardStateClass}`} key={materialCardKey || item.categoryName} style={{ "--board-reveal-delay": `${200 + (itemIndex * 42)}ms` }}>
-                                        <div className="material-card-header-row">
-                                            <span className="material-card-label">{tx(item.categoryName)}</span>
-                                            <div className="material-card-header-badges">
-                                                {trackedEntry ? <TrackedMerchantBadge apiBaseUrl={model.activeApiBaseUrl} entry={trackedEntry} /> : null}
-                                                {trackedPriceLabel ? <span className="material-card-price-badge">{trackedPriceLabel}</span> : null}
-                                                <button
-                                                    className="material-card-hide-button"
-                                                    onClick={() => actions.onHideMaterialBoardItem(materialCardKey)}
-                                                    title={language === "en" ? "Remove from board" : "Retirer de la planche"}
-                                                    type="button"
-                                                >✕</button>
+                                        <div className="material-card-hero">
+                                            {trackedImageUrl ? (
+                                                <img alt={trackedEntry?.productTitle || item.categoryName} className="material-card-hero-img" loading="lazy" referrerPolicy="no-referrer" src={trackedImageUrl} />
+                                            ) : (
+                                                <div className="material-card-hero-placeholder">
+                                                    <span className="material-card-hero-icon" aria-hidden="true">{getMaterialCategoryIcon(item.categoryName)}</span>
+                                                    <span className="material-card-hero-placeholder-text">{trackedEntry ? (language === "en" ? "Photo pending" : "Photo en attente") : (language === "en" ? "No product linked" : "Aucun produit lié")}</span>
+                                                </div>
+                                            )}
+                                            <div className="material-card-hero-overlay">
+                                                <span className="material-card-hero-category">
+                                                    <span className="material-card-hero-category-icon" aria-hidden="true">{getMaterialCategoryIcon(item.categoryName)}</span>
+                                                    {tx(item.categoryName)}
+                                                </span>
+                                                {trackedPriceLabel ? (
+                                                    <span className="material-card-hero-price">{trackedPriceLabel}</span>
+                                                ) : (
+                                                    <span className="material-card-hero-price is-unpriced">{language === "en" ? "No price" : "Sans prix"}</span>
+                                                )}
                                             </div>
+                                            <button
+                                                className="material-card-hide-button"
+                                                onClick={() => {
+                                                    /* Truly unlink: remove the tracked entry from the budget AND
+                                                       hide the empty board slot so the count reflects reality. */
+                                                    if (trackedEntry?.id && typeof actions.onRemoveTrackedMaterialProduct === "function") {
+                                                        actions.onRemoveTrackedMaterialProduct(trackedEntry.id);
+                                                    }
+                                                    if (typeof actions.onHideMaterialBoardItem === "function") {
+                                                        actions.onHideMaterialBoardItem(materialCardKey);
+                                                    }
+                                                }}
+                                                style={{ position: "absolute", top: 8, right: 8, opacity: 0, zIndex: 2 }}
+                                                title={trackedEntry
+                                                    ? (language === "en" ? "Unlink and remove" : "Délier et retirer")
+                                                    : (language === "en" ? "Remove from board" : "Retirer de la planche")}
+                                                type="button"
+                                            >✕</button>
+                                            <button
+                                                className="material-card-hide-button"
+                                                onClick={() => editingMaterialCategoryKey === materialCardKey ? closeMaterialCardEditor() : openMaterialCardEditor(materialCardKey, trackedEntry)}
+                                                style={{ position: "absolute", top: 8, right: 36, opacity: 0, zIndex: 2 }}
+                                                title={language === "en" ? "Edit this card" : "Modifier cette carte"}
+                                                type="button"
+                                            >✏</button>
                                         </div>
-                                        <strong className="material-card-value">{tx(item.value)}</strong>
+                                        <div className="material-card-body">
+                                        {editingMaterialCategoryKey === materialCardKey ? (
+                                            <div
+                                                className="material-card-edit-panel"
+                                                style={{
+                                                    display: "flex",
+                                                    flexDirection: "column",
+                                                    gap: 6,
+                                                    padding: 10,
+                                                    margin: "0 0 10px",
+                                                    border: "1px dashed rgba(251, 191, 36, 0.35)",
+                                                    borderRadius: 8,
+                                                    background: "rgba(251, 191, 36, 0.05)"
+                                                }}
+                                            >
+                                                <strong style={{ fontSize: "0.78rem", color: "#fbbf24" }}>
+                                                    {language === "en" ? "Edit this card" : "Modifier cette carte"}
+                                                </strong>
+                                                <input
+                                                    onChange={(e) => handleEditingDraftChange("productTitle", e.target.value)}
+                                                    placeholder={language === "en" ? "Title / model" : "Titre / modèle"}
+                                                    type="text"
+                                                    value={editingDraft.productTitle}
+                                                />
+                                                <textarea
+                                                    onChange={(e) => handleEditingDraftChange("summary", e.target.value)}
+                                                    placeholder={language === "en" ? "Description (optional)" : "Description (optionnel)"}
+                                                    rows={2}
+                                                    value={editingDraft.summary}
+                                                />
+                                                <input
+                                                    onChange={(e) => handleEditingDraftChange("price", e.target.value)}
+                                                    placeholder={language === "en" ? "Price ($)" : "Prix ($)"}
+                                                    type="text"
+                                                    inputMode="decimal"
+                                                    value={editingDraft.price}
+                                                />
+                                                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                                    <label className="secondary-action-button" style={{ cursor: "pointer", margin: 0 }}>
+                                                        {language === "en" ? "📷 Replace photo" : "📷 Photo"}
+                                                        <input
+                                                            accept="image/*"
+                                                            onChange={handleEditingDraftImageFile}
+                                                            style={{ display: "none" }}
+                                                            type="file"
+                                                        />
+                                                    </label>
+                                                    {editingDraft.sourceImage ? (
+                                                        <img
+                                                            alt=""
+                                                            src={editingDraft.sourceImage}
+                                                            style={{ height: 36, width: 36, objectFit: "cover", borderRadius: 6, border: "1px solid rgba(148,163,184,0.25)" }}
+                                                        />
+                                                    ) : null}
+                                                </div>
+                                                <div style={{ display: "flex", gap: 6 }}>
+                                                    <button
+                                                        className="secondary-action-button"
+                                                        onClick={() => commitMaterialCardEditor(materialCardKey, item, trackedEntry)}
+                                                        type="button"
+                                                    >{language === "en" ? "Save" : "Enregistrer"}</button>
+                                                    <button
+                                                        className="secondary-action-button"
+                                                        onClick={closeMaterialCardEditor}
+                                                        type="button"
+                                                    >{language === "en" ? "Cancel" : "Annuler"}</button>
+                                                </div>
+                                            </div>
+                                        ) : null}
+                                        <div className="material-card-finish-row">
+                                            <span className="material-card-finish-name">{tx(item.value)}</span>
+                                            {trackedEntry ? <TrackedMerchantBadge apiBaseUrl={model.activeApiBaseUrl} entry={trackedEntry} /> : null}
+                                        </div>
                                         {(() => {
                                             const quantityBadges = buildMaterialCardQuantityBadges(item.categoryName, model, trackedEntry, helpers, language);
-                                            return quantityBadges.length > 0 ? (
+                                            const coverageSqFtPerUnit = Number(trackedEntry?.coverageSqFtPerUnit || 0) || 0;
+                                            const packagePrice = Number(trackedEntry?.packagePrice || 0) || 0;
+                                            const hasUnitPricing = coverageSqFtPerUnit > 0 && packagePrice > 0;
+                                            const currentQtyOverride = Number(trackedEntry?.quantityOverride || 0) || 0;
+                                            const showQtyInput = trackedEntry && (hasUnitPricing || Number(trackedEntry.exactPrice || trackedEntry.packagePrice || 0) > 0);
+                                            const roomMeasOverrides = model.activeTrackedMaterialProductsState?.measurementOverrides || {};
+                                            const currentMeasOverride = Number(roomMeasOverrides[materialCardKey] || 0) || 0;
+                                            return (
                                                 <div className="material-card-quantity-row">
-                                                    {quantityBadges.map((badge) => (
-                                                        <span className={`material-card-quantity-badge${badge.tone ? ` tone-${badge.tone}` : ""}`} key={badge.label}>
-                                                            <strong>{badge.value}</strong> {badge.label}
+                                                    {quantityBadges.map((badge, badgeIdx) => {
+                                                        if (badge.isSurfaceArea) {
+                                                            return (
+                                                                <span className={`material-card-quantity-badge is-editable-surface${badge.isOverridden ? " is-overridden" : ""}`} key={badge.label}>
+                                                                    <input
+                                                                        className="material-card-surface-inline-input"
+                                                                        min="0"
+                                                                        onChange={(e) => actions.onMeasurementOverrideChange(materialCardKey, e.target.value)}
+                                                                        placeholder={badge.value}
+                                                                        step="0.1"
+                                                                        type="number"
+                                                                        value={currentMeasOverride > 0 ? currentMeasOverride : ""}
+                                                                    />
+                                                                    <span className="material-card-surface-inline-unit">{badge.label}</span>
+                                                                </span>
+                                                            );
+                                                        }
+                                                        return (
+                                                            <span className={`material-card-quantity-badge${badge.tone ? ` tone-${badge.tone}` : ""}${badge.isOverridden ? " is-overridden" : ""}`} key={badge.label}>
+                                                                <strong>{badge.value}</strong> {badge.label}
+                                                            </span>
+                                                        );
+                                                    })}
+                                                    {showQtyInput ? (
+                                                        <span className="material-card-quantity-badge material-card-qty-input-badge">
+                                                            <label className="material-card-qty-label">{hasUnitPricing ? (language === "en" ? "Boxes" : "Boîtes") : (language === "en" ? "Qty" : "Qté")}</label>
+                                                            <input
+                                                                className="material-card-qty-input"
+                                                                min="0"
+                                                                onChange={(e) => actions.onUpdateTrackedMaterialEntryField(trackedEntry.id, "quantityOverride", e.target.value)}
+                                                                placeholder="auto"
+                                                                step="1"
+                                                                type="number"
+                                                                value={currentQtyOverride > 0 ? currentQtyOverride : ""}
+                                                            />
                                                         </span>
-                                                    ))}
+                                                    ) : null}
                                                 </div>
+                                            );
+                                        })()}
+                                        {(() => {
+                                            const exactPrice = trackedEntry ? Number(trackedEntry.exactPrice || trackedEntry.packagePrice || 0) : 0;
+                                            const qtyOverride = Number(trackedEntry?.quantityOverride || 0) || 0;
+                                            const qty = qtyOverride > 0 ? qtyOverride : 1;
+                                            const displayPrice = exactPrice * qty;
+                                            return displayPrice > 0 ? (
+                                                <div className="material-card-exact-price">{helpers.formatCurrency(displayPrice)}{qty > 1 ? ` (×${qty})` : ""}</div>
+                                            ) : materialCardBudgetRange ? (
+                                                <div className="material-card-exact-price is-unpriced">{helpers.formatCurrency(materialCardBudgetMid)}</div>
                                             ) : null;
                                         })()}
-                                        <div className={`material-card-budget-shell${materialCardBudgetRange ? "" : " is-unpriced"}`}>
-                                            <div className="material-card-budget-topline">
-                                                <span className={`material-card-budget-pill${materialCardUsesRecommendationBudget ? " is-linked" : ""}${materialCardBudgetRange ? "" : " is-unpriced"}`}>{materialCardBudgetStatusLabel}</span>
-                                                {materialCardBudgetRange ? <strong className="material-card-budget-value">{helpers.formatCostRange(materialCardBudgetRange)}</strong> : null}
-                                            </div>
-                                            <p className="material-card-budget-note" title={materialCardBudgetNote}>{materialCardBudgetSummaryNote}</p>
-                                            {materialCardBudgetRange && (materialCardBudgetShareLabel || materialCardBudgetLineLabel) ? (
-                                                <div className="material-card-budget-meta">
-                                                    {materialCardBudgetShareLabel ? <span>{materialCardBudgetShareLabel}</span> : null}
-                                                    {materialCardBudgetLineLabel ? <span>{language === "en" ? "Budget line" : "Ligne budget"}: {materialCardBudgetLineLabel}</span> : null}
-                                                </div>
-                                            ) : null}
-                                        </div>
-                                        {primaryRecommendation && (!trackedEntry || primaryRecommendation.isAlreadyLinked || isMaterialCardExpanded) ? (
+                                        {primaryRecommendation && isMaterialCardExpanded && !(
+                                            /* Hide the AI "primary pick" recommendation card once
+                                               the user has linked their own product to this
+                                               category. Otherwise the user keeps seeing the OLD
+                                               AI suggestion (different URL/photo than what they
+                                               just pasted) and thinks the manual link didn't
+                                               take. The user's choice is authoritative. */
+                                            trackedEntry && (
+                                                String(trackedEntry?.sourceUrl || trackedEntry?.url || "").trim()
+                                                || String(trackedEntry?.productTitle || "").trim()
+                                                || String(trackedEntry?.sourceImage || "").trim()
+                                                || (Number(trackedEntry?.exactPrice || 0) || 0) > 0
+                                            )
+                                        ) && !hiddenMaterialCategoryKeys.has(materialCardKey) ? (
                                             <MaterialCardPrimaryRecommendationCard
                                                 actions={actions}
                                                 apiBaseUrl={model.activeApiBaseUrl}
@@ -5320,7 +6164,7 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                                             />
                                         ) : null}
                                         <div className={trackedEntry ? `tracked-material-inline-summary${trackedImageUrl ? " has-image" : ""}` : "tracked-material-inline-summary is-empty"}>
-                                            {!(primaryRecommendation && trackedImageUrl && primaryRecommendation.isAlreadyLinked) ? (
+                                            {!(primaryRecommendation && trackedImageUrl && primaryRecommendation.isAlreadyLinked && isMaterialCardExpanded) ? (
                                             <div className="tracked-material-inline-summary-media-shell">
                                                 {trackedImageUrl ? (
                                                     <img alt={trackedEntry?.productTitle || item.categoryName} className="tracked-material-inline-summary-media" loading="lazy" referrerPolicy="no-referrer" src={trackedImageUrl} />
@@ -5502,7 +6346,17 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                                                                 <span>{language === "en" ? "Custom / made-to-measure" : "Sur mesure"}</span>
                                                             </label>
                                                         ) : null}
-                                                        <button className="secondary-action-button" onClick={() => actions.onRemoveTrackedMaterialProduct(trackedEntry.id)} type="button">
+                                                        <button className="secondary-action-button" onClick={() => {
+                                                            /* Banish the category as well so the AI primary
+                                                               recommendation does not pop the old suggestion
+                                                               back onto the now-empty card slot. */
+                                                            if (trackedEntry?.id && typeof actions.onRemoveTrackedMaterialProduct === "function") {
+                                                                actions.onRemoveTrackedMaterialProduct(trackedEntry.id);
+                                                            }
+                                                            if (typeof actions.onHideMaterialBoardItem === "function") {
+                                                                actions.onHideMaterialBoardItem(materialCardKey);
+                                                            }
+                                                        }} type="button">
                                                             {language === "en" ? "Remove" : "Retirer"}
                                                         </button>
                                                     </div>
@@ -5557,8 +6411,96 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                                             </details>
                                         ) : null}
                                     </div>
+                                    </div>
                                 );
                             })}
+                            <div className="material-card material-card-premium material-card-add material-board-stage-reveal" style={{ "--board-reveal-delay": `${200 + (filteredMaterialBoardItems.length * 42)}ms` }}>
+                                {isExtraMerchantDockExpanded ? (
+                                    <div className="material-card-add-form">
+                                        <span className="material-card-hero-icon" aria-hidden="true">➕</span>
+                                        <div className="merchant-reference-freeform-field">
+                                            <input
+                                                list="merchant-reference-category-suggestions"
+                                                onChange={(event) => handleExtraTrackedProductDraftChange("categoryName", event.target.value)}
+                                                placeholder={language === "en" ? "Category (e.g. Mirror)" : "Catégorie (ex. Miroir)"}
+                                                type="text"
+                                                value={extraTrackedProductDraft.categoryName}
+                                            />
+                                        </div>
+                                        <div className="merchant-reference-freeform-field">
+                                            <input
+                                                onChange={(event) => handleExtraTrackedProductDraftChange("productTitle", event.target.value)}
+                                                placeholder={language === "en" ? "Description / model (optional)" : "Description / modèle (optionnel)"}
+                                                type="text"
+                                                value={extraTrackedProductDraft.productTitle}
+                                            />
+                                        </div>
+                                        <div className="merchant-reference-freeform-field">
+                                            <input
+                                                onChange={(event) => handleExtraTrackedProductDraftChange("price", event.target.value)}
+                                                placeholder={language === "en" ? "Price ($, optional)" : "Prix ($, optionnel)"}
+                                                type="text"
+                                                inputMode="decimal"
+                                                value={extraTrackedProductDraft.price}
+                                            />
+                                        </div>
+                                        <div className="merchant-reference-freeform-field">
+                                            <input
+                                                onChange={(event) => handleExtraTrackedProductDraftChange("url", event.target.value)}
+                                                placeholder={language === "en" ? "Merchant URL (optional)" : "URL du marchand (optionnel)"}
+                                                type="url"
+                                                value={extraTrackedProductDraft.url}
+                                            />
+                                        </div>
+                                        <div className="merchant-reference-freeform-field" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                            <label className="secondary-action-button" style={{ cursor: "pointer", margin: 0 }}>
+                                                {language === "en" ? "📷 Photo" : "📷 Photo"}
+                                                <input
+                                                    accept="image/*"
+                                                    onChange={handleExtraTrackedProductImageFile}
+                                                    style={{ display: "none" }}
+                                                    type="file"
+                                                />
+                                            </label>
+                                            {extraTrackedProductDraft.sourceImage ? (
+                                                <img
+                                                    alt=""
+                                                    src={extraTrackedProductDraft.sourceImage}
+                                                    style={{ height: 36, width: 36, objectFit: "cover", borderRadius: 6, border: "1px solid rgba(148,163,184,0.25)" }}
+                                                />
+                                            ) : (
+                                                <small style={{ color: "rgba(148,163,184,0.7)" }}>
+                                                    {language === "en" ? "Optional" : "Optionnel"}
+                                                </small>
+                                            )}
+                                        </div>
+                                        <button
+                                            className="secondary-action-button"
+                                            disabled={
+                                                !String(extraTrackedProductDraft.categoryName || "").trim()
+                                                || (
+                                                    !String(extraTrackedProductDraft.url || "").trim()
+                                                    && !String(extraTrackedProductDraft.productTitle || "").trim()
+                                                    && !String(extraTrackedProductDraft.price || "").trim()
+                                                    && !String(extraTrackedProductDraft.sourceImage || "").trim()
+                                                )
+                                            }
+                                            onClick={handleTrackExtraMerchantReference}
+                                            type="button"
+                                        >{language === "en" ? "Add" : "Ajouter"}</button>
+                                        <button
+                                            className="secondary-action-button"
+                                            onClick={() => setIsExtraMerchantDockExpanded(false)}
+                                            type="button"
+                                        >{language === "en" ? "Cancel" : "Annuler"}</button>
+                                    </div>
+                                ) : (
+                                    <button className="material-card-add-trigger" onClick={() => setIsExtraMerchantDockExpanded(true)} type="button">
+                                        <span className="material-card-hero-icon" aria-hidden="true">➕</span>
+                                        <span>{language === "en" ? "Add a finish" : "Ajouter une finition"}</span>
+                                    </button>
+                                )}
+                            </div>
                         </div>
                         {hiddenMaterialBoardItems.length > 0 ? (
                             <details className="material-board-hidden-section">
@@ -5865,7 +6807,14 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                                                                     <span>{language === "en" ? "Custom / made-to-measure" : "Sur mesure"}</span>
                                                                 </label>
                                                             ) : null}
-                                                            <button className="secondary-action-button" onClick={() => actions.onRemoveTrackedMaterialProduct(entry.id)} type="button">
+                                                            <button className="secondary-action-button" onClick={() => {
+                                                                /* Ban the category too, so the AI suggestion
+                                                                   doesn't repopulate the slot. */
+                                                                actions.onRemoveTrackedMaterialProduct(entry.id);
+                                                                if (typeof actions.onHideMaterialBoardItem === "function") {
+                                                                    actions.onHideMaterialBoardItem(normalizeTrackedBoardCategoryName(entry.categoryName || ""));
+                                                                }
+                                                            }} type="button">
                                                                 {language === "en" ? "Remove" : "Retirer"}
                                                             </button>
                                                         </div>
@@ -6913,11 +7862,89 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                     </nav>
                 ) : null}
                 <article className={`studio-card studio-card-wide estimate-card${normalizedStudioBoardView !== "budget" ? " studio-board-card-hidden" : ""}`} id="studio-budget-estimator">
-                    <h3>{tx(isClientView ? "Budget et présentation" : "Estimateur de coûts")}</h3>
+                    <div className="studio-estimate-card-header">
+                        <h3>{tx(isClientView ? "Budget et présentation" : "Estimateur de coûts")}</h3>
+                        {isStudioWorkspace ? (
+                            <button
+                                className="secondary-action-button studio-swap-photo-btn studio-swap-photo-btn--inline"
+                                onClick={() => swapPhotoInputRef.current?.click()}
+                                title={language === "en" ? "Replace the reference photo without resetting your analysis" : "Remplacer la photo de référence sans effacer l'analyse"}
+                                type="button"
+                            >
+                                {model.activeReferencePhotoDataUrl ? (
+                                    <img alt="" aria-hidden="true" className="studio-swap-photo-thumb" src={model.activeReferencePhotoDataUrl} />
+                                ) : null}
+                                {language === "en" ? "Change photo" : "Changer la photo"}
+                            </button>
+                        ) : null}
+                    </div>
+                    <p className="estimate-contractor-context-note" style={{ borderLeftColor: "rgba(148,163,184,0.45)", background: "rgba(148,163,184,0.06)", color: "rgba(203,213,225,0.85)" }}>
+                        {language === "en"
+                            ? "Useful only for the photo-analysis workflow (before/after). If you go straight to a Soumission, this step is optional."
+                            : "Utile uniquement pour le parcours d'analyse photo (avant/après). Si tu passes directement à une Soumission, cette étape est facultative."}
+                    </p>
+                    {config.roomTierHints?.[model.targetRoomKind] ? (
+                        <div style={{ margin: "0 0 12px 0", padding: "8px 12px", borderRadius: "10px", border: "1px solid rgba(52,211,153,0.15)", background: "rgba(52,211,153,0.05)", display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                            <span style={{ fontSize: "0.65rem", fontWeight: 700, color: "#34d399", textTransform: "uppercase", letterSpacing: "0.06em", whiteSpace: "nowrap" }}>
+                                {language === "en" ? "Tier:" : "Gamme :"}
+                            </span>
+                            {["economique", "milieu", "haut"].map((tierId) => {
+                                const hint = config.roomTierHints[model.targetRoomKind][tierId];
+                                const tierLabel = config.pricingTiers?.[tierId]?.label || tierId;
+                                return (
+                                    <button
+                                        key={tierId}
+                                        className={`pdf-pricing-mode-btn${model.pricingTier === tierId ? " is-active" : ""}`}
+                                        onClick={() => actions.onPricingTierChange(tierId)}
+                                        type="button"
+                                        style={{ lineHeight: 1.3 }}
+                                    >
+                                        {tierLabel}
+                                        {hint?.budgetHint ? <span style={{ display: "block", fontSize: "0.6rem", opacity: 0.65 }}>{hint.budgetHint}</span> : null}
+                                    </button>
+                                );
+                            })}
+                            {(() => {
+                                const activeHint = config.roomTierHints[model.targetRoomKind][model.pricingTier];
+                                return activeHint?.constructionLabel ? (
+                                    <span style={{ marginLeft: "4px", fontSize: "0.66rem", color: "rgba(148,163,184,0.7)", fontStyle: "italic" }}>
+                                        — {activeHint.constructionLabel}
+                                    </span>
+                                ) : null;
+                            })()}
+                        </div>
+                    ) : null}
+                    {!isClientView ? (
+                        <p className="estimate-contractor-context-note">
+                            {language === "en"
+                                ? "Calibration tool for contractors — provides the scopes, ranges, and data needed to prepare your quote faster. Not a final price."
+                                : "Outil de calibration pour entrepreneurs — fournit les portées, fourchettes et données pour préparer votre soumission plus vite. Pas un prix final."}
+                        </p>
+                    ) : null}
                     {!model.hasSubmissionAnalysis ? (
                         <div className="empty-state-card empty-state-card-studio">
-                            <p className="panel-eyebrow">{language === "en" ? "Fresh analysis required" : "Analyse fraîche requise"}</p>
-                            <h4>{language === "en" ? "No estimate is shown before a matching analysis is launched." : "Aucun chiffrage n'est affiché avant le lancement d'une analyse correspondante."}</h4>
+                            <p className="panel-eyebrow">
+                                {model.estimateFromSnapshot
+                                    ? (language === "en" ? "Snapshot reference" : "Référence instantanée")
+                                    : (language === "en" ? "Fresh analysis required" : "Analyse fraîche requise")}
+                            </p>
+                            {model.estimateFromSnapshot && model.activeEstimate ? (
+                                <div className="studio-snapshot-budget-banner">
+                                    <span className="studio-snapshot-budget-label">
+                                        {language === "en" ? "Last saved estimate" : "Dernier estimé sauvegardé"}
+                                    </span>
+                                    <strong className="studio-snapshot-budget-range">
+                                        {helpers.formatCurrency(model.activeEstimate.low)} — {helpers.formatCurrency(model.activeEstimate.high)}
+                                    </strong>
+                                    {model.activeSavedEstimateSnapshot?.savedAt ? (
+                                        <span className="studio-snapshot-budget-date">
+                                            {language === "en" ? "Saved " : "Sauvegardé "}{model.activeSavedEstimateSnapshot.savedAt ? new Date(model.activeSavedEstimateSnapshot.savedAt).toLocaleDateString(language === "en" ? "en-CA" : "fr-CA", { year: "numeric", month: "short", day: "numeric" }) : ""}
+                                        </span>
+                                    ) : null}
+                                </div>
+                            ) : (
+                                <h4>{language === "en" ? "No estimate is shown before a matching analysis is launched." : "Aucun chiffrage n'est affiché avant le lancement d'une analyse correspondante."}</h4>
+                            )}
                             <p>{model.analysisEstimateStatusMessage || (canLaunchBudgetAnalysisFromRetainedDecision
                                 ? (language === "en"
                                     ? "The retained visual direction is ready. Use it as the model photo, then complete or refresh the current-room analysis from the same flow."
@@ -6933,6 +7960,11 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                                 </button>
                                 <button className="secondary-action-button" onClick={actions.onBypassSubmissionAnalysis} type="button">
                                     {language === "en" ? "Quick estimate without photo" : "Estimation rapide sans photo"}
+                                </button>
+                                <button className="secondary-action-button studio-swap-photo-btn" onClick={() => swapPhotoInputRef.current?.click()} type="button">
+                                    {model.activeReferencePhotoDataUrl
+                                        ? (language === "en" ? "Change reference photo" : "Changer la photo de référence")
+                                        : (language === "en" ? "Import a reference photo" : "Importer une photo de référence")}
                                 </button>
                                 {canLaunchBudgetAnalysisFromRetainedDecision ? (
                                     <button className="secondary-action-button" onClick={actions.onOpenGeneratePanel} type="button">
@@ -6996,28 +8028,37 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                                         ? (language === "en" ? "Refresh from the retained visual" : "Rafraîchir depuis le visuel retenu")
                                         : (language === "en" ? "Open analysis workspace" : "Ouvrir l'espace analyse")}
                                 </button>
+                                <button className="secondary-action-button studio-swap-photo-btn" onClick={() => swapPhotoInputRef.current?.click()} type="button">
+                                    {language === "en" ? "Change reference photo" : "Changer la photo de référence"}
+                                </button>
                             </div>
                         </div>
                     ) : null}
                     {estimateTrustCards.length > 0 && !isEstimateHeldForMeasurements ? (
-                        <div className="studio-client-commitment-grid">
-                            {isUsingTypicalDefaults ? (
-                                <article className="studio-client-commitment-card" style={{ borderLeft: "3px solid #f0ad4e", background: "rgba(240, 173, 78, 0.08)" }}>
-                                    <span>{language === "en" ? "⚠ Approximate envelope" : "⚠ Enveloppe approximative"}</span>
-                                    <strong>{language === "en" ? "Standard room dimensions used" : "Dimensions standard utilisées"}</strong>
-                                    <p>{language === "en"
-                                        ? "This first budget is based on typical room dimensions. Enter actual measurements or draw the plan to tighten the estimate."
-                                        : "Ce premier budget utilise des dimensions standard. Saisis les mesures réelles ou dessine le plan pour resserrer l'estimé."}</p>
-                                </article>
-                            ) : null}
-                            {estimateTrustCards.map((item) => (
-                                <article className="studio-client-commitment-card" key={`estimate-trust-${item.label}`}>
-                                    <span>{item.label}</span>
-                                    <strong>{item.value}</strong>
-                                    {item.detail ? <p>{item.detail}</p> : null}
-                                </article>
-                            ))}
-                        </div>
+                        <details className="studio-trust-cards-drawer" open={isUsingTypicalDefaults}>
+                            <summary className="studio-trust-cards-summary">
+                                <span>{language === "en" ? "Estimate basis" : "Base de chiffrage"}</span>
+                                <span className="studio-trust-cards-summary-count">{estimateTrustCards.length} {language === "en" ? "signals" : "signaux"}</span>
+                            </summary>
+                            <div className="studio-client-commitment-grid">
+                                {isUsingTypicalDefaults ? (
+                                    <article className="studio-client-commitment-card" style={{ borderLeft: "3px solid #f0ad4e", background: "rgba(240, 173, 78, 0.08)" }}>
+                                        <span>{language === "en" ? "⚠ Approximate envelope" : "⚠ Enveloppe approximative"}</span>
+                                        <strong>{language === "en" ? "Standard room dimensions used" : "Dimensions standard utilisées"}</strong>
+                                        <p>{language === "en"
+                                            ? "This first budget is based on typical room dimensions. Enter actual measurements or draw the plan to tighten the estimate."
+                                            : "Ce premier budget utilise des dimensions standard. Saisis les mesures réelles ou dessine le plan pour resserrer l'estimé."}</p>
+                                    </article>
+                                ) : null}
+                                {estimateTrustCards.map((item) => (
+                                    <article className="studio-client-commitment-card" key={`estimate-trust-${item.label}`}>
+                                        <span>{item.label}</span>
+                                        <strong>{item.value}</strong>
+                                        {item.detail ? <p>{item.detail}</p> : null}
+                                    </article>
+                                ))}
+                            </div>
+                        </details>
                     ) : null}
                     {canShowEstimateContent ? (
                         <StudioHeroCard
@@ -7052,6 +8093,13 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                                     : (model.hasGeneratedImageEstimate ? (language === "en" ? "Initial PDF + brief + materials" : "PDF initial + brief + matériaux") : (language === "en" ? "Initial estimate + brief + materials" : "Estimé initial + brief + matériaux"))}</strong>
                             </div>
                         </div>
+                    ) : null}
+                    {canShowEstimateContent ? (
+                        <p className="input-help" style={{ textAlign: "center", fontSize: "11.5px", lineHeight: 1.5, margin: "6px 0 10px", color: "var(--muted-text, #9a8e7f)" }}>
+                            {language === "en"
+                                ? "These estimates are for informational and planning purposes only. They do not replace a formal quote from a licensed contractor following a site visit."
+                                : "Ces estimations sont à titre indicatif et de planification uniquement. Elles ne remplacent pas une soumission formelle d'un entrepreneur licencié suite à une visite de chantier."}
+                        </p>
                     ) : null}
                     {isContractorView ? (
                         <StudioDisclosure
@@ -7186,6 +8234,34 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                                     </select>
                                 </div>
                                 <div className="field">
+                                    <label htmlFor="plumbing-scope">{language === "en" ? "Plumbing scope" : "Portée plomberie"}</label>
+                                    <select
+                                        id="plumbing-scope"
+                                        onChange={(event) => actions.onPropertyContextChange("plumbingScope", event.target.value)}
+                                        value={model.activePropertyContext?.plumbingScope || "auto"}
+                                    >
+                                        <option value="auto">{language === "en" ? "Auto (detect from analysis)" : "Auto (détecté par l'analyse)"}</option>
+                                        <option value="none">{language === "en" ? "None — no plumbing work" : "Aucune — pas de plomberie"}</option>
+                                        <option value="fixtures-only">{language === "en" ? "Fixtures only — swap faucet, drain, supply" : "Appareils seuls — robinet, drain, alimentation"}</option>
+                                        <option value="partial-relocation">{language === "en" ? "Partial relocation — move 1-2 fixtures" : "Déplacement partiel — 1-2 appareils déplacés"}</option>
+                                        <option value="full-relocation">{language === "en" ? "Full relocation — reroute pipes, new layout" : "Déplacement complet — rerouter tuyaux, nouveau plan"}</option>
+                                    </select>
+                                </div>
+                                <div className="field">
+                                    <label htmlFor="electrical-scope">{language === "en" ? "Electrical scope" : "Portée électricité"}</label>
+                                    <select
+                                        id="electrical-scope"
+                                        onChange={(event) => actions.onPropertyContextChange("electricalScope", event.target.value)}
+                                        value={model.activePropertyContext?.electricalScope || "auto"}
+                                    >
+                                        <option value="auto">{language === "en" ? "Auto (detect from analysis)" : "Auto (détecté par l'analyse)"}</option>
+                                        <option value="none">{language === "en" ? "None — no electrical work" : "Aucune — pas d'électricité"}</option>
+                                        <option value="fixtures-only">{language === "en" ? "Fixtures only — swap lights, outlets" : "Appareils seuls — luminaires, prises"}</option>
+                                        <option value="partial-relocation">{language === "en" ? "Partial — add circuits, move some outlets" : "Partiel — ajout circuits, déplacer prises"}</option>
+                                        <option value="full-relocation">{language === "en" ? "Full rewire — new panel, all circuits" : "Refaire au complet — panneau, tous circuits"}</option>
+                                    </select>
+                                </div>
+                                <div className="field">
                                     <label htmlFor="property-supplier-radius">{language === "en" ? "Merchant radius (km)" : "Rayon marchands (km)"}</label>
                                     <input
                                         id="property-supplier-radius"
@@ -7247,7 +8323,7 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                     ) : (
                         <p className="input-help estimate-adjustment-note">{tx("Version partagée: réglages internes masqués.")}</p>
                     )}
-                    {canShowEstimateContent && !model.shouldFocusOnModificationEstimate && isContractorView ? (
+                    {canShowEstimateContent && isContractorView ? (
                         <StudioDisclosure caption={language === "en" ? "Terms, exclusions, and commercial settings grouped in one block." : "Conditions, exclusions et réglages commerciaux réunis dans un seul bloc."} title={language === "en" ? "Submission frame" : "Cadre de soumission"} tone="secondary">
                             <div className="estimate-adjustment-card">
                                 <div className="estimate-breakdown-header">
@@ -7344,7 +8420,7 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                         </StudioDisclosure>
                     ) : null}
 
-                    {!canShowEstimateContent ? null : model.shouldFocusOnModificationEstimate ? (
+                    {!canShowEstimateContent ? null : (model.shouldFocusOnModificationEstimate && !isContractorView) ? (
                         <p className="input-help estimate-adjustment-note">{language === "en" ? "Targeted mode: only the changes are counted." : "Mode ciblé: seuls les changements sont comptés."}</p>
                     ) : (
                         <>
@@ -7358,7 +8434,10 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                             ) : null}
                             <div className="estimate-adjustment-card estimate-client-card">
                                 <div className="estimate-breakdown-header">
-                                    <p className="comparison-title">{language === "en" ? "Recommended shared budget" : "Budget partagé conseillé"}</p>
+                                    <div>
+                                        <p className="comparison-title">{language === "en" ? "Recommended shared budget" : "Budget partagé conseillé"}</p>
+                                        <p className="input-help" style={{ marginTop: "0.1rem", opacity: 0.65, fontSize: "0.72rem" }}>{language === "en" ? "Planning range · Varies with site conditions" : "Fourchette de planification · Varie selon les conditions du chantier"}</p>
+                                    </div>
                                     <p className="estimate-breakdown-total">{clientBudgetHeadline}</p>
                                 </div>
                                 <p className="input-help estimate-adjustment-note">{compactClientBudgetNote}</p>
@@ -7381,6 +8460,11 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                                             <strong className="estimate-total-value">{model.activeClientBudgetScenario.isPrecise ? helpers.formatCurrency(model.activeClientBudgetScenario.target || model.activeClientBudgetScenario.mid || model.activeClientBudgetScenario.high) : formatLocalizedRange(language, helpers.formatCurrency(model.activeClientBudgetScenario.low), helpers.formatCurrency(model.activeClientBudgetScenario.high))}</strong>
                                     </div>
                                 </div>
+                                <p className="input-help" style={{ marginTop: "0.6rem", opacity: 0.55, fontSize: "0.7rem", lineHeight: 1.4 }}>
+                                    {language === "en"
+                                        ? "This estimate is a planning aid, not a formal quote. Actual costs depend on existing site conditions, unforeseen work, and final selections."
+                                        : "Cet estimé est un outil de planification et ne constitue pas une soumission. Les coûts réels dépendent de l'état du chantier, des imprévus et des choix finaux."}
+                                </p>
                             </div>
                             {compactActiveEstimateBudgetRouteCards.length > 0 ? (
                                 <div className="studio-client-commitment-grid studio-budget-route-grid">
@@ -7395,6 +8479,12 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                                         </article>
                                     ))}
                                 </div>
+                            ) : null}
+                            {activeEstimateScenarios ? (
+                                <EstimateScenarioBlock scenarios={activeEstimateScenarios} language={language} />
+                            ) : null}
+                            {isContractorView ? (
+                                <EstimateAssumptionsPanel estimate={model.activeEstimate} language={language} />
                             ) : null}
                             {isClientView ? (
                                 <div className="studio-client-commitment-grid">
@@ -7884,6 +8974,13 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                                             <p className="comparison-title">{displayedModificationEstimate.scopeLabel}</p>
                                             <p className="estimate-breakdown-total">{helpers.formatCurrency(displayedModificationEstimate.low)} à {helpers.formatCurrency(displayedModificationEstimate.high)}</p>
                                         </div>
+                                        {estimateMidDelta ? (
+                                            <EstimateDeltaBanner
+                                                delta={estimateMidDelta}
+                                                formatCurrency={helpers.formatCurrency}
+                                                language={language}
+                                            />
+                                        ) : null}
                                         {primaryModificationEstimateContextNotes.length > 0 ? (
                                             <div className="studio-compact-note-grid studio-compact-note-grid-estimate">
                                                 {primaryModificationEstimateContextNotes.map((item) => (
@@ -7933,6 +9030,9 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                                                     </article>
                                                 ))}
                                             </div>
+                                        ) : null}
+                                        {modificationEstimateScenarios ? (
+                                            <EstimateScenarioBlock scenarios={modificationEstimateScenarios} language={language} />
                                         ) : null}
                                     </>
                                 );
@@ -8095,23 +9195,32 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                             {language === "en" ? "Shopping list CSV" : "Liste d'achats CSV"}
                         </button>
                     </div>
-                    {isContractorView && hasContractorPricingRows ? (
+                    {canShowEstimateContent ? (
                         <div className="pdf-pricing-mode-toggle">
-                            <span className="pdf-pricing-mode-label">{language === "en" ? "PDF pricing format:" : "Format prix PDF :"}</span>
+                            <span className="pdf-pricing-mode-label">{language === "en" ? "PDF format:" : "Format PDF :"}</span>
+                            <button
+                                className={`pdf-pricing-mode-btn${model.pdfPricingMode === "client" ? " is-active" : ""}`}
+                                onClick={() => actions.onPdfPricingModeChange("client")}
+                                type="button"
+                            >
+                                {language === "en" ? "Client (total only)" : "Client (total global)"}
+                            </button>
                             <button
                                 className={`pdf-pricing-mode-btn${model.pdfPricingMode === "grouped" ? " is-active" : ""}`}
                                 onClick={() => actions.onPdfPricingModeChange("grouped")}
                                 type="button"
                             >
-                                {language === "en" ? "3 categories" : "3 catégories"}
+                                {language === "en" ? "Pro (3 categories)" : "Pro (3 catégories)"}
                             </button>
-                            <button
-                                className={`pdf-pricing-mode-btn${model.pdfPricingMode === "detailed" ? " is-active" : ""}`}
-                                onClick={() => actions.onPdfPricingModeChange("detailed")}
-                                type="button"
-                            >
-                                {language === "en" ? "Line by line" : "Poste par poste"}
-                            </button>
+                            {hasContractorPricingRows ? (
+                                <button
+                                    className={`pdf-pricing-mode-btn${model.pdfPricingMode === "detailed" ? " is-active" : ""}`}
+                                    onClick={() => actions.onPdfPricingModeChange("detailed")}
+                                    type="button"
+                                >
+                                    {language === "en" ? "Pro (line by line)" : "Pro (détaillé)"}
+                                </button>
+                            ) : null}
                         </div>
                     ) : null}
                     <div className="studio-export-summary-strip" aria-label={language === "en" ? "Export status" : "Statut export"}>
@@ -8237,6 +9346,26 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
 
                     <StudioDisclosure
                         caption={language === "en"
+                            ? "Break the project down step by step, adjust durations, and keep the renovation schedule visible."
+                            : "Découpe le projet étape par étape, ajuste les durées et garde l'échéancier du chantier bien visible."}
+                        className="renovation-timeline-disclosure"
+                        defaultOpen={true}
+                        title={language === "en" ? "Detail project timeline" : "Détailler l'échéancier du projet"}
+                        tone="secondary"
+                    >
+                        <RenovationTimeline
+                            customDurations={model.timelineCustomDurations}
+                            estimate={model.activeEstimate}
+                            language={language}
+                            onStepDurationChange={actions.onTimelineStepDurationChange}
+                            onToggleStep={actions.onToggleRenovationStep}
+                            progress={model.renovationProgress}
+                            roomKind={model.targetRoomKind}
+                        />
+                    </StudioDisclosure>
+
+                    <StudioDisclosure
+                        caption={language === "en"
                             ? "Generate a link that a contractor or advisor can open to review the active project scope."
                             : "Génère un lien qu'un entrepreneur ou conseiller peut ouvrir pour relire la portée du projet actif."}
                         className="share-project-disclosure"
@@ -8263,26 +9392,6 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                         tone="secondary"
                     >
                         <RbqLicenseVerifier language={language} />
-                    </StudioDisclosure>
-
-                    <StudioDisclosure
-                        caption={language === "en"
-                            ? "A step-by-step timeline based on the active room scope. Adjust dates to match your schedule."
-                            : "Un calendrier étape par étape basé sur la portée de la pièce active. Ajuste les dates selon ton horaire."}
-                        className="renovation-timeline-disclosure"
-                        defaultOpen={false}
-                        title={language === "en" ? "Renovation timeline" : "Calendrier de rénovation"}
-                        tone="secondary"
-                    >
-                        <RenovationTimeline
-                            customDurations={model.timelineCustomDurations}
-                            estimate={model.activeEstimate}
-                            language={language}
-                            onStepDurationChange={actions.onTimelineStepDurationChange}
-                            onToggleStep={actions.onToggleRenovationStep}
-                            progress={model.renovationProgress}
-                            roomKind={model.targetRoomKind}
-                        />
                     </StudioDisclosure>
 
                     <StudioDisclosure
@@ -8787,6 +9896,15 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                 </div>
                 ) : null}
             </div>
+            <input
+                accept="image/*"
+                aria-hidden="true"
+                hidden
+                onChange={actions.onReferencePhotoChange}
+                ref={swapPhotoInputRef}
+                tabIndex="-1"
+                type="file"
+            />
         </section>
     );
 }

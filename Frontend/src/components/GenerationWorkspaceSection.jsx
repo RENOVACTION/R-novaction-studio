@@ -1,7 +1,12 @@
 import { memo, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { buildGenerationExperienceMetadata } from "../generationPolicy.js";
+import { buildGenerationEstimateTrustSummary } from "../estimateSnapshots.js";
+import { buildPostResultNextAction, getModeCategoryLabel } from "../generationModeController.js";
 import { translateUiLabel } from "../i18n.js";
-import { paintAutomaticInpaintMask, supportsAutomaticInpaintMaskForTargetElement } from "../inpaintMaskPresets.js";
+import { AideButton } from "./WorkspaceAide.jsx";
+import WorkspaceAide from "./WorkspaceAide.jsx";
+import { getAutomaticInpaintMaskPreset, paintAutomaticInpaintMask, supportsAutomaticInpaintMaskForTargetElement } from "../inpaintMaskPresets.js";
 import { formatRoomKindLabel } from "../roomKindMetadata.js";
 import { SUPPORTED_PROJECT_ROOM_KINDS } from "../roomKindRegistry.js";
 import DesignOptionsSection from "./DesignOptionsSection.jsx";
@@ -572,12 +577,14 @@ export function buildGenerationRecoveryPlan({
     hasGenerationHistory = false,
     hasActiveResult = false,
     hasProductReference = false,
+    hasEditTargetElement = false,
     language = "fr"
 } = {}) {
     const isEnglish = language === "en";
     const normalizedError = String(generationError || "").trim();
     const normalizedErrorLower = normalizedError.toLowerCase();
     const recommendedAction = String(primaryAssessment?.recommendedAction || "").trim().toLowerCase();
+    const isPrecisionMode = generationMode === "inpaint" || generationMode === "edit";
     const actionIds = [];
     const pushAction = (actionId) => {
         if (actionId && !actionIds.includes(actionId)) {
@@ -593,7 +600,12 @@ export function buildGenerationRecoveryPlan({
         }
 
         if (hasActiveResult && generationMode !== "submission") {
-            pushAction("localized");
+            if (isPrecisionMode) {
+                pushAction("tighten-zone");
+                pushAction("remask");
+            } else {
+                pushAction("localized");
+            }
         }
 
         if (hasProductReference) {
@@ -620,7 +632,14 @@ export function buildGenerationRecoveryPlan({
         }
 
         if (hasActiveResult && generationMode !== "submission") {
-            pushAction("localized");
+            if (isPrecisionMode) {
+                pushAction("tighten-zone");
+                if (hasEditTargetElement) {
+                    pushAction("remask");
+                }
+            } else {
+                pushAction("localized");
+            }
         }
 
         if (hasProductReference) {
@@ -646,7 +665,14 @@ export function buildGenerationRecoveryPlan({
         }
 
         if (hasActiveResult && generationMode !== "submission") {
-            pushAction("localized");
+            if (isPrecisionMode) {
+                pushAction("tighten-zone");
+                if (hasEditTargetElement) {
+                    pushAction("remask");
+                }
+            } else {
+                pushAction("localized");
+            }
         }
 
         if (hasProductReference) {
@@ -1031,29 +1057,85 @@ export function buildGenerationProgressMessage({
 
     const elapsedLabel = formatElapsedGenerationTime(elapsedSeconds);
     const isModifyFlow = generationMode === "edit" || generationMode === "inpaint";
+    const isSubmissionFlow = generationMode === "submission";
     const activeModifyProfileLabel = isModifyFlow
-        ? selectedModelProfile === "nano"
-            ? "Nano Banana"
-            : selectedModelProfile === "flux"
-                ? "Flux Kontext"
-                : ""
+        ? selectedModelProfile === "flux"
+            ? "Flux Kontext"
+            : selectedModelProfile === "seedream"
+                ? "Seedream"
+                : selectedModelProfile === "flux2"
+                    ? "Flux 2"
+                    : ""
         : "";
 
-    if (activeModifyProfileLabel) {
-        if (elapsedSeconds >= 75) {
+    // Submission analysis — named steps
+    if (isSubmissionFlow) {
+        if (elapsedSeconds < 5) {
             return language === "en"
-                ? `Still processing on ${activeModifyProfileLabel}. Source-anchored photo edits can take up to 2 min. Elapsed: ${elapsedLabel}.`
-                : `Toujours en cours côté ${activeModifyProfileLabel}. Les retouches ancrées sur la photo source peuvent prendre jusqu'à 2 min. Temps écoulé : ${elapsedLabel}.`;
+                ? `⏳ 1/4 — Preparing photos for analysis... (${elapsedLabel})`
+                : `⏳ 1/4 — Préparation des photos pour l'analyse... (${elapsedLabel})`;
         }
-
+        if (elapsedSeconds < 14) {
+            return language === "en"
+                ? `⏳ 2/4 — Sending to vision model... (${elapsedLabel})`
+                : `⏳ 2/4 — Envoi au modèle de vision... (${elapsedLabel})`;
+        }
+        if (elapsedSeconds < 26) {
+            return language === "en"
+                ? `⏳ 3/4 — Analyzing room and scope... (${elapsedLabel})`
+                : `⏳ 3/4 — Analyse de la pièce et des travaux... (${elapsedLabel})`;
+        }
         return language === "en"
-            ? `${activeModifyProfileLabel} photo edits usually take 30 to 120 sec. Elapsed: ${elapsedLabel}.`
-            : `Les retouches ${activeModifyProfileLabel} prennent souvent 30 à 120 s. Temps écoulé : ${elapsedLabel}.`;
+            ? `⏳ 4/4 — Extracting estimate data and ranges... (${elapsedLabel})`
+            : `⏳ 4/4 — Extraction des données et fourchettes d'estimation... (${elapsedLabel})`;
     }
 
+    // Modify / inpaint flow — named steps
+    if (activeModifyProfileLabel) {
+        if (elapsedSeconds < 4) {
+            return language === "en"
+                ? `⏳ 1/4 — Preparing request for ${activeModifyProfileLabel}... (${elapsedLabel})`
+                : `⏳ 1/4 — Préparation de la requête ${activeModifyProfileLabel}... (${elapsedLabel})`;
+        }
+        if (elapsedSeconds < 15) {
+            return language === "en"
+                ? `⏳ 2/4 — Connecting to ${activeModifyProfileLabel}... (${elapsedLabel})`
+                : `⏳ 2/4 — Connexion à ${activeModifyProfileLabel}... (${elapsedLabel})`;
+        }
+        if (elapsedSeconds < 50) {
+            return language === "en"
+                ? `⏳ 3/4 — Rendering with ${activeModifyProfileLabel}... (${elapsedLabel})`
+                : `⏳ 3/4 — Rendu en cours avec ${activeModifyProfileLabel}... (${elapsedLabel})`;
+        }
+        if (elapsedSeconds < 75) {
+            return language === "en"
+                ? `⏳ 4/4 — Finalizing result... (${elapsedLabel})`
+                : `⏳ 4/4 — Finalisation du résultat... (${elapsedLabel})`;
+        }
+        return language === "en"
+            ? `Still processing on ${activeModifyProfileLabel}. Source-anchored photo edits can take up to 2 min. Elapsed: ${elapsedLabel}.`
+            : `Toujours en cours côté ${activeModifyProfileLabel}. Les retouches ancrées sur la photo source peuvent prendre jusqu'à 2 min. Temps écoulé : ${elapsedLabel}.`;
+    }
+
+    // Rich / simple concept generation — named steps
+    if (elapsedSeconds < 4) {
+        return language === "en"
+            ? `⏳ 1/4 — Preparing concept brief... (${elapsedLabel})`
+            : `⏳ 1/4 — Préparation du brief concept... (${elapsedLabel})`;
+    }
+    if (elapsedSeconds < 15) {
+        return language === "en"
+            ? `⏳ 2/4 — Sending to generation model... (${elapsedLabel})`
+            : `⏳ 2/4 — Envoi au modèle de génération... (${elapsedLabel})`;
+    }
+    if (elapsedSeconds < 40) {
+        return language === "en"
+            ? `⏳ 3/4 — Generating concept directions... (${elapsedLabel})`
+            : `⏳ 3/4 — Génération des directions de concept... (${elapsedLabel})`;
+    }
     return language === "en"
-        ? `Request sent to the model. Elapsed: ${elapsedLabel}.`
-        : `Requête envoyée au modèle. Temps écoulé : ${elapsedLabel}.`;
+        ? `⏳ 4/4 — Analyzing and finalizing... (${elapsedLabel})`
+        : `⏳ 4/4 — Analyse et finalisation... (${elapsedLabel})`;
 }
 
 function targetPrefersSurfaceSmartSelection(targetElement = "") {
@@ -1112,6 +1194,22 @@ function QuickMaskToolIcon({ kind }) {
 }
 
 function GenerationWorkspaceSection({ actions, config, designPanel, helpers, model, viewModes, language }) {
+    const [isGenerationAideOpen, setIsGenerationAideOpen] = useState(false);
+    const [isSubmissionNotesOpen, setIsSubmissionNotesOpen] = useState(false);
+
+    useEffect(() => {
+        if (!isSubmissionNotesOpen || typeof document === "undefined") return undefined;
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        const handleKey = (event) => {
+            if (event.key === "Escape") setIsSubmissionNotesOpen(false);
+        };
+        window.addEventListener("keydown", handleKey);
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            window.removeEventListener("keydown", handleKey);
+        };
+    }, [isSubmissionNotesOpen]);
     const imageSizeOptions = [
         {
             id: "3840x2160",
@@ -1264,6 +1362,29 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
                 : model.generationMode === "simple" || model.generationMode === "rich"
                     ? hasSimpleInputsReady
                     : true;
+
+    // Pre-generation directive quality gate — warn if instruction is vague before spending a credit
+    const directiveQualityWarning = (() => {
+        if (model.isGenerating) return null;
+        if (model.generationMode === "edit" || model.generationMode === "inpaint") {
+            const instruction = (editInstructionInputRef.current?.value || model.editInstruction || model.photoEditPrompt || "").trim();
+            if (instruction.length > 0 && instruction.length < 12) {
+                return language === "en"
+                    ? "⚠ Short directive — describe the exact change, material, and zone for a better result and avoid wasting a credit."
+                    : "⚠ Directive courte — décris la modification exacte, le matériau et la zone pour un meilleur résultat et éviter de gaspiller un crédit.";
+            }
+            const vagueWords = language === "en"
+                ? ["make it better", "improve", "change it", "fix it", "different", "nicer", "update"]
+                : ["améliore", "change ça", "modifie ça", "mieux", "différent", "plus beau", "mets autre chose"];
+            const lowerInstruction = instruction.toLowerCase();
+            if (vagueWords.some((w) => lowerInstruction === w || lowerInstruction.startsWith(w + " ") || lowerInstruction.endsWith(" " + w))) {
+                return language === "en"
+                    ? "⚠ Vague directive — specify what to change (e.g. 'replace floor tiles with white oak herringbone planks') for a reliable result."
+                    : "⚠ Directive vague — précise ce qui doit changer (ex : 'remplacer le plancher par des lames de chêne blanc en chevron') pour un résultat fiable.";
+            }
+        }
+        return null;
+    })();
     const nextStepHint = activeResultImageUrl
         ? (language === "en" ? "Result ready. Compare, retouch or send it to the Studio." : "Résultat prêt. Comparer, retoucher ou envoyer vers le Studio.")
         : hasRoomInspirationTransfer && hasLaunchInputsReady
@@ -1359,7 +1480,8 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
                     src: activePhotoEditBase.dataUrl || activePhotoEditBase.url,
                     alt: language === "en" ? "Source room photo" : "Photo source",
                     width: activePhotoEditBase.width || null,
-                    height: activePhotoEditBase.height || null
+                    height: activePhotoEditBase.height || null,
+                    isInpaintSource: true
                 } : null,
                 model.roomInspirationImage?.dataUrl ? {
                     key: "room-inspiration",
@@ -1712,7 +1834,7 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
         && Boolean(controlledConceptProfileScenarioPlan?.pendingScenarioEntries?.length);
     const modelComparisonIdleLabel = model.generationMode === "rich"
         ? (language === "en" ? "Compare concept engines" : "Comparer les moteurs de concepts")
-        : (language === "en" ? "Compare Flux / Seedream / Nano" : "Comparer Flux / Seedream / Nano");
+        : (language === "en" ? "Compare Flux / Seedream" : "Comparer Flux / Seedream");
     const modelComparisonBusyLabel = model.generationMode === "rich"
         ? (language === "en" ? "Comparing concept engines..." : "Comparaison des moteurs de concepts...")
         : (language === "en" ? "Comparing profiles..." : "Comparaison des profils...");
@@ -2012,8 +2134,13 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
                             </div>
                             <p className="generation-settings-inline-note">
                                 {language === "en"
-                                    ? "Add the model room image here or with the Model image button. Flux renovates the real source room while staying anchored to the source framing and dimensions, then translates the model room materials, fixtures, lighting mood, and finish language into that same room."
-                                    : "Ajoute la photo modèle ici ou avec le bouton Photo modèle. Flux rénove la vraie pièce source en restant ancré sur son cadrage et ses dimensions, puis traduit dans cette même pièce les matériaux, les appareils, l'ambiance lumineuse et le langage de finis de la photo modèle."}
+                                    ? "Add the model room image here or with the Model image button. Flux renovates the real source room while staying anchored to the source framing and dimensions, then translates the model room materials, fixtures, lighting mood, and finish language into that same room. Merchant visuals from free 3D or 4K tools such as Bain Depot, Centura, or Armoires Depot can also be reused here before refining them in Retouches."
+                                    : "Ajoute la photo modèle ici ou avec le bouton Photo modèle. Flux rénove la vraie pièce source en restant ancré sur son cadrage et ses dimensions, puis traduit dans cette même pièce les matériaux, les appareils, l'ambiance lumineuse et le langage de finis de la photo modèle. Des visuels marchands issus d'outils 3D ou 4K gratuits, comme Bain Dépôt, Centura ou Armoires Dépôt, peuvent aussi servir de base avant d'être raffinés dans Retouches."}
+                            </p>
+                            <p className="generation-settings-inline-note">
+                                {language === "en"
+                                    ? "Cost-saving tip: when a merchant already provides a usable 3D or 4K room visual, start from that image and optimize it here instead of rebuilding the whole presentation from scratch. Recommended order to keep finish textures clean: first remove or demo the existing room objects, then add the main fixtures and appliances, then redo floors, walls, and ceilings."
+                                    : "Astuce économique : quand un marchand fournit déjà un visuel de pièce exploitable en 3D ou en 4K, pars de cette image puis optimise-la ici au lieu de reconstruire tout le visuel depuis zéro. Ordre conseillé pour préserver la qualité des matériaux dans l'image : retire ou démolis d'abord les objets de la pièce, ajoute ensuite les appareils et éléments principaux, puis refais les planchers, murs et plafonds."}
                             </p>
                             <div className="generation-product-upload-field">
                                 {renderFileUploadField({
@@ -2025,8 +2152,8 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
                                     helpText: model.roomInspirationImageName
                                         ? `${language === "en" ? "Loaded" : "Chargée"} : ${model.roomInspirationImageName}${roomInspirationDimensionsLabel ? ` • ${roomInspirationDimensionsLabel}` : ""}`
                                         : (language === "en"
-                                            ? "Use a real inspiration room photo. When present, Launch will renovate the source room in that style without copying the model image layout or camera."
-                                            : "Utilise une vraie photo de pièce modèle. Quand elle est présente, Lancer rénove la pièce source dans ce style sans copier le layout ni la caméra de la photo modèle."),
+                                            ? "Use a real inspiration room photo or a merchant-generated 3D/4K room visual. When present, Launch renovates the source room in that style without copying the model image layout or camera."
+                                            : "Utilise une vraie photo de pièce modèle ou un visuel de pièce 3D/4K généré par un marchand. Quand elle est présente, Lancer rénove la pièce source dans ce style sans copier le layout ni la caméra de la photo modèle."),
                                     buttonLabel: language === "en" ? "Choose model image" : "Choisir la photo modèle"
                                 })}
                             </div>
@@ -2040,6 +2167,11 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
                                     </button>
                                 </div>
                             ) : null}
+                            <p className="generation-room-inspiration-disclaimer">
+                                    {language === "en"
+                                        ? "⚠ Visual reference only — not for before/after analysis. The model photo provides style and finish direction. The source room layout, fixture positions, and dimensions remain the sole reference. AI may not perfectly preserve all proportions."
+                                        : "⚠ Référence visuelle seulement — ne pas utiliser pour une analyse avant/après. La photo modèle fournit le style et les finitions. Le layout, les positions des appareils et les dimensions de la pièce source restent la seule référence. L'IA peut ne pas respecter parfaitement toutes les proportions."}
+                                </p>
                         </section>
                     ) : null}
 
@@ -2048,7 +2180,8 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
                             <span>{language === "en" ? "Primary source" : "Source principale"}</span>
                             <strong>{language === "en" ? "URL or image" : "URL ou visuel"}</strong>
                         </div>
-                        <p className="generation-settings-inline-note">{language === "en" ? "Paste a merchant URL or add a product image to quickly steer the material and finish." : "Colle une URL marchand ou ajoute un visuel produit pour guider rapidement le matériau et le fini."}</p>
+                        <p className="generation-settings-inline-note">{language === "en" ? "Paste a merchant URL or add a product image to quickly steer the material and finish. This is often the lowest-cost way to start when the merchant already supplies a strong base visual for the room or product." : "Colle une URL marchand ou ajoute un visuel produit pour guider rapidement le matériau et le fini. C'est souvent la voie la plus économique quand le marchand fournit déjà une bonne base visuelle pour la pièce ou le produit."}</p>
+                        <p className="generation-settings-inline-note">{language === "en" ? "Merchants such as Bain Depot, Centura, or Armoires Depot can already provide free or ready-to-use 3D/4K visuals for their products. Reuse those images here, then refine them in Retouches. For cleaner material quality, first remove the existing room objects, then add the main fixtures or appliances, then redo floors, walls, and ceilings." : "Des marchands comme Bain Dépôt, Centura ou Armoires Dépôt peuvent déjà fournir des visuels 3D/4K gratuits ou prêts à l'emploi pour leurs produits. Réutilise ces images ici, puis affine-les dans Retouches. Pour préserver une meilleure qualité de matériaux, retire d'abord les objets existants de la pièce, ajoute ensuite les appareils ou éléments principaux, puis refais les planchers, murs et plafonds."}</p>
                         <input
                             id="product-reference-url"
                             onChange={(event) => actions.onProductReferenceUrlChange(event.target.value)}
@@ -2304,7 +2437,10 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
                     : (language === "en"
                         ? "Import the real current room photo used as the estimate source."
                         : "Importe la vraie photo actuelle de la pièce qui servira de source à l'estimation."),
-                actionLabel: language === "en" ? "Add room photo" : "Ajouter la photo pièce",
+                actionLabel: model.referencePhoto?.dataUrl
+                    ? (language === "en" ? "Change photo" : "Changer la photo")
+                    : (language === "en" ? "Add room photo" : "Ajouter la photo pièce"),
+                thumbnailUrl: model.referencePhoto?.dataUrl || null,
                 onAction: () => handleModeQuickActionClick({ key: "quick-reference-photo-input", kind: "file" })
             },
             {
@@ -2324,9 +2460,14 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
                         : (language === "en"
                             ? "Import the true after photo to compare visible work against the current room."
                             : "Importe la vraie photo après pour comparer les travaux visibles avec la pièce actuelle.")),
-                actionLabel: isSubmissionInspirationEstimate
-                    ? (language === "en" ? "Add model photo" : "Ajouter la photo modèle")
-                    : (language === "en" ? "Add after photo" : "Ajouter la photo après"),
+                actionLabel: preparedSubmissionComparisonPhoto?.dataUrl
+                    ? (isSubmissionInspirationEstimate
+                        ? (language === "en" ? "Change model photo" : "Changer la photo modèle")
+                        : (language === "en" ? "Change after photo" : "Changer la photo après"))
+                    : (isSubmissionInspirationEstimate
+                        ? (language === "en" ? "Add model photo" : "Ajouter la photo modèle")
+                        : (language === "en" ? "Add after photo" : "Ajouter la photo après")),
+                thumbnailUrl: preparedSubmissionComparisonPhoto?.dataUrl || null,
                 onAction: () => handleModeQuickActionClick(isSubmissionInspirationEstimate
                     ? { key: "quick-room-inspiration-image-input", kind: "room-model" }
                     : { key: "quick-submission-after-photo-input", kind: "file" })
@@ -2390,9 +2531,12 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
                                 <p>{item.detail}</p>
                             </div>
                             <div className="generation-readiness-actions">
+                                {item.thumbnailUrl ? (
+                                    <img alt="" aria-hidden="true" className="generation-readiness-thumb" src={item.thumbnailUrl} />
+                                ) : null}
                                 <span className="reference-preview-chip">{item.status}</span>
                                 {item.onAction && item.actionLabel ? (
-                                    <button className="secondary-action-button" onClick={item.onAction} type="button">
+                                    <button className={`secondary-action-button${item.thumbnailUrl ? " generation-readiness-change-btn" : ""}`} onClick={item.onAction} type="button">
                                         {item.actionLabel}
                                     </button>
                                 ) : null}
@@ -2406,6 +2550,200 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
 
     function renderPlannerVolumeBadge() {
         return null;
+    }
+
+    function renderSubmissionPanel() {
+        const chipGroups = [
+            {
+                key: "scope",
+                fr: "Type de chantier",
+                en: "Project type",
+                chips: [
+                    { fr: "Rénovation cosmétique seulement",          en: "Cosmetic renovation only" },
+                    { fr: "Rénovation complète (démolition incluse)",  en: "Full gut renovation" },
+                    { fr: "Garder la structure et plomberie existante", en: "Keep existing structure & plumbing" },
+                    { fr: "Retirer les revêtements existants",         en: "Remove existing finishes" },
+                ]
+            },
+            {
+                key: "conditions",
+                fr: "Conditions particulières",
+                en: "Special conditions",
+                chips: [
+                    { fr: "Présence de dommages d'eau",                en: "Water damage present" },
+                    { fr: "Murs en bloc de béton",                     en: "Concrete block walls" },
+                    { fr: "Présence probable d'amiante (pré-1980)",    en: "Possible asbestos (pre-1980)" },
+                    { fr: "Unité locative — budget serré",             en: "Rental unit — tight budget" },
+                ]
+            }
+        ];
+
+        const noteText = String(model.referencePhotoNote || "");
+        const noteCount = noteText.split("\n").filter((line) => line.trim()).length;
+        const charCount = noteText.length;
+        const titleLabel = isSubmissionInspirationEstimate
+            ? (language === "en" ? "Source context + model" : "Contexte source + modèle")
+            : (language === "en" ? "Estimation notes" : "Notes pour l'estimé");
+
+        return (
+            <>
+                <div className="generation-form-panel generation-submission-notes-launcher">
+                    <button
+                        className={isSubmissionNotesOpen
+                            ? "generation-submission-notes-pill is-active"
+                            : "generation-submission-notes-pill"}
+                        onClick={() => setIsSubmissionNotesOpen(true)}
+                        type="button"
+                        aria-haspopup="dialog"
+                        aria-expanded={isSubmissionNotesOpen}
+                    >
+                        <span className="generation-submission-notes-pill-kicker">{language === "en" ? "Analyse" : "Analyse"}</span>
+                        <strong>{language === "en" ? "Notes" : "Notes"}</strong>
+                        {noteCount > 0 ? (
+                            <span className="generation-submission-notes-pill-badge" aria-label={language === "en" ? `${noteCount} notes` : `${noteCount} notes`}>{noteCount}</span>
+                        ) : null}
+                    </button>
+                </div>
+                {isSubmissionNotesOpen && typeof document !== "undefined" ? createPortal(
+                    <div
+                        className="generation-submission-notes-overlay"
+                        onClick={(event) => {
+                            if (event.target === event.currentTarget) {
+                                setIsSubmissionNotesOpen(false);
+                            }
+                        }}
+                    >
+                        <div className="generation-submission-notes-modal" role="dialog" aria-modal="true" aria-label={titleLabel}>
+                            <header className="generation-submission-notes-modal-header">
+                                <div className="generation-submission-notes-modal-heading">
+                                    <p className="generation-submission-notes-modal-eyebrow">
+                                        <span className="generation-submission-notes-modal-eyebrow-dot" aria-hidden="true"></span>
+                                        {language === "en" ? "Estimate context" : "Contexte estimé"}
+                                    </p>
+                                    <h2>{titleLabel}</h2>
+                                    <p className="generation-submission-notes-modal-subtitle">
+                                        {language === "en"
+                                            ? "Frame the scope before AI analysis. Pick context chips and add details — every line is injected into the work description."
+                                            : "Cadre le scope avant l'analyse IA. Choisis des contextes rapides et complète librement — chaque ligne nourrit la description des travaux."}
+                                    </p>
+                                </div>
+                                <button
+                                    className="generation-submission-notes-modal-close"
+                                    onClick={() => setIsSubmissionNotesOpen(false)}
+                                    type="button"
+                                    aria-label={language === "en" ? "Close" : "Fermer"}
+                                >
+                                    <span aria-hidden="true">×</span>
+                                </button>
+                            </header>
+                            <div className="generation-submission-notes-modal-body">
+                                {!isSubmissionInspirationEstimate && (
+                                    <div className="generation-submission-notes-chips-pane">
+                                        <p className="generation-submission-notes-section-label">
+                                            {language === "en" ? "Quick context" : "Contextes rapides"}
+                                        </p>
+                                        {chipGroups.map((group) => (
+                                            <div className="generation-submission-notes-chip-group" key={group.key}>
+                                                <p className="generation-submission-notes-chip-group-label">
+                                                    {language === "en" ? group.en : group.fr}
+                                                </p>
+                                                <div className="submission-note-chips" aria-label={language === "en" ? group.en : group.fr}>
+                                                    {group.chips.map(({ fr, en }) => {
+                                                        const chipLabel = language === "en" ? en : fr;
+                                                        const alreadyAdded = noteText.includes(chipLabel);
+                                                        return (
+                                                            <button
+                                                                key={chipLabel}
+                                                                className={alreadyAdded ? "submission-note-chip is-active" : "submission-note-chip"}
+                                                                onClick={() => {
+                                                                    const current = noteText.trimEnd();
+                                                                    if (alreadyAdded) {
+                                                                        actions.onReferencePhotoNoteChange(current.replace(chipLabel, "").replace(/\n{2,}/g, "\n").trim());
+                                                                    } else {
+                                                                        actions.onReferencePhotoNoteChange(current ? current + "\n" + chipLabel : chipLabel);
+                                                                    }
+                                                                }}
+                                                                type="button"
+                                                            >
+                                                                {alreadyAdded ? "✓ " : ""}{chipLabel}
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                                <div className="generation-submission-notes-editor-pane">
+                                    <div className="generation-submission-notes-editor-head">
+                                        <p className="generation-submission-notes-section-label">
+                                            {language === "en" ? "Your notes" : "Tes notes"}
+                                        </p>
+                                        {charCount > 0 ? (
+                                            <button
+                                                type="button"
+                                                className="generation-submission-notes-clear"
+                                                onClick={() => actions.onReferencePhotoNoteChange("")}
+                                            >
+                                                {language === "en" ? "Clear all" : "Tout effacer"}
+                                            </button>
+                                        ) : null}
+                                    </div>
+                                    <textarea
+                                        id="submission-note"
+                                        className="generation-submission-notes-textarea"
+                                        onChange={(event) => actions.onReferencePhotoNoteChange(event.target.value)}
+                                        placeholder={isSubmissionInspirationEstimate
+                                            ? tx("Exemple : estimer une rénovation inspirée par la photo modèle, sans déplacer les ouvertures ni changer le volume réel de la pièce.")
+                                            : (language === "en"
+                                                ? "Examples: cosmetic only / full gut / keep plumbing / water damage / rental unit / suspected asbestos."
+                                                : "Exemples : cosmétique seulement / démolition complète / garder la plomberie / dommages d'eau / unité locative / amiante suspecté.")}
+                                        rows={10}
+                                        value={model.referencePhotoNote}
+                                        autoFocus
+                                    />
+                                    <div className="generation-submission-notes-meta">
+                                        <p className="generation-submission-notes-help">
+                                            <span className="generation-submission-notes-help-dot" aria-hidden="true"></span>
+                                            {language === "en"
+                                                ? "Injected directly into the AI analysis. More context = more precise scope description."
+                                                : "Injectées directement dans l'analyse IA. Plus c'est précis, plus la description des travaux sera juste."}
+                                        </p>
+                                        <p className="generation-submission-notes-counter" aria-live="polite">
+                                            <span><strong>{noteCount}</strong> {language === "en" ? "lines" : "lignes"}</span>
+                                            <span className="generation-submission-notes-counter-sep" aria-hidden="true">·</span>
+                                            <span><strong>{charCount}</strong> {language === "en" ? "chars" : "car."}</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <footer className="generation-submission-notes-modal-footer">
+                                <p className="generation-submission-notes-footer-hint">
+                                    <kbd>Esc</kbd> {language === "en" ? "to close" : "pour fermer"}
+                                </p>
+                                <div className="generation-submission-notes-footer-actions">
+                                    <button
+                                        className="generation-submission-notes-modal-cancel"
+                                        onClick={() => setIsSubmissionNotesOpen(false)}
+                                        type="button"
+                                    >
+                                        {language === "en" ? "Cancel" : "Annuler"}
+                                    </button>
+                                    <button
+                                        className="generation-submission-notes-modal-confirm"
+                                        onClick={() => setIsSubmissionNotesOpen(false)}
+                                        type="button"
+                                    >
+                                        {language === "en" ? "Save notes" : "Enregistrer"}
+                                    </button>
+                                </div>
+                            </footer>
+                        </div>
+                    </div>,
+                    document.body
+                ) : null}
+            </>
+        );
     }
 
     function renderPromptComposerPanel() {
@@ -2612,19 +2950,61 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
                                     </section>
                                 ) : null}
                                 <div className="field field-full">
-                                    <label htmlFor="submission-note">{isSubmissionInspirationEstimate ? "Contexte source + modèle" : "Contexte avant/après"}</label>
+                                    <label htmlFor="submission-note">
+                                        {isSubmissionInspirationEstimate
+                                            ? (language === "en" ? "Source context + model" : "Contexte source + modèle")
+                                            : (language === "en" ? "Estimation notes" : "Notes pour l'estimé")}
+                                    </label>
+                                    {!isSubmissionInspirationEstimate && (
+                                        <div className="submission-note-chips" aria-label={language === "en" ? "Quick context chips" : "Contextes rapides"}>
+                                            {[
+                                                { fr: "Rénovation cosmétique seulement",        en: "Cosmetic renovation only" },
+                                                { fr: "Rénovation complète (démolition incluse)", en: "Full gut renovation" },
+                                                { fr: "Garder la structure et plomberie existante", en: "Keep existing structure & plumbing" },
+                                                { fr: "Présence de dommages d'eau",              en: "Water damage present" },
+                                                { fr: "Unité locative — budget serré",           en: "Rental unit — tight budget" },
+                                                { fr: "Retirer les revêtements existants",       en: "Remove existing finishes" },
+                                                { fr: "Murs en bloc de béton",                   en: "Concrete block walls" },
+                                                { fr: "Présence probable d'amiante (pré-1980)",  en: "Possible asbestos (pre-1980)" },
+                                            ].map(({ fr, en }) => {
+                                                const chipLabel = language === "en" ? en : fr;
+                                                const alreadyAdded = (model.referencePhotoNote || "").includes(chipLabel);
+                                                return (
+                                                    <button
+                                                        key={chipLabel}
+                                                        className={alreadyAdded ? "submission-note-chip is-active" : "submission-note-chip"}
+                                                        onClick={() => {
+                                                            const current = (model.referencePhotoNote || "").trimEnd();
+                                                            if (alreadyAdded) {
+                                                                actions.onReferencePhotoNoteChange(current.replace(chipLabel, "").replace(/\n{2,}/g, "\n").trim());
+                                                            } else {
+                                                                actions.onReferencePhotoNoteChange(current ? current + "\n" + chipLabel : chipLabel);
+                                                            }
+                                                        }}
+                                                        type="button"
+                                                    >
+                                                        {alreadyAdded ? "✓ " : ""}{chipLabel}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
                                     <textarea
                                         id="submission-note"
                                         onChange={(event) => actions.onReferencePhotoNoteChange(event.target.value)}
                                         placeholder={isSubmissionInspirationEstimate
                                             ? tx("Exemple : estimer une rénovation inspirée par la photo modèle, sans déplacer les ouvertures ni changer le volume réel de la pièce.")
-                                            : tx("Exemple : relever les transformations visibles entre la photo avant et la photo finale pour préparer l'analyse technique.")}
-                                        rows="6"
+                                            : (language === "en"
+                                                ? "Examples: cosmetic only / full gut / keep plumbing / water damage visible / rental unit / suspected asbestos (pre-1980). Any detail that changes the scope or risk of the renovation."
+                                                : "Exemples : cosmétique seulement / démolition complète / garder la plomberie / dommages d'eau visibles / unité locative / amiante suspecté (pré-1980). Tout détail qui change la portée ou le risque des travaux.")}
+                                        rows={isSubmissionInspirationEstimate ? 6 : 4}
                                         value={model.referencePhotoNote}
                                     ></textarea>
                                     <p className="input-help">{isSubmissionInspirationEstimate
                                         ? (language === "en" ? "Optional context to explain how the current room should borrow from the model photo." : "Contexte optionnel pour expliquer comment la pièce actuelle doit s'inspirer de la photo modèle.")
-                                        : (language === "en" ? "Optional context for the analysis." : "Contexte optionnel pour cadrer l'analyse.")}</p>
+                                        : (language === "en"
+                                            ? "These notes are injected directly into the AI analysis. The more precise, the more accurate the scope description and cost range."
+                                            : "Ces notes sont injectées directement dans l'analyse IA. Plus c'est précis, plus la description des travaux et la fourchette de coût seront justes.")}</p>
                                 </div>
                             </>
                         ) : (
@@ -2965,29 +3345,222 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
         }
 
         if (previewItems.length > 0) {
+            const inpaintOverlayTargetLabel = model.inpaintTargetElementLabel || "";
+            const isInpaintAutoMaskMode = model.generationMode === "inpaint" && model.inpaintTargetSupportsAutoMask;
+            const inpaintOverlayShapes = isInpaintAutoMaskMode
+                ? (() => {
+                    const refWidth = 1000;
+                    const refHeight = 1500;
+                    const preset = getAutomaticInpaintMaskPreset({
+                        targetElement: inpaintOverlayTargetLabel,
+                        roomKind: model.targetRoomKind || "bathroom",
+                        width: refWidth,
+                        height: refHeight,
+                        anchorPoint: model.inpaintTargetAnchor || null
+                    });
+                    if (!preset?.shapes?.length) {
+                        // Fallback: draw a centered placeholder so the user always sees where the mask will land.
+                        const fallbackWidth = refWidth * 0.32;
+                        const fallbackHeight = refHeight * 0.78;
+                        return [{
+                            leftPct: ((refWidth - fallbackWidth) / 2 / refWidth) * 100,
+                            topPct: ((refHeight - fallbackHeight) / 2 / refHeight) * 100,
+                            widthPct: (fallbackWidth / refWidth) * 100,
+                            heightPct: (fallbackHeight / refHeight) * 100,
+                            radiusPct: 1.5
+                        }];
+                    }
+                    return preset.shapes.map((shape) => ({
+                        leftPct: (shape.x / refWidth) * 100,
+                        topPct: (shape.y / refHeight) * 100,
+                        widthPct: (shape.width / refWidth) * 100,
+                        heightPct: (shape.height / refHeight) * 100,
+                        radiusPct: shape.radius ? (shape.radius / Math.min(refWidth, refHeight)) * 100 : 0
+                    }));
+                })()
+                : [];
+            const inpaintAnchorPoint = model.inpaintTargetAnchor && Number.isFinite(Number(model.inpaintTargetAnchor.x)) && Number.isFinite(Number(model.inpaintTargetAnchor.y))
+                ? { x: Number(model.inpaintTargetAnchor.x), y: Number(model.inpaintTargetAnchor.y) }
+                : null;
+            const handleInpaintOverlayClick = (event) => {
+                if (!actions.onInpaintTargetAnchorChange) return;
+                const target = event.currentTarget;
+                if (!target) return;
+                const rect = target.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                const normalizedX = (event.clientX - rect.left) / rect.width;
+                const normalizedY = (event.clientY - rect.top) / rect.height;
+                if (normalizedX < 0 || normalizedX > 1 || normalizedY < 0 || normalizedY > 1) return;
+                actions.onInpaintTargetAnchorChange({
+                    x: Math.min(1, Math.max(0, normalizedX)),
+                    y: Math.min(1, Math.max(0, normalizedY)),
+                    label: inpaintOverlayTargetLabel
+                });
+            };
             return (
                 <div className={`generation-empty-preview-gallery generation-empty-preview-gallery-${previewItems.length}`}>
-                    {previewItems.map((item) => (
-                        <figure className="generation-empty-preview-card" key={item.key}>
-                            <img
-                                alt={item.alt}
-                                className="generation-empty-preview-image"
-                                src={item.src}
-                                style={getContainedBoardImageStyle(
-                                    item,
-                                    previewItems.length > 1
-                                        ? {
-                                            maxWidth: boardPreviewSplitImageMaxWidth,
-                                            maxHeight: boardPreviewSplitImageMaxHeight
-                                        }
-                                        : {
-                                            maxWidth: boardPreviewSingleImageMaxWidth,
-                                            maxHeight: boardPreviewSingleImageMaxHeight
-                                        }
+                    {previewItems.map((item, itemIndex) => {
+                        const isInpaintSourceItem = isInpaintAutoMaskMode
+                            && (item.isInpaintSource || itemIndex === 0);
+                        const showInpaintOverlay = isInpaintSourceItem && inpaintOverlayShapes.length > 0;
+                        const imgStyle = getContainedBoardImageStyle(
+                            item,
+                            previewItems.length > 1
+                                ? {
+                                    maxWidth: boardPreviewSplitImageMaxWidth,
+                                    maxHeight: boardPreviewSplitImageMaxHeight
+                                }
+                                : {
+                                    maxWidth: boardPreviewSingleImageMaxWidth,
+                                    maxHeight: boardPreviewSingleImageMaxHeight
+                                }
+                        );
+                        return (
+                            <figure className="generation-empty-preview-card" key={item.key}>
+                                {showInpaintOverlay ? (
+                                    <div
+                                        className="inpaint-target-overlay-wrapper"
+                                        onClick={handleInpaintOverlayClick}
+                                        role="button"
+                                        tabIndex={0}
+                                        title={language === "en"
+                                            ? `Click on the photo to position the ${inpaintOverlayTargetLabel || "target"} mask`
+                                            : `Cliquez sur la photo pour positionner le masque ${inpaintOverlayTargetLabel || "cible"}`}
+                                        style={{ position: "relative", display: "inline-block", cursor: "crosshair", lineHeight: 0 }}
+                                    >
+                                        <img
+                                            alt={item.alt}
+                                            className="generation-empty-preview-image"
+                                            src={item.src}
+                                            style={imgStyle}
+                                            draggable={false}
+                                        />
+                                        {inpaintOverlayShapes.map((shape, index) => (
+                                            <div
+                                                key={`mask-shape-${index}`}
+                                                style={{
+                                                    position: "absolute",
+                                                    left: `${shape.leftPct}%`,
+                                                    top: `${shape.topPct}%`,
+                                                    width: `${shape.widthPct}%`,
+                                                    height: `${shape.heightPct}%`,
+                                                    border: "2px dashed rgba(80, 180, 255, 0.95)",
+                                                    background: "rgba(80, 180, 255, 0.22)",
+                                                    borderRadius: shape.radiusPct ? `${shape.radiusPct}%` : 0,
+                                                    boxShadow: "0 0 0 9999px rgba(15, 20, 35, 0.32) inset, 0 0 18px rgba(80, 180, 255, 0.35)",
+                                                    pointerEvents: "none"
+                                                }}
+                                            />
+                                        ))}
+                                        {inpaintAnchorPoint ? (
+                                            <div
+                                                style={{
+                                                    position: "absolute",
+                                                    left: `${inpaintAnchorPoint.x * 100}%`,
+                                                    top: `${inpaintAnchorPoint.y * 100}%`,
+                                                    width: 18,
+                                                    height: 18,
+                                                    transform: "translate(-50%, -50%)",
+                                                    border: "2px solid #ffffff",
+                                                    background: "rgba(80, 180, 255, 0.95)",
+                                                    borderRadius: "50%",
+                                                    boxShadow: "0 2px 8px rgba(0, 0, 0, 0.45)",
+                                                    pointerEvents: "none"
+                                                }}
+                                            />
+                                        ) : null}
+                                        <span
+                                            style={{
+                                                position: "absolute",
+                                                bottom: 8,
+                                                left: 8,
+                                                padding: "4px 8px",
+                                                background: "rgba(15, 20, 35, 0.78)",
+                                                color: "#fff",
+                                                fontSize: 11,
+                                                fontWeight: 600,
+                                                borderRadius: 4,
+                                                pointerEvents: "none"
+                                            }}
+                                        >
+                                            {language === "en"
+                                                ? `Click to place ${inpaintOverlayTargetLabel || "the mask"}`
+                                                : `Cliquez pour placer ${inpaintOverlayTargetLabel ? `« ${inpaintOverlayTargetLabel} »` : "le masque"}`}
+                                        </span>
+                                    </div>
+                                ) : (
+                                    <img
+                                        alt={item.alt}
+                                        className="generation-empty-preview-image"
+                                        src={item.src}
+                                        style={imgStyle}
+                                    />
                                 )}
-                            />
-                        </figure>
-                    ))}
+                            </figure>
+                        );
+                    })}
+                </div>
+            );
+        }
+
+        // Empty state: still show a mask preview banner so the user knows where the door will land
+        // once a photo is imported, when the target is shower-door-like.
+        const isInpaintAutoMaskEmptyMode = model.generationMode === "inpaint" && model.inpaintTargetSupportsAutoMask;
+        if (isInpaintAutoMaskEmptyMode) {
+            const target = model.inpaintTargetElementLabel || "";
+            return (
+                <div className="generation-empty-preview-copy">
+                    <span className="generation-empty-preview-chip">{tx("Aperçu du masque")}</span>
+                    <strong className="generation-empty-preview-title">
+                        {language === "en"
+                            ? `Mask preview for ${target || "selected target"}`
+                            : `Aperçu du masque pour « ${target || "cible sélectionnée"} »`}
+                    </strong>
+                    <p>
+                        {language === "en"
+                            ? "Import a room photo to position the mask. The blue dashed area shows where the new element will be inserted."
+                            : "Importe une photo de la pièce pour positionner le masque. La zone pointillée bleue montre où le nouvel élément sera inséré."}
+                    </p>
+                    <div
+                        style={{
+                            position: "relative",
+                            width: "min(420px, 80%)",
+                            aspectRatio: "2 / 3",
+                            margin: "16px 0",
+                            background: "linear-gradient(135deg, rgba(80,180,255,0.05), rgba(80,180,255,0.02))",
+                            border: "2px dashed rgba(80, 180, 255, 0.45)",
+                            borderRadius: 12,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center"
+                        }}
+                    >
+                        <div
+                            style={{
+                                position: "absolute",
+                                left: "34%",
+                                top: "11%",
+                                width: "32%",
+                                height: "78%",
+                                border: "3px dashed rgba(80, 180, 255, 0.95)",
+                                background: "rgba(80, 180, 255, 0.22)",
+                                borderRadius: 6,
+                                boxShadow: "0 0 24px rgba(80, 180, 255, 0.45)"
+                            }}
+                        />
+                        <span
+                            style={{
+                                position: "relative",
+                                color: "rgba(255,255,255,0.55)",
+                                fontSize: 12,
+                                fontWeight: 500,
+                                textAlign: "center",
+                                padding: "0 16px"
+                            }}
+                        >
+                            {language === "en" ? "Photo will appear here" : "La photo apparaîtra ici"}
+                        </span>
+                    </div>
                 </div>
             );
         }
@@ -3065,32 +3638,93 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
                                                     </div>
                                                 ))}
                                             </div>
-                                            {driftAssessment && driftAssessment.recommendedAction !== "accept" && driftAssessment.changedSignals?.length > 0 ? (
-                                                <div className={`generation-drift-alert generation-drift-alert-${driftAssessment.recommendedAction}`} role="alert">
-                                                    <div className="generation-drift-alert-header">
-                                                        <span className="generation-drift-alert-icon">{driftAssessment.recommendedAction === "retry" ? "⚠️" : "ℹ️"}</span>
-                                                        <strong>{driftAssessment.label}</strong>
-                                                        {driftAssessment.score != null ? <span className="generation-drift-alert-score">{driftAssessment.score}/100</span> : null}
-                                                    </div>
-                                                    <div className="generation-drift-signal-tags">
-                                                        {driftAssessment.changedSignalLabels.map((signalLabel) => (
-                                                            <span className="generation-drift-signal-tag" key={signalLabel}>{signalLabel}</span>
-                                                        ))}
-                                                    </div>
-                                                    <p className="generation-drift-alert-summary">{driftAssessment.summary}</p>
+                                            <details
+                                                className="gen-result-analysis-drawer"
+                                                open={Boolean(
+                                                    (driftAssessment && driftAssessment.recommendedAction !== "accept" && driftAssessment.changedSignals?.length > 0)
+                                                    || (qualityAssessment && qualityAssessment.recommendedAction === "retake")
+                                                )}
+                                            >
+                                                <summary className="gen-result-analysis-summary">
+                                                    <span className="gen-result-analysis-summary-label">
+                                                        {language === "en" ? "Result analysis" : "Analyse du résultat"}
+                                                    </span>
+                                                    {(driftAssessment && driftAssessment.recommendedAction !== "accept") || (qualityAssessment && qualityAssessment.recommendedAction === "retake") ? (
+                                                        <span className="gen-result-analysis-warning-count">
+                                                            {[
+                                                                driftAssessment && driftAssessment.recommendedAction !== "accept",
+                                                                qualityAssessment && qualityAssessment.recommendedAction === "retake"
+                                                            ].filter(Boolean).length}
+                                                            {" "}{language === "en" ? "warning" : "alerte"}
+                                                        </span>
+                                                    ) : null}
+                                                </summary>
+                                                <div className="gen-result-analysis-drawer-body">
+                                                    {driftAssessment && driftAssessment.recommendedAction !== "accept" && driftAssessment.changedSignals?.length > 0 ? (
+                                                        <div className={`generation-drift-alert generation-drift-alert-${driftAssessment.recommendedAction}`} role="alert">
+                                                            <div className="generation-drift-alert-header">
+                                                                <span className="generation-drift-alert-icon">{driftAssessment.recommendedAction === "retry" ? "⚠️" : "ℹ️"}</span>
+                                                                <strong>{driftAssessment.label}</strong>
+                                                                {driftAssessment.score != null ? <span className="generation-drift-alert-score">{driftAssessment.score}/100</span> : null}
+                                                            </div>
+                                                            <div className="generation-drift-signal-tags">
+                                                                {driftAssessment.changedSignalLabels.map((signalLabel) => (
+                                                                    <span className="generation-drift-signal-tag" key={signalLabel}>{signalLabel}</span>
+                                                                ))}
+                                                            </div>
+                                                            <p className="generation-drift-alert-summary">{driftAssessment.summary}</p>
+                                                        </div>
+                                                    ) : null}
+                                                    {qualityAssessment && qualityAssessment.recommendedAction === "retake" ? (
+                                                        <div className="generation-drift-alert generation-drift-alert-retry" role="alert">
+                                                            <div className="generation-drift-alert-header">
+                                                                <span className="generation-drift-alert-icon">⚠️</span>
+                                                                <strong>{qualityAssessment.label}</strong>
+                                                                {qualityAssessment.score != null ? <span className="generation-drift-alert-score">{qualityAssessment.score}/100</span> : null}
+                                                            </div>
+                                                            <p className="generation-drift-alert-summary">{qualityAssessment.summary}</p>
+                                                        </div>
+                                                    ) : null}
+                                                    <p className="input-help">{primaryGenerationAssessment?.summary || generationResultTypeSummary?.detail}</p>
+                                                    {generationEstimateTrustSummary ? (
+                                                        <div className="gen-estimate-trust-summary">
+                                                            <div className="gen-estimate-trust-summary-header">
+                                                                <span className="gen-estimate-trust-summary-title">{generationEstimateTrustSummary.title}</span>
+                                                                <span className={`gen-estimate-trust-status gen-estimate-trust-status--${String(generationEstimateTrustSummary.statusLabel).toLowerCase().replace(/\s+/g, "-")}`}>{generationEstimateTrustSummary.statusLabel}</span>
+                                                            </div>
+                                                            <p className="gen-estimate-trust-summary-line">{generationEstimateTrustSummary.summaryLine}</p>
+                                                            <div className="gen-estimate-trust-chips">
+                                                                {generationEstimateTrustSummary.summaryChips.map((chip) => (
+                                                                    <div className="gen-estimate-trust-chip" key={chip.label}>
+                                                                        <span className="gen-estimate-trust-chip-value">{chip.value}</span>
+                                                                        <span className="gen-estimate-trust-chip-label">{chip.label}</span>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                    ) : null}
+                                                    {postResultNextAction ? (
+                                                        <div className="gen-next-action-banner">
+                                                            <div className="gen-next-action-banner-header">
+                                                                <span className="gen-next-action-mode-badge">{getModeCategoryLabel(model.generationResult?.mode, language)}</span>
+                                                                <strong className="gen-next-action-label">{postResultNextAction.label}</strong>
+                                                            </div>
+                                                            <p className="gen-next-action-description">{postResultNextAction.description}</p>
+                                                            {postResultNextAction.suggestedMode ? (
+                                                                <button
+                                                                    className="gen-next-action-cta"
+                                                                    onClick={() => actions.onGenerationModeChange(postResultNextAction.suggestedMode)}
+                                                                    type="button"
+                                                                >
+                                                                    {postResultNextAction.suggestedMode === "inpaint"
+                                                                        ? (language === "en" ? "Switch to Precision" : "Passer en Précision")
+                                                                        : (language === "en" ? "Switch mode" : "Changer de mode")}
+                                                                </button>
+                                                            ) : null}
+                                                        </div>
+                                                    ) : null}
                                                 </div>
-                                            ) : null}
-                                            {qualityAssessment && qualityAssessment.recommendedAction === "retake" ? (
-                                                <div className="generation-drift-alert generation-drift-alert-retry" role="alert">
-                                                    <div className="generation-drift-alert-header">
-                                                        <span className="generation-drift-alert-icon">⚠️</span>
-                                                        <strong>{qualityAssessment.label}</strong>
-                                                        {qualityAssessment.score != null ? <span className="generation-drift-alert-score">{qualityAssessment.score}/100</span> : null}
-                                                    </div>
-                                                    <p className="generation-drift-alert-summary">{qualityAssessment.summary}</p>
-                                                </div>
-                                            ) : null}
-                                            <p className="input-help">{primaryGenerationAssessment?.summary || generationResultTypeSummary?.detail}</p>
+                                            </details>
                                         </>
                                     ) : null}
                                 </div>
@@ -3264,6 +3898,16 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
 
         if (actionId === "reapply-product") {
             actions.onReapplyProductReference?.();
+            return;
+        }
+
+        if (actionId === "tighten-zone") {
+            actions.onPrepareLocalizedCorrection?.();
+            return;
+        }
+
+        if (actionId === "remask") {
+            actions.onRemaskPrecisionTarget?.();
         }
     }
 
@@ -3282,6 +3926,14 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
 
         if (actionId === "reapply-product") {
             return language === "en" ? "Reapply product guidance" : "Réappliquer la référence produit";
+        }
+
+        if (actionId === "tighten-zone") {
+            return language === "en" ? "Narrow the edit zone" : "Réduire la zone d'édition";
+        }
+
+        if (actionId === "remask") {
+            return language === "en" ? "Change target element" : "Changer l'élément cible";
         }
 
         return actionId;
@@ -3632,6 +4284,19 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
     const submissionPlumbingRelocation = model.generationResult?.requestSummary?.submissionAnalysis?.plumbingRelocation || null;
     const isSubmissionResult = String(model.generationResult?.mode || "").trim().toLowerCase() === "submission";
     const primaryGenerationAssessment = pickPrimaryGenerationAssessment([qualityAssessment, driftAssessment]);
+    const generationEstimateTrustSummary = model.generationResult?.imageUrl
+        ? buildGenerationEstimateTrustSummary(model, helpers, language)
+        : null;
+    const postResultNextAction = model.generationResult?.imageUrl && !isSubmissionResult
+        ? buildPostResultNextAction({
+            resultMode: model.generationResult?.mode,
+            currentMode: model.generationMode,
+            hasInspirationImage: Boolean(model.roomInspirationImage?.dataUrl),
+            hasDriftWarning: Boolean(driftAssessment && driftAssessment.recommendedAction !== "accept"),
+            editTargetElement: model.generationResult?.requestSummary?.editTargetElement || null,
+            language
+        })
+        : null;
     const generationRecoveryPlan = buildGenerationRecoveryPlan({
         generationError: model.generationError,
         primaryAssessment: primaryGenerationAssessment,
@@ -3639,6 +4304,7 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
         hasGenerationHistory: model.generationHistory.length > 0,
         hasActiveResult: Boolean(model.generationResult?.imageUrl),
         hasProductReference: Boolean(activeProductReference),
+        hasEditTargetElement: Boolean(model.generationResult?.requestSummary?.editTargetElement),
         language
     });
     const generationDecisionSummary = buildGenerationDecisionSummary({
@@ -3674,6 +4340,10 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
         {
             label: language === "en" ? "Result type" : "Type de résultat",
             value: generationResultTypeSummary.title
+        },
+        {
+            label: language === "en" ? "Mode" : "Mode",
+            value: getModeCategoryLabel(model.generationResult?.mode, language)
         },
         {
             label: language === "en" ? "Meaning" : "Lecture",
@@ -4584,6 +5254,19 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
                                         {model.isComparingModelProfiles ? modelComparisonBusyLabel : modelComparisonIdleLabel}
                                     </button>
                                 ) : null}
+                                {model.generationMode === "inpaint" && model.referencePhoto?.dataUrl && actions.onAutoSegmentMask ? (
+                                    <button
+                                        className="secondary-action-button generation-import-button generation-sam-button"
+                                        disabled={model.isAutoSegmenting || model.isGenerating}
+                                        onClick={actions.onAutoSegmentMask}
+                                        title={language === "en" ? "Detect zone automatically with AI — generates a precise pixel mask for the target element" : "Détecte la zone cible automatiquement avec l'IA — génère un masque pixel précis"}
+                                        type="button"
+                                    >
+                                        {model.isAutoSegmenting
+                                            ? (language === "en" ? "Detecting..." : "Détection...")
+                                            : (language === "en" ? "Detect zone" : "Détecter zone")}
+                                    </button>
+                                ) : null}
                                 {shouldShowControlledConceptProfileButton ? (
                                     <button
                                         className="secondary-action-button generation-import-button"
@@ -4599,6 +5282,9 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
                                 {model.isGenerating ? tx("Génération en cours...") : primaryActionLabel}
                             </button>
                         </div>
+                        {directiveQualityWarning ? (
+                            <p className="generation-directive-quality-warning">{directiveQualityWarning}</p>
+                        ) : null}
                         {model.generationMode === "rich" && controlledConceptProfileScenarioStatus?.detail ? (
                             <p className="input-help">{controlledConceptProfileScenarioStatus.detail}</p>
                         ) : null}
@@ -4757,9 +5443,11 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
                                     </div>
                                     </div>
                                 </div>
+                                <AideButton language={language} onClick={() => setIsGenerationAideOpen(true)} />
                             </div>
+                            <WorkspaceAide workspaceId="generate" language={language} isOpen={isGenerationAideOpen} onClose={() => setIsGenerationAideOpen(false)} />
 
-                            {renderPromptComposerPanel()}
+                            {model.generationMode === "submission" ? renderSubmissionPanel() : renderPromptComposerPanel()}
                         </div>
 
                         <aside className="generation-side-column">
@@ -4782,25 +5470,52 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
                                     </div>
 
                                     <div className="generation-settings-tool-grid">
+                                        {model.generationMode === "inpaint" ? (
+                                            <section
+                                                className="generation-settings-tool-card"
+                                                style={{
+                                                    background: "linear-gradient(135deg, rgba(80,180,255,0.16), rgba(80,180,255,0.04))",
+                                                    borderColor: "rgba(80,180,255,0.55)"
+                                                }}
+                                            >
+                                                <div className="generation-settings-tool-head">
+                                                    <span>{language === "en" ? "Inpaint engine" : "Moteur retouche ciblée"}</span>
+                                                    <strong>Bria GenFill</strong>
+                                                </div>
+                                                <p className="input-help" style={{ fontSize: "11.5px", lineHeight: 1.4, margin: "4px 0 0", color: "var(--muted-text, #9a8e7f)" }}>
+                                                    {language === "en"
+                                                        ? "Targeted edits use Bria GenFill automatically. The engine selector below is ignored in this mode — Bria respects the mask so the rest of the photo stays untouched."
+                                                        : "Les retouches ciblées utilisent automatiquement Bria GenFill. Le sélecteur de moteur ci-dessous est ignoré dans ce mode — Bria respecte le masque pour garder le reste de la photo intact."}
+                                                </p>
+                                            </section>
+                                        ) : null}
                                         <section className="generation-settings-tool-card">
                                             <div className="generation-settings-tool-head">
                                                 <span>{language === "en" ? "Engine" : "Moteur"}</span>
                                                 <strong>{selectedModelProfile?.label || model.selectedModelProfile}</strong>
                                             </div>
-                                            <div className="design-toggle-bar design-toggle-bar-compact generation-settings-chip-row" role="tablist" aria-label={tx("Profil de modèle IA")}>
-                                                {visibleModelProfileOptions.map((option) => (
-                                                    <button
-                                                        aria-selected={model.selectedModelProfile === option.id}
-                                                        className={model.selectedModelProfile === option.id ? "active design-toggle-button" : "design-toggle-button"}
-                                                        key={option.id}
-                                                        onClick={() => actions.onModelProfileChange(option.id)}
-                                                        role="tab"
-                                                        type="button"
-                                                    >
-                                                        {tx(option.label)}
-                                                    </button>
-                                                ))}
+                                            <div className="generation-settings-segment-row" role="tablist" aria-label={language === "en" ? "AI engine" : "Moteur IA"}>
+                                                {visibleModelProfileOptions.map((option) => {
+                                                    const isSelected = option.id === selectedModelProfileId;
+                                                    return (
+                                                        <button
+                                                            aria-selected={isSelected}
+                                                            className={isSelected ? "generation-settings-segment is-active" : "generation-settings-segment"}
+                                                            key={option.id}
+                                                            onClick={() => actions.onModelProfileChange?.(option.id)}
+                                                            role="tab"
+                                                            type="button"
+                                                        >
+                                                            <strong>{option.label}</strong>
+                                                        </button>
+                                                    );
+                                                })}
                                             </div>
+                                            <p className="input-help" style={{ fontSize: "11.5px", lineHeight: 1.4, margin: "4px 0 0", color: "var(--muted-text, #9a8e7f)" }}>
+                                                {language === "en"
+                                                    ? "Flux 2 — photo-model edits. Flux — real room renovation. Seedream — clean surface retouches."
+                                                    : "Flux 2 — éditions photo-modèle. Flux — rénovation vraie photo. Seedream — retouches de surface propres."}
+                                            </p>
                                         </section>
 
                                         <section className="generation-settings-tool-card">
@@ -4823,6 +5538,40 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
                                                     </button>
                                                 ))}
                                             </div>
+                                        </section>
+
+                                        <section className="generation-settings-tool-card">
+                                            <div className="generation-settings-tool-head">
+                                                <span>{language === "en" ? "Quality" : "Qualité"}</span>
+                                                <strong>{model.selectedQualityTier === "superior" ? (language === "en" ? "Superior" : "Supérieure") : (language === "en" ? "Standard" : "Standard")}</strong>
+                                            </div>
+                                            <div className="generation-settings-segment-row" role="tablist" aria-label={language === "en" ? "Quality tier" : "Niveau de qualité"}>
+                                                {[
+                                                    { id: "standard", label: language === "en" ? "Standard" : "Standard", note: language === "en" ? "Faster (Pro)" : "Plus rapide (Pro)" },
+                                                    { id: "superior", label: language === "en" ? "Superior" : "Supérieure", note: language === "en" ? "Best (Max)" : "Meilleur (Max)" }
+                                                ].map((option) => {
+                                                    const currentTier = model.selectedQualityTier === "superior" ? "superior" : "standard";
+                                                    const isSelected = option.id === currentTier;
+                                                    return (
+                                                        <button
+                                                            aria-selected={isSelected}
+                                                            className={isSelected ? "generation-settings-segment is-active" : "generation-settings-segment"}
+                                                            key={option.id}
+                                                            onClick={() => actions.onQualityTierChange?.(option.id)}
+                                                            role="tab"
+                                                            type="button"
+                                                        >
+                                                            <strong>{option.label}</strong>
+                                                            <span>{option.note}</span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                            <p className="input-help" style={{ fontSize: "11.5px", lineHeight: 1.4, margin: "4px 0 0", color: "var(--muted-text, #9a8e7f)" }}>
+                                                {language === "en"
+                                                    ? "Superior uses Flux 2 Max — highest fidelity, sharper textures, slower runs."
+                                                    : "Supérieure utilise Flux 2 Max — fidélité maximale, textures plus nettes, plus lent."}
+                                            </p>
                                         </section>
 
                                         <section className="generation-settings-tool-card generation-settings-tool-card-advanced">
@@ -4871,6 +5620,7 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
                                     <small>{primaryActionLabel}</small>
                                 </button>
                                 {generationProgressMessage ? <p className="generation-launch-status">{generationProgressMessage}</p> : null}
+                                {directiveQualityWarning ? <p className="generation-directive-quality-warning">{directiveQualityWarning}</p> : null}
                                 {model.generationError ? <p className="error-text generation-error-inline">{tx(model.generationError)}</p> : null}
                             </div>
                         </aside>
@@ -4883,7 +5633,7 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
                     <div className="generation-empty-state surface-card generation-result-board">
                         {renderWorkspaceBoardFrame({
                             previewItems: activeResultBoardPreviewItems,
-                            showSubmissionComparison: false,
+                            showSubmissionComparison: model.generationMode === "submission" && hasSubmissionComparisonPreview,
                             showInlineComparison: model.canShowComparisonSlider
                         })}
                     </div>
@@ -4902,7 +5652,7 @@ function GenerationWorkspaceSection({ actions, config, designPanel, helpers, mod
                     <div className="generation-empty-state surface-card generation-result-board">
                         {renderWorkspaceBoardFrame({
                             previewItems: activeResultBoardPreviewItems,
-                            showSubmissionComparison: false,
+                            showSubmissionComparison: model.generationMode === "submission" && hasSubmissionComparisonPreview,
                             showInlineComparison: model.canShowComparisonSlider
                         })}
                     </div>

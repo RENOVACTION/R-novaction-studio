@@ -145,7 +145,9 @@ export function buildRecommendations({
     productGuidance = null,
     hasGeneratedImageEstimate = false,
     hasManualRoomDimensions = false,
-    fixtureLibrary = []
+    fixtureLibrary = [],
+    pricingTier = "milieu",
+    cabinetTierMeta = null
 }) {
     const isEnglish = language === "en";
     const recommendations = [];
@@ -301,6 +303,42 @@ export function buildRecommendations({
             actionLabel: isEnglish ? "Open the budget frame" : "Ouvrir le budget",
             actionPayload: {
                 roomKind
+            }
+        }));
+    }
+
+    // Cabinet tier recommendation — kitchen only, when tier meta is available
+    if (roomKind === "kitchen" && cabinetTierMeta) {
+        const cabinetSelection = String(roomSelections.Armoires || "").trim();
+        const tierLabels = {
+            economique: isEnglish ? "budget (melamine ready-to-assemble)" : "bas de gamme (mélamine prêt-à-poser)",
+            milieu: isEnglish ? "mid-range (thermoplastic / semi-custom)" : "milieu de gamme (thermoplastique / semi-fini)",
+            haut: isEnglish ? "high-end (lacquered MDF / wood veneer)" : "haut de gamme (MDF laqué / placage bois)"
+        };
+        const supplierLabels = Array.isArray(cabinetTierMeta.preferredSuppliers) && cabinetTierMeta.preferredSuppliers.length > 0
+            ? cabinetTierMeta.preferredSuppliers.slice(0, 3).join(" · ")
+            : "";
+        recommendations.push(createRecommendation({
+            id: `cabinet-tier-${pricingTier}`,
+            title: isEnglish
+                ? `Cabinet direction: ${cabinetTierMeta.label}`
+                : `Direction armoires : ${cabinetTierMeta.label}`,
+            summary: isEnglish
+                ? `The current budget frame targets ${tierLabels[pricingTier] || cabinetTierMeta.label} cabinets in the ${cabinetTierMeta.budgetHint} range. ${cabinetSelection ? `Selected finish: ${cabinetSelection}.` : "No specific finish selected yet."}`
+                : `Le cadre budgétaire actuel cible des armoires ${tierLabels[pricingTier] || cabinetTierMeta.label} dans la fourchette ${cabinetTierMeta.budgetHint}. ${cabinetSelection ? `Finition sélectionnée : ${cabinetSelection}.` : "Aucune finition précise sélectionnée."}`,
+            reason: isEnglish
+                ? `This tier drives the comparable search and the material board recommendations. Switching tier updates the budget line, preferred suppliers, and comparable card results.`
+                : `Cette gamme pilote la recherche de comparables et les recommandations de la planche matériaux. Changer de gamme met à jour la ligne budgétaire, les fournisseurs prioritaires et les cartes comparables.`,
+            action: isEnglish
+                ? `Browse ${cabinetTierMeta.constructionLabel} options${supplierLabels ? ` at ${supplierLabels}` : ""}. Confirm measurements before committing to a supplier.`
+                : `Explorez les options ${cabinetTierMeta.constructionLabel}${supplierLabels ? ` chez ${supplierLabels}` : ""}. Confirmez les mesures avant de vous engager avec un fournisseur.`,
+            score: cabinetSelection ? 87 : 78,
+            language,
+            actionType: "open-material-board",
+            actionLabel: isEnglish ? "Browse cabinet options" : "Explorer les armoires",
+            actionPayload: {
+                roomKind,
+                targetElement: "Armoires"
             }
         }));
     }

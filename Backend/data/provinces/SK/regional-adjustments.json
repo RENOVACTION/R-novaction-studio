@@ -1,0 +1,9 @@
+{
+  "catalogVersion": 1, "profiles": [
+    { "id": "saskatoon-default", "region": "Saskatoon", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 1, "materialMultiplier": 1, "logisticsRisk": "standard" },
+    { "id": "saskatoon-condo-occupied", "region": "Saskatoon", "propertyType": "condo", "occupancyState": "occupied", "laborMultiplier": 1.05, "materialMultiplier": 1, "logisticsRisk": "elevated" },
+    { "id": "regina-default", "region": "Regina", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 0.97, "materialMultiplier": 1, "logisticsRisk": "standard" },
+    { "id": "prince-albert-default", "region": "Prince Albert", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 0.88, "materialMultiplier": 1.04, "logisticsRisk": "standard" },
+    { "id": "northern-sk-default", "region": "Northern Saskatchewan", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 1.12, "materialMultiplier": 1.20, "logisticsRisk": "high", "notes": ["La Ronge, Uranium City: fly-in/remote communities with extreme shipping costs."] }
+  ]
+}

@@ -410,6 +410,86 @@ export function buildWorkspacePanels(workflowSteps) {
             focusTitle: "Finaliser la décision",
             focusDescription: "Transforme la direction retenue en dossier clair avec budget, PDF partageable et versions du projet.",
             focusMeta: "Budget + PDF"
+        },
+        {
+            id: "soumission",
+            label: "Soumission",
+            eyebrow: "Contrat",
+            description: "Générer une soumission structurée à partir des données du projet, éditer les lignes et exporter en PDF.",
+            keyboardHint: "5",
+            focusTitle: "Monter la soumission client",
+            focusDescription: "Les données du plan, des matériaux et des prix alimentent automatiquement la grille. Édite les lignes, ajuste les totaux, puis exporte en PDF prêt à envoyer.",
+            focusMeta: "Lignes + PDF"
+        },
+        {
+            id: "factures",
+            label: "Factures",
+            eyebrow: "Paiements",
+            description: "Convertir une soumission en facture, suivre les versements et gérer les paiements reçus.",
+            keyboardHint: "6",
+            focusTitle: "Facturation & versements",
+            focusDescription: "Convertis une soumission acceptée en facture, enregistre les versements et surveille les soldes en attente.",
+            focusMeta: "Factures + soldes"
+        },
+        {
+            id: "projets",
+            label: "Projets",
+            eyebrow: "Pipeline",
+            description: "Visualiser l'état de tous les projets dans le pipeline : soumission, accepté, en cours, facturé, payé.",
+            keyboardHint: "7",
+            focusTitle: "Pipeline projets",
+            focusDescription: "Suis l'avancement de chaque projet de la soumission au paiement final.",
+            focusMeta: "Statuts + pipeline"
+        },
+        {
+            id: "dashboard",
+            label: "Dashboard",
+            eyebrow: "Rapports",
+            description: "Graphiques de revenus mensuels et trimestriels, export CSV pour comptable.",
+            keyboardHint: "8",
+            focusTitle: "Tableau de bord financier",
+            focusDescription: "Analyse les revenus par mois et par trimestre, exporte les données pour la comptabilité.",
+            focusMeta: "Revenus + rapports"
+        },
+        {
+            id: "clients",
+            label: "Clients",
+            eyebrow: "CRM",
+            description: "Base de données centrale : coordonnées, lien Dropbox, historique de facturation et notes par client.",
+            keyboardHint: "9",
+            focusTitle: "Base de données clients",
+            focusDescription: "Gère tes contacts, accède à leurs photos Dropbox et suis leur historique de facturation.",
+            focusMeta: "Contacts + Dropbox"
+        },
+        {
+            id: "agenda",
+            label: "Agenda",
+            eyebrow: "Organisation",
+            description: "Calendrier, rendez-vous, échéances et notes journalières liés aux clients et chantiers.",
+            keyboardHint: "0",
+            focusTitle: "Agenda et échéancier",
+            focusDescription: "Planifie tes RDV, visites de chantier et échéances. Notes du jour pour les rappels.",
+            focusMeta: "Calendrier + RDV"
+        },
+        {
+            id: "expenses",
+            label: "Dépenses",
+            eyebrow: "Budget",
+            description: "Suivi des dépenses matériaux, outillage et sous-traitance par projet, avec calcul auto des taxes.",
+            keyboardHint: "-",
+            focusTitle: "Dépenses & budget matériaux",
+            focusDescription: "Enregistre chaque achat lié à un chantier et compare au montant facturé pour repérer les dépassements.",
+            focusMeta: "Budget + factures fournisseurs"
+        },
+        {
+            id: "labor",
+            label: "Main-d'œuvre",
+            eyebrow: "Équipe",
+            description: "Suivi des heures travaillées par employé et calcul du coût réel de la main-d'œuvre par projet.",
+            keyboardHint: "-",
+            focusTitle: "Main-d'œuvre interne",
+            focusDescription: "Saisis les feuilles de temps de tes employés pour connaître le coût réel (heures + charges) de chaque projet.",
+            focusMeta: "Heures + coût chargé"
         }
     ];
 
@@ -418,6 +498,7 @@ export function buildWorkspacePanels(workflowSteps) {
 
         return {
             ...panel,
+            completed: Boolean(relatedStep?.completed),
             actionLabel: relatedStep?.actionLabel || "Continuer",
             disabled: Boolean(relatedStep?.locked),
             statusLabel: relatedStep?.locked ? "Verrouillé" : relatedStep?.completed ? "Prêt" : "En cours",

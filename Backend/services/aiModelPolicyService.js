@@ -1,20 +1,21 @@
 const {
     getImageToImageModelIdentifier,
+    getImageToImageSuperiorModelIdentifier,
     getInpaintModelIdentifier,
     getInteriorDesignModelIdentifier,
     getModelIdentifier,
     getRoomEditModelIdentifier
 } = require("./aiConfigService");
 
-const AVAILABLE_MODEL_PROFILES = ["flux", "flux2", "seedream", "nano"];
+const AVAILABLE_MODEL_PROFILES = ["flux", "flux2", "seedream"];
 const DEFAULT_MODEL_PROFILE = "seedream";
-const DEFAULT_GENERAL_FALLBACK_MODELS = ["bytedance/seedream-4.5", "bytedance/sdxl-lightning-4step"];
-const DEFAULT_IMAGE_EDIT_FALLBACK_MODELS = ["bytedance/seedream-4.5", "black-forest-labs/flux-dev", "bytedance/sdxl-lightning-4step"];
-const DEFAULT_ROOM_EDIT_FALLBACK_MODELS = ["black-forest-labs/flux-kontext-pro", "bytedance/seedream-4.5", "black-forest-labs/flux-dev", "bytedance/sdxl-lightning-4step"];
-const DEFAULT_INPAINT_FALLBACK_MODELS = [];
-const DEFAULT_SENSITIVE_INPAINT_FALLBACK_MODELS = ["black-forest-labs/flux-dev-inpainting"];
+const DEFAULT_GENERAL_FALLBACK_MODELS = ["bytedance/seedream-5-lite", "bytedance/seedream-4.5", "bytedance/sdxl-lightning-4step"];
+const DEFAULT_IMAGE_EDIT_FALLBACK_MODELS = ["bytedance/seedream-5-lite", "bytedance/seedream-4.5", "black-forest-labs/flux-dev", "bytedance/sdxl-lightning-4step"];
+const DEFAULT_ROOM_EDIT_FALLBACK_MODELS = ["google/nano-banana", "black-forest-labs/flux-kontext-pro", "bytedance/seedream-5-lite", "bytedance/seedream-4.5", "black-forest-labs/flux-dev", "bytedance/sdxl-lightning-4step"];
+const DEFAULT_INPAINT_FALLBACK_MODELS = ["bria/genfill", "black-forest-labs/flux-dev-inpainting"];
+const DEFAULT_SENSITIVE_INPAINT_FALLBACK_MODELS = ["bria/genfill", "black-forest-labs/flux-dev-inpainting"];
 const DEFAULT_INPAINT_NOOP_DIFFERENCE_THRESHOLD = 0.008;
-const SEEDREAM_MODEL_IDENTIFIER = "bytedance/seedream-4.5";
+const SEEDREAM_MODEL_IDENTIFIER = "bytedance/seedream-5-lite";
 const FLUX2_PRO_MODEL_IDENTIFIER = "black-forest-labs/flux-2-pro";
 const HIGH_FIDELITY_INPAINT_TARGETS = new Set(["comptoir lavabo", "comptoirs", "dosseret", "plancher", "tuiles de sol", "tuiles murales"]);
 
@@ -136,6 +137,12 @@ function normalizeTargetElement(value = "") {
 }
 
 function getPreferredHighFidelityInpaintModelIdentifier(defaultPrimaryModelIdentifier) {
+    // Flux Fill Pro is BFL's premium inpaint model — when it's already the
+    // default primary, no swap is needed (otherwise we'd downgrade to bria/genfill).
+    const normalized = String(defaultPrimaryModelIdentifier || "").toLowerCase();
+    if (normalized.includes("flux-fill-pro") || normalized.includes("flux-2") || normalized.includes("flux-kontext-max")) {
+        return defaultPrimaryModelIdentifier;
+    }
     return getSensitiveInpaintFallbackModelIdentifiers(defaultPrimaryModelIdentifier)
         .find((candidate) => candidate && candidate !== defaultPrimaryModelIdentifier)
         || defaultPrimaryModelIdentifier;
@@ -179,8 +186,9 @@ function getSeedreamFallbackModelIdentifiers(primaryModelIdentifier, hasReferenc
     ].filter(Boolean)));
 }
 
-function getGenerationModelSelection({ modelProfile, hasReferenceImage, preferInteriorModel = false }) {
+function getGenerationModelSelection({ modelProfile, hasReferenceImage, preferInteriorModel = false, qualityTier = "standard" }) {
     const resolvedModelProfile = resolveModelProfile(modelProfile);
+    const isSuperior = qualityTier === "superior";
 
     if (resolvedModelProfile === "nano") {
         const primaryModelIdentifier = getRoomEditModelIdentifier();
@@ -209,7 +217,7 @@ function getGenerationModelSelection({ modelProfile, hasReferenceImage, preferIn
     }
 
     const primaryModelIdentifier = hasReferenceImage
-        ? getImageToImageModelIdentifier()
+        ? (isSuperior ? getImageToImageSuperiorModelIdentifier() : getImageToImageModelIdentifier())
         : preferInteriorModel
             ? getInteriorDesignModelIdentifier()
             : getModelIdentifier();

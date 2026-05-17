@@ -1,0 +1,107 @@
+{
+  "catalogVersion": 1, "province": "MB", "entries": [
+    { "id": "mb-macro-2025", "entryKind": "macro", "label": "Manitoba — Provincial renovation market overview 2025", "summary": "Manitoba's renovation market is overwhelmingly concentrated in Winnipeg (750K+ metro). Extreme cold (-35°C winters) makes insulation and heating efficiency critical. Natural gas is the dominant fuel (less OHPA relevance). Affordable cost base compared to ON/BC. Spring flooding in some areas drives basement waterproofing demand.", "regions": ["Winnipeg", "Brandon", "Northern Manitoba"], "marketTempo": "moderate", "laborPressure": "moderate", "materialPressure": "moderate", "dominantCostDrivers": ["Extreme cold climate", "Natural gas heating systems", "Spring flooding (Red River)", "Lower cost of living"], "confidenceLabel": "high" },
+    { "id": "mb-winnipeg-2025", "entryKind": "regional", "label": "Winnipeg renovation market profile", "summary": "Winnipeg dominates MB's renovation market. Average kitchen: $25,000-45,000. Average bathroom: $12,000-28,000. Extreme cold drives high insulation standards. Many older homes (1940s-1970s) need major updates. Basement flooding is common near Red River.", "regions": ["Winnipeg"], "cities": ["Winnipeg"], "marketTempo": "moderate-to-strong", "laborPressure": "moderate", "dominantCostDrivers": ["Extreme cold climate", "Aging housing stock", "Basement flooding risk", "Natural gas furnace replacement cycle"], "confidenceLabel": "high" },
+    { "id": "mb-brandon-2025", "entryKind": "regional", "label": "Brandon renovation market profile", "summary": "Brandon is MB's second city (~50K). Smaller contractor pool. Lower costs than Winnipeg. Some specialty materials ordered from Winnipeg.", "regions": ["Brandon"], "cities": ["Brandon"], "marketTempo": "moderate-to-low", "laborPressure": "low", "dominantCostDrivers": ["Limited contractor pool", "Lower cost base"], "confidenceLabel": "medium" }
+  ],
+  "renovationCostRanges": {
+    "dataLabel": "Manitoba renovation cost ranges 2025-2026 — all-in project totals, CAD, taxes excluded",
+    "rightsStatus": "internal-use",
+    "reviewStatus": "approved",
+    "notes": "Winnipeg as primary reference. Brandon ~8-12% lower. Rural MB ~15-20% lower. Among Canada's most affordable renovation markets.",
+    "roomKinds": {
+      "kitchen": {
+        "description": "Full kitchen renovation including all trades.",
+        "tiers": {
+          "budget": { "low": 16000, "high": 28000, "sqftLow": 70, "sqftHigh": 125, "assumptions": "Cosmetic update: stock cabinet replacements, laminate countertop, LVP flooring, paint, fixtures. No layout changes." },
+          "standard": { "low": 30000, "high": 50000, "sqftLow": 130, "sqftHigh": 220, "assumptions": "Full gut: semi-custom cabinets, quartz countertop, tile backsplash, hardwood or LVP flooring. Minor layout changes. Licensed trades." },
+          "premium": { "low": 52000, "high": 82000, "sqftLow": 225, "sqftHigh": 360, "assumptions": "High-end: custom cabinetry, stone countertops, premium appliances, hardwood flooring, pot lighting. Full trade package." },
+          "luxury": { "low": 90000, "high": 160000, "sqftLow": 390, "sqftHigh": 700, "assumptions": "Luxury: bespoke cabinetry, natural stone, high-end appliances, custom lighting, structural changes." }
+        }
+      },
+      "bathroom": {
+        "description": "Bathroom renovation — standard 5×8 to 8×10 ft full bath.",
+        "tiers": {
+          "budget": { "low": 7000, "high": 14000, "sqftLow": 88, "sqftHigh": 175, "assumptions": "Cosmetic refresh: new toilet/vanity/faucets, paint, LVP flooring. No tile demo." },
+          "standard": { "low": 16000, "high": 30000, "sqftLow": 200, "sqftHigh": 375, "assumptions": "Full gut: tile shower, new vanity/toilet/faucets, porcelain tile floor, recessed lighting. Licensed plumbing/electrical." },
+          "premium": { "low": 32000, "high": 58000, "sqftLow": 400, "sqftHigh": 725, "assumptions": "Premium: walk-in shower with glass, heated floor, custom vanity, soaker tub, niche shelving." },
+          "luxury": { "low": 65000, "high": 115000, "sqftLow": 813, "sqftHigh": 1438, "assumptions": "Spa bathroom: steam shower, freestanding tub, radiant floor, custom millwork, designer fixtures." }
+        }
+      },
+      "basement": {
+        "description": "Basement development — unfinished to finished (~1,000 sqft). Very common in Winnipeg.",
+        "tiers": {
+          "budget": { "low": 25000, "high": 40000, "sqftLow": 25, "sqftHigh": 40, "assumptions": "Basic rec room: framing, drywall, LVP flooring, paint, pot lighting. No bathroom. Sump pit important near Red River." },
+          "standard": { "low": 42000, "high": 68000, "sqftLow": 42, "sqftHigh": 68, "assumptions": "Full development with bathroom: bedroom (egress window), full tile bathroom, rec area, HVAC extension. Licensed all trades." },
+          "premium": { "low": 75000, "high": 115000, "sqftLow": 75, "sqftHigh": 115, "assumptions": "Legal secondary suite: kitchen, full bathroom, bedroom, laundry, separate entrance, fire separation. Permit required." }
+        }
+      },
+      "bedroom": {
+        "description": "Bedroom renovation.",
+        "tiers": {
+          "budget": { "low": 5000, "high": 10000, "sqftLow": 39, "sqftHigh": 78, "assumptions": "Paint, flooring, trim, closet organizers, lighting." },
+          "standard": { "low": 12000, "high": 24000, "sqftLow": 94, "sqftHigh": 188, "assumptions": "Full reno: hardwood or LVP, custom closet, pot lighting, new doors and trim." },
+          "premium": { "low": 28000, "high": 50000, "sqftLow": 219, "sqftHigh": 391, "assumptions": "Primary suite: built-in wardrobes, designer lighting, premium flooring, ensuite connection." }
+        }
+      },
+      "living-room": {
+        "description": "Living room renovation.",
+        "tiers": {
+          "budget": { "low": 5000, "high": 10000, "sqftLow": 16, "sqftHigh": 31, "assumptions": "Paint, flooring, trim refresh, new lighting." },
+          "standard": { "low": 12000, "high": 24000, "sqftLow": 38, "sqftHigh": 75, "assumptions": "Full: hardwood flooring, pot lighting, feature wall, built-ins, millwork." },
+          "premium": { "low": 28000, "high": 50000, "sqftLow": 88, "sqftHigh": 156, "assumptions": "Premium: custom built-ins, designer lighting, architectural trim, statement fireplace." }
+        }
+      }
+    }
+  },
+  "renovationCostRanges": {
+    "dataLabel": "Manitoba renovation cost ranges 2025-2026 — all-in project totals, CAD, taxes excluded",
+    "rightsStatus": "internal-use",
+    "reviewStatus": "approved",
+    "notes": "Winnipeg as primary reference. Brandon ~8-12% lower. Rural MB ~15-20% lower. Among Canada's most affordable renovation markets.",
+    "roomKinds": {
+      "kitchen": {
+        "description": "Full kitchen renovation including all trades.",
+        "tiers": {
+          "budget": { "low": 16000, "high": 28000, "sqftLow": 70, "sqftHigh": 125, "assumptions": "Cosmetic update: stock cabinet replacements, laminate countertop, LVP flooring, paint, fixtures. No layout changes." },
+          "standard": { "low": 30000, "high": 50000, "sqftLow": 130, "sqftHigh": 220, "assumptions": "Full gut: semi-custom cabinets, quartz countertop, tile backsplash, hardwood or LVP flooring. Minor layout changes. Licensed trades." },
+          "premium": { "low": 52000, "high": 82000, "sqftLow": 225, "sqftHigh": 360, "assumptions": "High-end: custom cabinetry, stone countertops, premium appliances, hardwood flooring, pot lighting. Full trade package." },
+          "luxury": { "low": 90000, "high": 160000, "sqftLow": 390, "sqftHigh": 700, "assumptions": "Luxury: bespoke cabinetry, natural stone, high-end appliances, custom lighting, structural changes." }
+        }
+      },
+      "bathroom": {
+        "description": "Bathroom renovation — standard 5×8 to 8×10 ft full bath.",
+        "tiers": {
+          "budget": { "low": 7000, "high": 14000, "sqftLow": 88, "sqftHigh": 175, "assumptions": "Cosmetic refresh: new toilet/vanity/faucets, paint, LVP flooring. No tile demo." },
+          "standard": { "low": 16000, "high": 30000, "sqftLow": 200, "sqftHigh": 375, "assumptions": "Full gut: tile shower, new vanity/toilet/faucets, porcelain tile floor, recessed lighting. Licensed plumbing/electrical." },
+          "premium": { "low": 32000, "high": 58000, "sqftLow": 400, "sqftHigh": 725, "assumptions": "Premium: walk-in shower with glass, heated floor, custom vanity, soaker tub, niche shelving." },
+          "luxury": { "low": 65000, "high": 115000, "sqftLow": 813, "sqftHigh": 1438, "assumptions": "Spa bathroom: steam shower, freestanding tub, radiant floor, custom millwork, designer fixtures." }
+        }
+      },
+      "basement": {
+        "description": "Basement development — unfinished to finished (~1,000 sqft). Very common in Winnipeg.",
+        "tiers": {
+          "budget": { "low": 25000, "high": 40000, "sqftLow": 25, "sqftHigh": 40, "assumptions": "Basic rec room: framing, drywall, LVP flooring, paint, pot lighting. No bathroom. Sump pit important near Red River." },
+          "standard": { "low": 42000, "high": 68000, "sqftLow": 42, "sqftHigh": 68, "assumptions": "Full development with bathroom: bedroom (egress window), full tile bathroom, rec area, HVAC extension. Licensed all trades." },
+          "premium": { "low": 75000, "high": 115000, "sqftLow": 75, "sqftHigh": 115, "assumptions": "Legal secondary suite: kitchen, full bathroom, bedroom, laundry, separate entrance, fire separation. Permit required." }
+        }
+      },
+      "bedroom": {
+        "description": "Bedroom renovation.",
+        "tiers": {
+          "budget": { "low": 5000, "high": 10000, "sqftLow": 39, "sqftHigh": 78, "assumptions": "Paint, flooring, trim, closet organizers, lighting." },
+          "standard": { "low": 12000, "high": 24000, "sqftLow": 94, "sqftHigh": 188, "assumptions": "Full reno: hardwood or LVP, custom closet, pot lighting, new doors and trim." },
+          "premium": { "low": 28000, "high": 50000, "sqftLow": 219, "sqftHigh": 391, "assumptions": "Primary suite: built-in wardrobes, designer lighting, premium flooring, ensuite connection." }
+        }
+      },
+      "living-room": {
+        "description": "Living room renovation.",
+        "tiers": {
+          "budget": { "low": 5000, "high": 10000, "sqftLow": 16, "sqftHigh": 31, "assumptions": "Paint, flooring, trim refresh, new lighting." },
+          "standard": { "low": 12000, "high": 24000, "sqftLow": 38, "sqftHigh": 75, "assumptions": "Full: hardwood flooring, pot lighting, feature wall, built-ins, millwork." },
+          "premium": { "low": 28000, "high": 50000, "sqftLow": 88, "sqftHigh": 156, "assumptions": "Premium: custom built-ins, designer lighting, architectural trim, statement fireplace." }
+        }
+      }
+    }
+  }
+}

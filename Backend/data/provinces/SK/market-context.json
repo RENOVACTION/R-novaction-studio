@@ -1,0 +1,107 @@
+{
+  "catalogVersion": 1, "province": "SK", "entries": [
+    { "id": "sk-macro-2025", "entryKind": "macro", "label": "Saskatchewan — Provincial renovation market overview 2025", "summary": "SK's renovation market is split between Saskatoon and Regina (each ~300K metro). Natural gas heating dominant. Extreme cold (-35°C+ winters) similar to Manitoba. Cost base is among the lowest in Canada. Resource economy (potash, oil, agriculture) creates cyclical demand.", "regions": ["Saskatoon", "Regina", "Prince Albert", "Rural SK"], "marketTempo": "moderate", "laborPressure": "moderate", "materialPressure": "moderate", "dominantCostDrivers": ["Extreme cold climate", "Resource economy cyclicality", "Natural gas heating systems", "Low cost of living"], "confidenceLabel": "high" },
+    { "id": "sk-saskatoon-2025", "entryKind": "regional", "label": "Saskatoon renovation market profile", "summary": "Saskatoon is SK's largest city. Average kitchen: $24,000-43,000. Average bathroom: $11,000-26,000. University city with steady growth. Newer housing stock in suburbs, older homes in core neighborhoods.", "regions": ["Saskatoon"], "cities": ["Saskatoon", "Warman", "Martensville"], "marketTempo": "moderate-to-strong", "laborPressure": "moderate", "dominantCostDrivers": ["Suburban growth", "Aging core neighborhoods", "Extreme cold insulation needs"], "confidenceLabel": "high" },
+    { "id": "sk-regina-2025", "entryKind": "regional", "label": "Regina renovation market profile", "summary": "Regina is SK's capital. Government and resource sector economy. Average kitchen: $22,000-40,000. Average bathroom: $10,000-24,000. Significant aging housing stock from 1940s-1970s.", "regions": ["Regina"], "cities": ["Regina"], "marketTempo": "moderate", "laborPressure": "moderate", "dominantCostDrivers": ["Government sector stability", "Aging housing stock", "Clay soil foundation issues"], "confidenceLabel": "high" }
+  ],
+  "renovationCostRanges": {
+    "dataLabel": "Saskatchewan renovation cost ranges 2025-2026 — all-in project totals, CAD, taxes excluded",
+    "rightsStatus": "internal-use",
+    "reviewStatus": "approved",
+    "notes": "Saskatoon as primary reference. Regina ~3-5% lower. Rural SK ~15% lower. Among Canada's most affordable markets.",
+    "roomKinds": {
+      "kitchen": {
+        "description": "Full kitchen renovation including all trades.",
+        "tiers": {
+          "budget": { "low": 15000, "high": 26000, "sqftLow": 65, "sqftHigh": 115, "assumptions": "Cosmetic update: stock cabinets, laminate countertop, LVP flooring, paint, fixtures. No layout changes." },
+          "standard": { "low": 28000, "high": 46000, "sqftLow": 120, "sqftHigh": 200, "assumptions": "Full gut: semi-custom cabinets, quartz countertop, tile backsplash, LVP or hardwood flooring. Licensed trades." },
+          "premium": { "low": 48000, "high": 78000, "sqftLow": 209, "sqftHigh": 339, "assumptions": "High-end: custom cabinetry, stone countertops, premium appliances, hardwood flooring, pot lighting." },
+          "luxury": { "low": 85000, "high": 150000, "sqftLow": 370, "sqftHigh": 652, "assumptions": "Luxury: bespoke cabinetry, natural stone, high-end appliances, custom lighting, structural changes." }
+        }
+      },
+      "bathroom": {
+        "description": "Bathroom renovation — standard 5×8 to 8×10 ft full bath.",
+        "tiers": {
+          "budget": { "low": 7000, "high": 13000, "sqftLow": 88, "sqftHigh": 163, "assumptions": "Cosmetic refresh: new toilet/vanity/faucets, paint, LVP flooring. No tile demo." },
+          "standard": { "low": 15000, "high": 28000, "sqftLow": 188, "sqftHigh": 350, "assumptions": "Full gut: tile shower, new fixtures, porcelain tile floor, recessed lighting. Licensed plumbing/electrical." },
+          "premium": { "low": 30000, "high": 54000, "sqftLow": 375, "sqftHigh": 675, "assumptions": "Premium: walk-in shower with glass, heated floor, custom vanity, soaker tub." },
+          "luxury": { "low": 60000, "high": 110000, "sqftLow": 750, "sqftHigh": 1375, "assumptions": "Spa bathroom: steam shower, freestanding tub, radiant floor, custom millwork." }
+        }
+      },
+      "basement": {
+        "description": "Basement development — unfinished to finished (~1,000 sqft). Very common in SK.",
+        "tiers": {
+          "budget": { "low": 23000, "high": 38000, "sqftLow": 23, "sqftHigh": 38, "assumptions": "Basic rec room: framing, drywall, LVP flooring, paint, pot lighting. No bathroom." },
+          "standard": { "low": 38000, "high": 62000, "sqftLow": 38, "sqftHigh": 62, "assumptions": "Full development with bathroom: bedroom, full tile bathroom, rec area, HVAC extension. Licensed all trades." },
+          "premium": { "low": 68000, "high": 105000, "sqftLow": 68, "sqftHigh": 105, "assumptions": "Legal secondary suite: kitchen, full bathroom, bedroom, laundry, separate entrance, fire separation." }
+        }
+      },
+      "bedroom": {
+        "description": "Bedroom renovation.",
+        "tiers": {
+          "budget": { "low": 4500, "high": 9000, "sqftLow": 35, "sqftHigh": 70, "assumptions": "Paint, flooring, trim, closet organizers, lighting." },
+          "standard": { "low": 11000, "high": 22000, "sqftLow": 86, "sqftHigh": 172, "assumptions": "Full reno: LVP or hardwood, custom closet, pot lighting, new doors and trim." },
+          "premium": { "low": 26000, "high": 46000, "sqftLow": 203, "sqftHigh": 359, "assumptions": "Primary suite: built-in wardrobes, designer lighting, premium flooring, ensuite connection." }
+        }
+      },
+      "living-room": {
+        "description": "Living room renovation.",
+        "tiers": {
+          "budget": { "low": 4500, "high": 9000, "sqftLow": 14, "sqftHigh": 28, "assumptions": "Paint, flooring, trim refresh, new lighting." },
+          "standard": { "low": 11000, "high": 22000, "sqftLow": 34, "sqftHigh": 69, "assumptions": "Full: hardwood or LVP flooring, pot lighting, feature wall, built-ins, millwork." },
+          "premium": { "low": 26000, "high": 46000, "sqftLow": 81, "sqftHigh": 144, "assumptions": "Premium: custom built-ins, designer lighting, architectural trim, statement fireplace." }
+        }
+      }
+    }
+  },
+  "renovationCostRanges": {
+    "dataLabel": "Saskatchewan renovation cost ranges 2025-2026 — all-in project totals, CAD, taxes excluded",
+    "rightsStatus": "internal-use",
+    "reviewStatus": "approved",
+    "notes": "Saskatoon as primary reference. Regina ~3-5% lower. Rural SK ~15% lower. Among Canada's most affordable markets.",
+    "roomKinds": {
+      "kitchen": {
+        "description": "Full kitchen renovation including all trades.",
+        "tiers": {
+          "budget": { "low": 15000, "high": 26000, "sqftLow": 65, "sqftHigh": 115, "assumptions": "Cosmetic update: stock cabinets, laminate countertop, LVP flooring, paint, fixtures. No layout changes." },
+          "standard": { "low": 28000, "high": 46000, "sqftLow": 120, "sqftHigh": 200, "assumptions": "Full gut: semi-custom cabinets, quartz countertop, tile backsplash, LVP or hardwood flooring. Licensed trades." },
+          "premium": { "low": 48000, "high": 78000, "sqftLow": 209, "sqftHigh": 339, "assumptions": "High-end: custom cabinetry, stone countertops, premium appliances, hardwood flooring, pot lighting." },
+          "luxury": { "low": 85000, "high": 150000, "sqftLow": 370, "sqftHigh": 652, "assumptions": "Luxury: bespoke cabinetry, natural stone, high-end appliances, custom lighting, structural changes." }
+        }
+      },
+      "bathroom": {
+        "description": "Bathroom renovation — standard 5×8 to 8×10 ft full bath.",
+        "tiers": {
+          "budget": { "low": 7000, "high": 13000, "sqftLow": 88, "sqftHigh": 163, "assumptions": "Cosmetic refresh: new toilet/vanity/faucets, paint, LVP flooring. No tile demo." },
+          "standard": { "low": 15000, "high": 28000, "sqftLow": 188, "sqftHigh": 350, "assumptions": "Full gut: tile shower, new fixtures, porcelain tile floor, recessed lighting. Licensed plumbing/electrical." },
+          "premium": { "low": 30000, "high": 54000, "sqftLow": 375, "sqftHigh": 675, "assumptions": "Premium: walk-in shower with glass, heated floor, custom vanity, soaker tub." },
+          "luxury": { "low": 60000, "high": 110000, "sqftLow": 750, "sqftHigh": 1375, "assumptions": "Spa bathroom: steam shower, freestanding tub, radiant floor, custom millwork." }
+        }
+      },
+      "basement": {
+        "description": "Basement development — unfinished to finished (~1,000 sqft). Very common in SK.",
+        "tiers": {
+          "budget": { "low": 23000, "high": 38000, "sqftLow": 23, "sqftHigh": 38, "assumptions": "Basic rec room: framing, drywall, LVP flooring, paint, pot lighting. No bathroom." },
+          "standard": { "low": 38000, "high": 62000, "sqftLow": 38, "sqftHigh": 62, "assumptions": "Full development with bathroom: bedroom, full tile bathroom, rec area, HVAC extension. Licensed all trades." },
+          "premium": { "low": 68000, "high": 105000, "sqftLow": 68, "sqftHigh": 105, "assumptions": "Legal secondary suite: kitchen, full bathroom, bedroom, laundry, separate entrance, fire separation." }
+        }
+      },
+      "bedroom": {
+        "description": "Bedroom renovation.",
+        "tiers": {
+          "budget": { "low": 4500, "high": 9000, "sqftLow": 35, "sqftHigh": 70, "assumptions": "Paint, flooring, trim, closet organizers, lighting." },
+          "standard": { "low": 11000, "high": 22000, "sqftLow": 86, "sqftHigh": 172, "assumptions": "Full reno: LVP or hardwood, custom closet, pot lighting, new doors and trim." },
+          "premium": { "low": 26000, "high": 46000, "sqftLow": 203, "sqftHigh": 359, "assumptions": "Primary suite: built-in wardrobes, designer lighting, premium flooring, ensuite connection." }
+        }
+      },
+      "living-room": {
+        "description": "Living room renovation.",
+        "tiers": {
+          "budget": { "low": 4500, "high": 9000, "sqftLow": 14, "sqftHigh": 28, "assumptions": "Paint, flooring, trim refresh, new lighting." },
+          "standard": { "low": 11000, "high": 22000, "sqftLow": 34, "sqftHigh": 69, "assumptions": "Full: hardwood or LVP flooring, pot lighting, feature wall, built-ins, millwork." },
+          "premium": { "low": 26000, "high": 46000, "sqftLow": 81, "sqftHigh": 144, "assumptions": "Premium: custom built-ins, designer lighting, architectural trim, statement fireplace." }
+        }
+      }
+    }
+  }
+}

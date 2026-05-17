@@ -1,0 +1,16 @@
+{
+  "catalogVersion": 1, "activeBasketId": "winnipeg-2025-2026-default",
+  "baskets": [{ "id": "winnipeg-2025-2026-default", "label": "Winnipeg 2025-2026 Default", "region": "Winnipeg", "currency": "CAD", "items": [
+    { "id": "mb-mat-stock-cabinet-lf", "label": "Stock cabinets (per linear foot installed)", "unit": "lf", "lowPrice": 160, "midPrice": 290, "highPrice": 470, "roomKinds": ["kitchen"] },
+    { "id": "mb-mat-quartz-countertop-sf", "label": "Quartz countertop (per sq ft installed)", "unit": "sqft", "lowPrice": 50, "midPrice": 75, "highPrice": 120, "roomKinds": ["kitchen", "bathroom"] },
+    { "id": "mb-mat-porcelain-tile-sf", "label": "Porcelain floor tile (per sq ft)", "unit": "sqft", "lowPrice": 3, "midPrice": 5.50, "highPrice": 13, "roomKinds": ["kitchen", "bathroom"] },
+    { "id": "mb-mat-lvp-floor-sf", "label": "Luxury vinyl plank (per sq ft)", "unit": "sqft", "lowPrice": 2.50, "midPrice": 4.25, "highPrice": 7.50, "roomKinds": ["kitchen", "bathroom", "basement", "bedroom", "living-room"] },
+    { "id": "mb-mat-hardwood-floor-sf", "label": "Engineered hardwood flooring (per sq ft)", "unit": "sqft", "lowPrice": 4, "midPrice": 7, "highPrice": 12, "roomKinds": ["kitchen", "bedroom", "living-room"] },
+    { "id": "mb-mat-toilet", "label": "Toilet (standard)", "unit": "each", "lowPrice": 165, "midPrice": 340, "highPrice": 680, "roomKinds": ["bathroom"] },
+    { "id": "mb-mat-bathroom-vanity", "label": "Bathroom vanity (30-60 inch)", "unit": "each", "lowPrice": 240, "midPrice": 620, "highPrice": 1900, "roomKinds": ["bathroom"] },
+    { "id": "mb-mat-shower-system", "label": "Shower system", "unit": "each", "lowPrice": 210, "midPrice": 480, "highPrice": 1200, "roomKinds": ["bathroom"] },
+    { "id": "mb-mat-paint-gallon", "label": "Interior paint (per gallon)", "unit": "gallon", "lowPrice": 32, "midPrice": 50, "highPrice": 78, "roomKinds": ["kitchen", "bathroom", "bedroom", "living-room"] },
+    { "id": "mb-mat-drywall-sheet", "label": "Drywall sheet (4x8)", "unit": "sheet", "lowPrice": 12, "midPrice": 16, "highPrice": 22, "roomKinds": ["kitchen", "bathroom", "basement", "bedroom", "living-room"] },
+    { "id": "mb-mat-disposal-bin-day", "label": "Waste disposal bin (per day)", "unit": "day", "lowPrice": 230, "midPrice": 350, "highPrice": 520, "roomKinds": ["kitchen", "bathroom", "basement"] }
+  ]}]
+}

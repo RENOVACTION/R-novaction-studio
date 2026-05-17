@@ -1,0 +1,10 @@
+{
+  "catalogVersion": 1, "province": "NB",
+  "merchants": [
+    { "id": "nb-kent", "name": "Kent Building Supplies", "category": "big-box", "provinces": ["NB", "NS", "PE", "NL"], "websiteUrl": "https://www.kent.ca/", "productStrengths": ["lumber", "plumbing", "electrical", "hardware"], "notes": "Atlantic Canada's home improvement leader — strong NB presence." },
+    { "id": "nb-home-depot", "name": "Home Depot", "category": "big-box", "websiteUrl": "https://www.homedepot.ca/", "productStrengths": ["cabinets", "flooring", "appliances", "paint"] },
+    { "id": "nb-home-hardware", "name": "Home Hardware", "category": "big-box", "websiteUrl": "https://www.homehardware.ca/", "productStrengths": ["hardware", "paint", "plumbing"] },
+    { "id": "nb-rona", "name": "RONA", "category": "big-box", "websiteUrl": "https://www.rona.ca/", "productStrengths": ["cabinets", "flooring", "plumbing"] },
+    { "id": "nb-benjamin-moore", "name": "Benjamin Moore (local dealers)", "category": "specialty-paint", "websiteUrl": "https://www.benjaminmoore.com/en-ca", "productStrengths": ["premium-paint", "stain"] }
+  ]
+}

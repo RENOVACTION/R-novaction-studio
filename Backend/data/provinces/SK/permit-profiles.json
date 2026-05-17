@@ -1,0 +1,6 @@
+{
+  "catalogVersion": 1, "province": "SK", "entries": [
+    { "id": "sk-saskatoon-permit-2026", "municipality": "City of Saskatoon", "populationServed": 320000, "permitTrigger": "Structural alterations, plumbing/electrical/HVAC, additions. Cosmetic exempt. Basement development requires permit.", "baseFeeFormula": "$55 base + $10 per $1,000 construction value", "typicalRanges": { "bathroomReno": "$95-260", "kitchenReno": "$140-400", "basementFinish": "$180-480" }, "inspectionProtocol": "Framing, plumbing rough-in, electrical rough-in, insulation, final", "sourceUrl": "https://www.saskatoon.ca/services-residents/building-construction/building-permits", "confidenceLabel": "high" },
+    { "id": "sk-regina-permit-2026", "municipality": "City of Regina", "populationServed": 260000, "permitTrigger": "Structural, plumbing, electrical, HVAC.", "baseFeeFormula": "$50 base + $9 per $1,000 construction value", "typicalRanges": { "bathroomReno": "$85-240", "kitchenReno": "$130-370" }, "inspectionProtocol": "Framing, rough-in, insulation, final", "sourceUrl": "https://www.regina.ca/home-property/building-permits/", "confidenceLabel": "high" }
+  ]
+}

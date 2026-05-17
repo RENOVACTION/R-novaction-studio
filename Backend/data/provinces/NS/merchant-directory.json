@@ -1,0 +1,12 @@
+{
+  "catalogVersion": 1, "province": "NS",
+  "merchants": [
+    { "id": "ns-kent-building-supplies", "name": "Kent Building Supplies", "category": "big-box", "provinces": ["NS", "NB", "PE", "NL"], "websiteUrl": "https://www.kent.ca/", "productStrengths": ["lumber", "plumbing", "electrical", "hardware"], "notes": "Atlantic Canada's dominant home improvement chain." },
+    { "id": "ns-home-depot", "name": "Home Depot", "category": "big-box", "provinces": ["NS"], "websiteUrl": "https://www.homedepot.ca/", "productStrengths": ["cabinets", "flooring", "appliances", "paint", "hardware"] },
+    { "id": "ns-home-hardware", "name": "Home Hardware", "category": "big-box", "provinces": ["NS"], "websiteUrl": "https://www.homehardware.ca/", "productStrengths": ["hardware", "paint", "plumbing", "tools"] },
+    { "id": "ns-rona", "name": "RONA", "category": "big-box", "provinces": ["NS"], "websiteUrl": "https://www.rona.ca/", "productStrengths": ["cabinets", "flooring", "plumbing", "paint"] },
+    { "id": "ns-ikea", "name": "IKEA Halifax", "category": "specialty", "provinces": ["NS"], "websiteUrl": "https://www.ikea.com/ca/en/", "productStrengths": ["cabinets", "countertops", "bathroom-vanities", "lighting"], "notes": "IKEA pickup point in Halifax; full delivery available." },
+    { "id": "ns-benjamin-moore", "name": "Benjamin Moore (local dealers)", "category": "specialty-paint", "provinces": ["NS"], "websiteUrl": "https://www.benjaminmoore.com/en-ca", "productStrengths": ["premium-paint", "stain"] },
+    { "id": "ns-halifax-tile", "name": "Halifax Tile & Stone", "category": "tile-specialist", "provinces": ["NS"], "productStrengths": ["porcelain-tile", "natural-stone", "mosaic"] }
+  ]
+}

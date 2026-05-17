@@ -1,0 +1,12 @@
+{
+  "catalogVersion": 1, "province": "MB",
+  "merchants": [
+    { "id": "mb-home-depot", "name": "Home Depot", "category": "big-box", "websiteUrl": "https://www.homedepot.ca/", "productStrengths": ["cabinets", "flooring", "appliances", "paint", "hardware"] },
+    { "id": "mb-lowes", "name": "Lowe's", "category": "big-box", "websiteUrl": "https://www.lowes.ca/", "productStrengths": ["cabinets", "flooring", "appliances", "hardware"] },
+    { "id": "mb-rona", "name": "RONA", "category": "big-box", "websiteUrl": "https://www.rona.ca/", "productStrengths": ["cabinets", "flooring", "plumbing", "paint"] },
+    { "id": "mb-home-hardware", "name": "Home Hardware", "category": "big-box", "websiteUrl": "https://www.homehardware.ca/", "productStrengths": ["hardware", "paint", "plumbing", "tools"] },
+    { "id": "mb-ikea", "name": "IKEA Winnipeg", "category": "specialty", "websiteUrl": "https://www.ikea.com/ca/en/", "productStrengths": ["cabinets", "countertops", "bathroom-vanities", "lighting"] },
+    { "id": "mb-gmakeaway-tile", "name": "Centura Winnipeg", "category": "tile-specialist", "websiteUrl": "https://www.centura.ca/", "productStrengths": ["porcelain-tile", "natural-stone", "mosaic"] },
+    { "id": "mb-benjamin-moore", "name": "Benjamin Moore (local dealers)", "category": "specialty-paint", "websiteUrl": "https://www.benjaminmoore.com/en-ca", "productStrengths": ["premium-paint", "stain"] }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "catalogVersion": 1, "profiles": [
+    { "id": "moncton-default", "region": "Moncton", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 1, "materialMultiplier": 1, "logisticsRisk": "standard" },
+    { "id": "saint-john-default", "region": "Saint John", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 0.95, "materialMultiplier": 1, "logisticsRisk": "standard" },
+    { "id": "fredericton-default", "region": "Fredericton", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 0.97, "materialMultiplier": 1, "logisticsRisk": "standard" },
+    { "id": "northern-nb-default", "region": "Northern NB", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 0.88, "materialMultiplier": 1.05, "logisticsRisk": "elevated", "notes": ["Bathurst, Edmundston, Campbellton: lower labor, higher transport costs."] }
+  ]
+}

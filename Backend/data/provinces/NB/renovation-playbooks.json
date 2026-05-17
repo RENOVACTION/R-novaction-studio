@@ -1,0 +1,8 @@
+{
+  "catalogVersion": 1, "province": "NB",
+  "playbooks": [
+    { "id": "nb-oil-heating-transition", "title": "Oil-to-heat-pump transition — New Brunswick", "category": "energy", "summary": "NB has significant oil heating prevalence. NB Power Total Home Energy Savings + OHPA provide substantial rebates. Book EnerGuide audit first.", "steps": ["Book EnerGuide pre-retrofit audit", "Apply for NB Power + OHPA rebates", "Install cold-climate heat pump", "Decommission oil tank per NB regulations", "Complete post-retrofit audit"], "confidenceLabel": "high" },
+    { "id": "nb-bilingual-contractor", "title": "Bilingual contractor considerations — NB", "category": "compliance", "summary": "NB is Canada's only officially bilingual province. Contracts and permits may be in English or French. Ensure documentation is in client's preferred language.", "confidenceLabel": "high" },
+    { "id": "nb-worksafenb-check", "title": "WorkSafeNB — contractor coverage verification", "category": "compliance", "summary": "Verify WorkSafeNB coverage before signing contracts. NB does not require contractor licensing but WorkSafeNB coverage is mandatory for most.", "steps": ["Request WorkSafeNB clearance letter", "Verify at worksafenb.ca", "Confirm general liability insurance ($2M min)"], "confidenceLabel": "high" }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "catalogVersion": 1, "province": "NL", "entries": [
+    { "id": "nl-st-johns-permit-2026", "municipality": "City of St. John's", "populationServed": 115000, "permitTrigger": "Structural alterations, plumbing/electrical/HVAC, additions. Heritage district: exterior changes require Heritage Advisory Committee approval.", "baseFeeFormula": "$50 base + $10 per $1,000 construction value", "typicalRanges": { "bathroomReno": "$100-250", "kitchenReno": "$140-380" }, "inspectionProtocol": "Framing, rough-in, final", "sourceUrl": "https://www.stjohns.ca/living-st-johns/permits-and-inspections", "confidenceLabel": "high" },
+    { "id": "nl-corner-brook-permit-2026", "municipality": "City of Corner Brook", "populationServed": 20000, "permitTrigger": "Structural, plumbing, electrical, HVAC.", "baseFeeFormula": "$40 base + $7 per $1,000 construction value", "typicalRanges": { "bathroomReno": "$70-180", "kitchenReno": "$100-260" }, "inspectionProtocol": "Framing, rough-in, final", "confidenceLabel": "medium" }
+  ]
+}

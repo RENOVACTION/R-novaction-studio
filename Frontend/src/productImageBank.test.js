@@ -1,24 +1,31 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import {
-    PRODUCT_IMAGE_BANK_TARGET_SUMMARY,
-    PRODUCT_IMAGE_BANK_TOTAL_COUNT,
     buildComparableProductImageBankPreview,
-    getComparableProductImageBankEntries
+    getComparableProductImageBankEntries,
+    getProductImageBankTargetSummary,
+    getProductImageBankTotalCount,
+    preloadProductImageBank
 } from "./productImageBank.js";
 
 describe("product image bank", () => {
+    beforeAll(async () => {
+        await preloadProductImageBank();
+    });
+
     it("contains at least 1000 unique product photos across recommendation categories", () => {
-        expect(PRODUCT_IMAGE_BANK_TOTAL_COUNT).toBeGreaterThanOrEqual(1000);
-        expect(PRODUCT_IMAGE_BANK_TARGET_SUMMARY.Armoires).toBeGreaterThanOrEqual(500);
-        expect(PRODUCT_IMAGE_BANK_TARGET_SUMMARY.Dosseret).toBeGreaterThan(0);
-        expect(PRODUCT_IMAGE_BANK_TARGET_SUMMARY.Robinetterie).toBeGreaterThan(0);
-        expect(PRODUCT_IMAGE_BANK_TARGET_SUMMARY.Douche).toBeGreaterThan(0);
-        expect(PRODUCT_IMAGE_BANK_TARGET_SUMMARY.Bain).toBeGreaterThan(0);
-        expect(PRODUCT_IMAGE_BANK_TARGET_SUMMARY["Meuble lavabo"]).toBeGreaterThanOrEqual(500);
-        expect(PRODUCT_IMAGE_BANK_TARGET_SUMMARY.Toilettes).toBeGreaterThan(0);
-        expect(PRODUCT_IMAGE_BANK_TARGET_SUMMARY.Miroir).toBeGreaterThan(0);
-        expect(PRODUCT_IMAGE_BANK_TARGET_SUMMARY["Éclairage"]).toBeGreaterThan(0);
+        const totalCount = getProductImageBankTotalCount();
+        const targetSummary = getProductImageBankTargetSummary();
+        expect(totalCount).toBeGreaterThanOrEqual(1000);
+        expect(targetSummary.Armoires).toBeGreaterThanOrEqual(500);
+        expect(targetSummary.Dosseret).toBeGreaterThan(0);
+        expect(targetSummary.Robinetterie).toBeGreaterThan(0);
+        expect(targetSummary.Douche).toBeGreaterThan(0);
+        expect(targetSummary.Bain).toBeGreaterThan(0);
+        expect(targetSummary["Meuble lavabo"]).toBeGreaterThanOrEqual(500);
+        expect(targetSummary.Toilettes).toBeGreaterThan(0);
+        expect(targetSummary.Miroir).toBeGreaterThan(0);
+        expect(targetSummary["Éclairage"]).toBeGreaterThan(0);
     });
 
     it("returns real banked product entries with direct image urls for kitchen backsplash selections", () => {

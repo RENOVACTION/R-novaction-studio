@@ -59,6 +59,11 @@ const {
     getApprovedMaterialPriceBaskets,
     normalizeMaterialPriceBasketCatalog
 } = require("../utils/materialPriceBasketCatalog");
+const {
+    getProvinceLaborRateBooks,
+    getProvinceMaterialPriceBaskets,
+    findRenovationCostRangesForRegion
+} = require("../utils/provinceDataLoader");
 
 const publishedBenchmarkCatalog = normalizePublishedBenchmarkCatalog(rawPublishedBenchmarkCatalog);
 const approvedPublishedBenchmarks = getApprovedPublishedBenchmarkEntries(publishedBenchmarkCatalog.entries || []);
@@ -242,6 +247,7 @@ function normalizeCanadianPostalCode(value = "") {
 }
 
 const PRICING_CITY_ALIASES = {
+    // Quebec
     "grand montreal": "montreal",
     montreal: "montreal",
     "montreal qc": "montreal",
@@ -273,10 +279,112 @@ const PRICING_CITY_ALIASES = {
     joliette: "joliette",
     repentigny: "repentigny",
     mascouche: "mascouche",
-    terrebonne: "terrebonne"
+    terrebonne: "terrebonne",
+    // Ontario
+    toronto: "toronto",
+    "north york": "toronto",
+    scarborough: "toronto",
+    etobicoke: "toronto",
+    mississauga: "mississauga",
+    brampton: "brampton",
+    markham: "markham",
+    vaughan: "vaughan",
+    richmond: "richmond-hill",
+    "richmond hill": "richmond-hill",
+    oakville: "oakville",
+    burlington: "burlington",
+    ajax: "ajax",
+    pickering: "pickering",
+    oshawa: "oshawa",
+    barrie: "barrie",
+    ottawa: "ottawa",
+    "ottawa on": "ottawa",
+    kanata: "ottawa",
+    nepean: "ottawa",
+    hamilton: "hamilton",
+    "stoney creek": "hamilton",
+    london: "london",
+    "london on": "london",
+    "st catharines": "st-catharines",
+    "saint catharines": "st-catharines",
+    windsor: "windsor",
+    kingston: "kingston",
+    sudbury: "sudbury",
+    "greater sudbury": "sudbury",
+    // BC
+    vancouver: "vancouver",
+    "west vancouver": "west-vancouver",
+    "north vancouver": "north-vancouver",
+    burnaby: "burnaby",
+    surrey: "surrey",
+    delta: "delta",
+    richmond: "richmond-bc",
+    coquitlam: "coquitlam",
+    "port coquitlam": "port-coquitlam",
+    "port moody": "port-moody",
+    langley: "langley",
+    abbotsford: "abbotsford",
+    maple: "maple-ridge",
+    "maple ridge": "maple-ridge",
+    victoria: "victoria",
+    "victoria bc": "victoria",
+    saanich: "victoria",
+    esquimalt: "victoria",
+    nanaimo: "nanaimo",
+    kelowna: "kelowna",
+    kamloops: "kamloops",
+    "prince george": "prince-george",
+    chilliwack: "chilliwack",
+    // Alberta
+    calgary: "calgary",
+    "calgary ab": "calgary",
+    airdrie: "airdrie",
+    chestermere: "chestermere",
+    edmonton: "edmonton",
+    "edmonton ab": "edmonton",
+    "st albert": "st-albert",
+    sherwood: "sherwood-park",
+    "sherwood park": "sherwood-park",
+    leduc: "leduc",
+    "fort mcmurray": "fort-mcmurray",
+    lethbridge: "lethbridge",
+    "red deer": "red-deer",
+    "medicine hat": "medicine-hat",
+    // Manitoba
+    winnipeg: "winnipeg",
+    "winnipeg mb": "winnipeg",
+    brandon: "brandon",
+    // Saskatchewan
+    saskatoon: "saskatoon",
+    "saskatoon sk": "saskatoon",
+    regina: "regina",
+    "regina sk": "regina",
+    "prince albert": "prince-albert",
+    // Nova Scotia
+    halifax: "halifax",
+    "halifax ns": "halifax",
+    dartmouth: "dartmouth",
+    sydney: "sydney-ns",
+    "sydney ns": "sydney-ns",
+    // New Brunswick
+    moncton: "moncton",
+    fredericton: "fredericton",
+    "saint john": "saint-john",
+    "saint john nb": "saint-john",
+    "st john": "saint-john",
+    // Newfoundland
+    "st johns": "st-johns-nl",
+    "st john s": "st-johns-nl",
+    "saint john s": "st-johns-nl",
+    "st. john's": "st-johns-nl",
+    "corner brook": "corner-brook",
+    // PEI
+    charlottetown: "charlottetown",
+    summerside: "summerside"
 };
 
 const PRICING_REGION_BY_CITY = {
+    // Quebec
     montreal: "Grand Montreal",
     laval: "Grand Montreal",
     longueuil: "Grand Montreal",
@@ -295,10 +403,85 @@ const PRICING_REGION_BY_CITY = {
     drummondville: "Mauricie-Centre-du-Quebec",
     victoriaville: "Mauricie-Centre-du-Quebec",
     rimouski: "Bas-Saint-Laurent",
-    saguenay: "Saguenay-Lac-Saint-Jean"
+    saguenay: "Saguenay-Lac-Saint-Jean",
+    // Ontario
+    toronto: "Greater Toronto Area",
+    mississauga: "Greater Toronto Area",
+    brampton: "Greater Toronto Area",
+    markham: "Greater Toronto Area",
+    vaughan: "Greater Toronto Area",
+    "richmond-hill": "Greater Toronto Area",
+    oakville: "Greater Toronto Area",
+    burlington: "Greater Toronto Area",
+    ajax: "Greater Toronto Area",
+    pickering: "Greater Toronto Area",
+    ottawa: "Ottawa",
+    hamilton: "Ontario Regional",
+    oshawa: "Ontario Regional",
+    barrie: "Ontario Regional",
+    london: "Ontario Regional",
+    "st-catharines": "Ontario Regional",
+    windsor: "Ontario Regional",
+    kingston: "Ontario Regional",
+    sudbury: "Ontario Regional",
+    // BC
+    vancouver: "Metro Vancouver",
+    burnaby: "Metro Vancouver",
+    surrey: "Metro Vancouver",
+    delta: "Metro Vancouver",
+    "richmond-bc": "Metro Vancouver",
+    coquitlam: "Metro Vancouver",
+    "port-coquitlam": "Metro Vancouver",
+    "port-moody": "Metro Vancouver",
+    langley: "Metro Vancouver",
+    abbotsford: "Metro Vancouver",
+    "maple-ridge": "Metro Vancouver",
+    "west-vancouver": "Metro Vancouver",
+    "north-vancouver": "Metro Vancouver",
+    victoria: "Victoria BC",
+    saanich: "Victoria BC",
+    nanaimo: "Interior BC",
+    kelowna: "Interior BC",
+    kamloops: "Interior BC",
+    "prince-george": "BC Regional",
+    chilliwack: "Interior BC",
+    // Alberta
+    calgary: "Calgary",
+    airdrie: "Calgary",
+    chestermere: "Calgary",
+    edmonton: "Edmonton",
+    "st-albert": "Edmonton",
+    "sherwood-park": "Edmonton",
+    leduc: "Edmonton",
+    lethbridge: "Alberta Regional",
+    "red-deer": "Alberta Regional",
+    "medicine-hat": "Alberta Regional",
+    "fort-mcmurray": "Alberta Regional",
+    // Manitoba
+    winnipeg: "Winnipeg",
+    brandon: "Manitoba Regional",
+    // Saskatchewan
+    saskatoon: "Saskatoon",
+    regina: "Regina",
+    "prince-albert": "Saskatchewan Regional",
+    // Nova Scotia
+    halifax: "Halifax",
+    dartmouth: "Halifax",
+    "sydney-ns": "Nova Scotia Regional",
+    // New Brunswick
+    moncton: "Moncton",
+    fredericton: "Fredericton",
+    "saint-john": "New Brunswick Regional",
+    // Newfoundland
+    "st-johns-nl": "St. John's NL",
+    "corner-brook": "Newfoundland Regional",
+    // PEI
+    charlottetown: "Charlottetown",
+    summerside: "PEI Regional"
 };
 
 const PRICING_REGION_ALIASES = {
+    // Quebec
     "grand montreal": "Grand Montreal",
     montreal: "Grand Montreal",
     "montreal metropolitan": "Grand Montreal",
@@ -314,10 +497,74 @@ const PRICING_REGION_ALIASES = {
     "saguenay lac saint jean": "Saguenay-Lac-Saint-Jean",
     quebec: "Quebec Regional",
     "province de quebec": "Quebec Regional",
-    "quebec regional": "Quebec Regional"
+    "quebec regional": "Quebec Regional",
+    // Ontario
+    toronto: "Greater Toronto Area",
+    "greater toronto area": "Greater Toronto Area",
+    gta: "Greater Toronto Area",
+    "toronto area": "Greater Toronto Area",
+    ottawa: "Ottawa",
+    "ontario regional": "Ontario Regional",
+    "southern ontario": "Ontario Regional",
+    "south western ontario": "Ontario Regional",
+    ontario: "Ontario Regional",
+    "province of ontario": "Ontario Regional",
+    // BC
+    "metro vancouver": "Metro Vancouver",
+    "greater vancouver": "Metro Vancouver",
+    vancouver: "Metro Vancouver",
+    "lower mainland": "Metro Vancouver",
+    "victoria bc": "Victoria BC",
+    victoria: "Victoria BC",
+    "interior bc": "Interior BC",
+    "bc regional": "BC Regional",
+    "british columbia": "BC Regional",
+    bc: "BC Regional",
+    // Alberta
+    calgary: "Calgary",
+    edmonton: "Edmonton",
+    "alberta regional": "Alberta Regional",
+    alberta: "Alberta Regional",
+    ab: "Alberta Regional",
+    // Manitoba
+    winnipeg: "Winnipeg",
+    "manitoba regional": "Manitoba Regional",
+    manitoba: "Manitoba Regional",
+    mb: "Manitoba Regional",
+    // Saskatchewan
+    saskatoon: "Saskatoon",
+    regina: "Regina",
+    "saskatchewan regional": "Saskatchewan Regional",
+    saskatchewan: "Saskatchewan Regional",
+    sk: "Saskatchewan Regional",
+    // Nova Scotia
+    halifax: "Halifax",
+    "nova scotia regional": "Nova Scotia Regional",
+    "nova scotia": "Nova Scotia Regional",
+    ns: "Nova Scotia Regional",
+    // New Brunswick
+    moncton: "Moncton",
+    fredericton: "Fredericton",
+    "new brunswick regional": "New Brunswick Regional",
+    "new brunswick": "New Brunswick Regional",
+    nb: "New Brunswick Regional",
+    // Newfoundland
+    "st johns nl": "St. John's NL",
+    "st. john's": "St. John's NL",
+    "st john s nl": "St. John's NL",
+    "newfoundland regional": "Newfoundland Regional",
+    newfoundland: "Newfoundland Regional",
+    "newfoundland and labrador": "Newfoundland Regional",
+    nl: "Newfoundland Regional",
+    // PEI
+    charlottetown: "Charlottetown",
+    "pei regional": "PEI Regional",
+    pei: "PEI Regional",
+    "prince edward island": "PEI Regional"
 };
 
 const POSTAL_CODE_REGION_RULES = [
+    // Quebec
     { region: "Grand Montreal", pattern: /^H/ },
     { region: "Capitale-Nationale", pattern: /^G[123]/ },
     { region: "Bas-Saint-Laurent", pattern: /^G5/ },
@@ -325,7 +572,43 @@ const POSTAL_CODE_REGION_RULES = [
     { region: "Mauricie-Centre-du-Quebec", pattern: /^G8/ },
     { region: "Estrie", pattern: /^J1/ },
     { region: "Outaouais", pattern: /^J8|^J9[AHJ]/ },
-    { region: "Grand Montreal", pattern: /^J4|^J5|^J6|^J7/ }
+    { region: "Grand Montreal", pattern: /^J4|^J5|^J6|^J7/ },
+    // Ontario
+    { region: "Greater Toronto Area", pattern: /^M/ },
+    { region: "Ottawa", pattern: /^K[12]/ },
+    { region: "Ontario Regional", pattern: /^K[4-9]/ },
+    { region: "Ontario Regional", pattern: /^L/ },
+    { region: "Ontario Regional", pattern: /^N/ },
+    { region: "Ontario Regional", pattern: /^P/ },
+    // BC
+    { region: "Metro Vancouver", pattern: /^V[3-8]/ },
+    { region: "Victoria BC", pattern: /^V8[NPQRSVWXYZ]|^V9[AB]/ },
+    { region: "Interior BC", pattern: /^V1[BCEFGHJKLMNPRS]|^V2[ABCEGHJKLMNOPRSTUVWXYZ]/ },
+    { region: "BC Regional", pattern: /^V/ },
+    // Alberta
+    { region: "Calgary", pattern: /^T[12]/ },
+    { region: "Edmonton", pattern: /^T[56]/ },
+    { region: "Alberta Regional", pattern: /^T/ },
+    // Manitoba
+    { region: "Winnipeg", pattern: /^R[23]/ },
+    { region: "Manitoba Regional", pattern: /^R/ },
+    // Saskatchewan
+    { region: "Saskatoon", pattern: /^S7/ },
+    { region: "Regina", pattern: /^S4/ },
+    { region: "Saskatchewan Regional", pattern: /^S/ },
+    // Nova Scotia
+    { region: "Halifax", pattern: /^B3[HJKLMNPRS]/ },
+    { region: "Nova Scotia Regional", pattern: /^B/ },
+    // New Brunswick
+    { region: "Moncton", pattern: /^E1[CEGHJKLMNPRS]/ },
+    { region: "Fredericton", pattern: /^E3[ABCEGHJKLMNPRS]/ },
+    { region: "New Brunswick Regional", pattern: /^E/ },
+    // Newfoundland
+    { region: "St. John's NL", pattern: /^A1[ABCEGHJKLMNPRSTUVWXYZ]/ },
+    { region: "Newfoundland Regional", pattern: /^A/ },
+    // PEI
+    { region: "Charlottetown", pattern: /^C1[ABCEGHJKLMNPRS]/ },
+    { region: "PEI Regional", pattern: /^C/ }
 ];
 
 function roundPricingValue(value, decimals = 0) {
@@ -594,7 +877,9 @@ function buildDerivedLaborRateBook(baseBook = null, profile = null) {
 
 function buildOperationalLaborRateBooks() {
     const baseBooks = cloneJsonValue(approvedBaseLaborRateBooks);
-    const coveredRegions = new Set(baseBooks.map((entry) => normalizeGeoToken(entry?.region || "")).filter(Boolean));
+    // Merge in real province labor books from provinces/ folder
+    const provinceBooks = getProvinceLaborRateBooks();
+    const coveredRegions = new Set([...baseBooks, ...provinceBooks].map((entry) => normalizeGeoToken(entry?.region || "")).filter(Boolean));
     const profiles = Array.isArray(regionalAdjustmentCatalog.profiles) ? regionalAdjustmentCatalog.profiles : [];
     const derivedBooks = profiles
         .filter((entry) => normalizeText(entry?.propertyType || "default") === "default")
@@ -603,7 +888,7 @@ function buildOperationalLaborRateBooks() {
         .map((entry) => buildDerivedLaborRateBook(activeLaborRateBook, entry))
         .filter(Boolean);
 
-    return [...baseBooks, ...derivedBooks];
+    return [...baseBooks, ...provinceBooks, ...derivedBooks];
 }
 
 function buildDerivedMaterialPriceBasketEntry(baseEntry = {}, profile = null) {
@@ -635,10 +920,13 @@ function buildDerivedMaterialPriceBasketEntry(baseEntry = {}, profile = null) {
 
 function buildOperationalMaterialPriceBaskets() {
     const baseEntries = cloneJsonValue(approvedBaseMaterialPriceBaskets);
+    // Merge in real province material basket items from provinces/ folder
+    const provinceEntries = getProvinceMaterialPriceBaskets();
+    const allRealEntries = [...baseEntries, ...provinceEntries];
     const baseRegion = String(materialPriceBasketCatalog.region || activeLaborRateBook?.region || "Grand Montreal").trim() || "Grand Montreal";
     const normalizedBaseRegion = normalizeGeoToken(baseRegion);
     const sourceEntries = baseEntries.filter((entry) => normalizeGeoToken(entry?.region || baseRegion) === normalizedBaseRegion);
-    const coveredRegionalKeys = new Set(baseEntries.map((entry) => `${normalizeGeoToken(entry?.region || baseRegion)}::${buildMaterialPriceBasketCoverageKey(entry)}`));
+    const coveredRegionalKeys = new Set(allRealEntries.map((entry) => `${normalizeGeoToken(entry?.region || baseRegion)}::${buildMaterialPriceBasketCoverageKey(entry)}`));
     const profiles = Array.isArray(regionalAdjustmentCatalog.profiles) ? regionalAdjustmentCatalog.profiles : [];
     const derivedEntries = profiles
         .filter((entry) => normalizeText(entry?.propertyType || "default") === "default")
@@ -656,7 +944,7 @@ function buildOperationalMaterialPriceBaskets() {
                 .filter(Boolean);
         });
 
-    return [...baseEntries, ...derivedEntries];
+    return [...allRealEntries, ...derivedEntries];
 }
 
 function findRegionalLaborRateBook(propertyContext = {}) {
@@ -1130,7 +1418,14 @@ function findApprovedRealJobComparables({ roomKind, changedElements = [], pricin
         ? `${normalizedBeforeRoomType}-to-${normalizedAfterRoomType}`
         : "";
 
-    return cloneJsonValue(approvedRealJobRecords)
+    // Read the catalog fresh from disk on every call so newly approved
+    // entries (e.g. soumissions accepted in the dashboard and then approved
+    // via /estimate-real-jobs/review) influence the next estimate without
+    // requiring a backend restart. The file is small (<100 KB) and disk
+    // reads are negligible compared to the AI request that follows.
+    const { approvedRecords: liveApprovedRealJobRecords } = getCurrentRealJobCatalogState();
+
+    return cloneJsonValue(liveApprovedRealJobRecords)
         .map((entry) => {
             const normalizedRoomKinds = normalizeStringList(entry?.roomKinds || []);
             const roomMatch = normalizedRoomKinds.length === 0
@@ -3242,6 +3537,9 @@ function buildEstimateDecisionContext({ roomKind, changedElements = [], material
 
     return {
         catalogSummary: getCatalogSummary(),
+        propertyContext: propertyContext || {},
+        analysisSignals: analysisSignals || {},
+        pricingLocation: resolvePricingLocation(propertyContext),
         matchedMicroScopes,
         hiddenWorkTriggers,
         supplierBenchmarks,

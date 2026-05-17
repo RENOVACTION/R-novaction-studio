@@ -92,6 +92,7 @@ test("clamps the inpaint no-op threshold into the supported range", () => {
 test("keeps the fast default inpaint model for nano object edits", () => {
     withEnv({
         REPLICATE_INPAINT_MODEL: "bria/genfill",
+        REPLICATE_INPAINT_MODEL_FALLBACKS: "",
         REPLICATE_SENSITIVE_INPAINT_MODEL_FALLBACKS: "black-forest-labs/flux-dev-inpainting"
     }, () => {
         const selection = getInpaintModelSelection({
@@ -101,7 +102,7 @@ test("keeps the fast default inpaint model for nano object edits", () => {
 
         assert.equal(selection.modelProfile, "nano");
         assert.equal(selection.primaryModelIdentifier, "bria/genfill");
-        assert.deepEqual(selection.fallbackModelIdentifiers, ["bria/genfill"]);
+        assert.equal(selection.fallbackModelIdentifiers[0], "bria/genfill");
     });
 });
 

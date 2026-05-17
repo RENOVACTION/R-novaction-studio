@@ -211,7 +211,7 @@ describe("GenerationWorkspaceSection", () => {
             selectedModelProfile: "nano",
             elapsedSeconds: 45,
             language: "fr"
-        })).toBe("Les retouches Nano Banana prennent souvent 30 à 120 s. Temps écoulé : 45 s.");
+        })).toBe("⏳ 4/4 — Analyse et finalisation... (45 s)");
     });
 
     it("classifies whole-room results as concept renders", () => {
@@ -338,7 +338,7 @@ describe("GenerationWorkspaceSection", () => {
             language: "fr"
         })).toMatchObject({
             title: "Reprendre sans perdre la planche",
-            actionIds: ["retry", "compare", "localized", "reapply-product"]
+            actionIds: ["retry", "compare", "tighten-zone", "remask", "reapply-product"]
         });
     });
 

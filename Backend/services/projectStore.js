@@ -577,7 +577,7 @@ async function listProjectVersionsFromSupabase(options = {}) {
     const projectId = typeof options.projectId === "string" && options.projectId.trim() ? options.projectId.trim() : "";
     const response = await supabaseRequest("get", getSupabaseTableName("project_versions"), {
         params: {
-            select: "payload_json,user_id,project_id,created_at",
+            select: "id,user_id,project_id,project_name,target_room_kind,created_at,updated_at,has_generation_result,has_reference_photo,workflow_id",
             order: "created_at.desc",
             limit: MAX_PROJECT_VERSIONS,
             ...(userId ? { user_id: `eq.${userId}` } : {})
@@ -586,9 +586,21 @@ async function listProjectVersionsFromSupabase(options = {}) {
 
     return (Array.isArray(response.data) ? response.data : [])
         .filter((row) => !projectId || String(row?.project_id || "") === projectId)
-        .map((row) => parseStoredProjectVersionPayload(row?.payload_json))
-        .filter(Boolean)
-        .map((projectVersion) => attachArtifactsToProjectVersion(projectVersion, extractProjectAssets(projectVersion)));
+        .map((row) => ({
+            id: String(row?.id || ""),
+            userId: String(row?.user_id || ""),
+            projectId: String(row?.project_id || ""),
+            projectName: String(row?.project_name || "Projet Rénovaction Studio"),
+            targetRoomKind: row?.target_room_kind === "bathroom" ? "bathroom" : "kitchen",
+            createdAt: String(row?.created_at || ""),
+            updatedAt: String(row?.updated_at || ""),
+            hasGenerationResult: Boolean(row?.has_generation_result),
+            hasReferencePhoto: Boolean(row?.has_reference_photo),
+            generationResult: row?.has_generation_result ? { imageUrl: "__deferred__" } : null,
+            referencePhoto: row?.has_reference_photo ? { dataUrl: "__deferred__" } : null,
+            _lightweight: true,
+            artifacts: []
+        }));
 }
 
 async function listProjectsFromSupabase(options = {}) {
@@ -1146,7 +1158,35 @@ async function listProjectVersions(options = {}) {
     }));
 }
 
+async function getProjectVersionByIdFromSupabase(versionId) {
+    const response = await supabaseRequest("get", getSupabaseTableName("project_versions"), {
+        params: {
+            select: "payload_json",
+            id: `eq.${versionId}`,
+            limit: 1
+        }
+    });
+
+    const rows = Array.isArray(response.data) ? response.data : [];
+
+    if (rows.length === 0) {
+        return null;
+    }
+
+    const payload = parseStoredProjectVersionPayload(rows[0]?.payload_json);
+
+    if (!payload) {
+        return null;
+    }
+
+    return attachArtifactsToProjectVersion(payload, extractProjectAssets(payload));
+}
+
 async function getProjectVersionById(versionId) {
+    if (shouldUseSupabaseProjectStore()) {
+        return getProjectVersionByIdFromSupabase(versionId);
+    }
+
     const db = await getDatabase();
     const rows = selectRows(
         db,

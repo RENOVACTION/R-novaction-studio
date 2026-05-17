@@ -1,0 +1,13 @@
+﻿src/GenerationWorkspaceSection.test.jsx > GenerationWorkspaceSection > keeps the nano-specific progress message available for experimental room-transfer runs
+src/modelProfilePolicy.test.js > modelProfilePolicy > downgrades nano startup defaults to a safer fallback
+src/plannerVisualMode.test.js > plannerVisualMode > returns a more technical schematic scene config
+src/promptPolicy.test.js > prefersInpaintMaskForTargetElement > builds a full-room inspiration transfer prompt without allowing camera drift
+src/promptPolicy.test.js > prefersInpaintMaskForTargetElement > builds a layout-preserving edit prompt for full-room inspiration transfers
+src/promptPolicy.test.js > prefersInpaintMaskForTargetElement > forces bath-to-shower conversion instead of adding a second wet zone
+src/promptPolicy.test.js > prefersInpaintMaskForTargetElement > builds a room-transfer prompt that focuses on model finishes and fixtures without copying layout
+src/promptPolicy.test.js > prefersInpaintMaskForTargetElement > builds an automatic concise strict instruction for room inspiration transfers
+src/promptPolicy.test.js > prefersInpaintMaskForTargetElement > builds a text-guided automatic room-transfer instruction for flux
+src/promptPolicy.test.js > prefersInpaintMaskForTargetElement > builds fixture and finish passes that explicitly reuse model attributes without changing the room shell
+src/promptPolicy.test.js > prefersInpaintMaskForTargetElement > builds a finish-second pass prompt for bathroom inspiration transfers
+src/submissionComparisonRules.test.jsx > submission before/after targeting > uses flux2 by default for room-transfer while preserving an explicit nano override
+src/submissionComparisonRules.test.jsx > submission before/after targeting > extends timeout windows for long-running image edit requests

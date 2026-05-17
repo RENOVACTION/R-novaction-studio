@@ -304,6 +304,8 @@ function buildCompactRenovationActionList(roomKind = "kitchen", styleSpec = null
             "Pharmacie": "medicine cabinet",
             "Toilettes": "toilet",
             "Douche": "shower area",
+            "Porte de douche": "shower glass door / enclosure",
+            "Pommeau de douche": "shower head / shower trim and valve",
             "Bain": "bathtub area",
             "Tuiles murales": "wall tiles",
             "Plancher": "floor",
@@ -630,8 +632,9 @@ export function buildExistingElementBoundaryGuard(targetElement = "", roomKind =
 
     if (normalizedTargetElement === "comptoirs") {
         return [
-            "Confine the edit to the exact visible footprint of the existing countertop already installed in the source kitchen photo.",
-            "Keep the countertop run, thickness, front edge, sink cutout, faucet hole, backsplash stop lines, base cabinets, and surrounding walls unchanged unless the request explicitly names one of those items.",
+            "Confine the edit to the exact visible footprint of the existing countertop slab already installed in the source kitchen photo.",
+            "Replace only the countertop surface material, color, edge profile, and texture — nothing else.",
+            "The cabinet color, cabinet door style, backsplash, sink basin, faucet, appliances, walls, and floor must remain exactly as they are in the source photo.",
             "Do not create a second countertop, island, shelf, or cabinet run, and do not extend the countertop onto a new surface.",
             "If the existing countertop is not clearly visible, make no change instead of inventing a new installation."
         ].join(" ");
@@ -643,6 +646,29 @@ export function buildExistingElementBoundaryGuard(targetElement = "", roomKind =
             "Keep the vanity cabinet, sink basin, faucet hole, backsplash or side splash, mirror zone, and surrounding walls unchanged unless the request explicitly names them.",
             "Do not create a second vanity top, extra shelf, or enlarged vanity installation.",
             "If the existing vanity countertop is not clearly visible, make no change instead of inventing a new installation."
+        ].join(" ");
+    }
+
+    if (normalizedTargetElement === "porte de douche") {
+        return [
+            "Install a NEW shower glass door / enclosure between the two shower walls visible inside the masked region of the source bathroom photo.",
+            "The door frame, glass panels, and bottom track MUST be perfectly plumb and level — vertical edges strictly vertical, horizontal edges strictly horizontal, ALIGNED with the existing tile grout lines and the floor edge.",
+            "The bottom track must rest flush on the existing shower curb or floor edge already visible in the photo, sitting straight (no tilt, no rotation, no skew, no perspective distortion beyond the source photo's natural camera perspective).",
+            "The door must span the full width between the two side walls of the shower at a uniform height; the top header must be horizontal and parallel to the ceiling/wall tile lines.",
+            "Keep both shower side walls, ceiling, floor tiles, plumbing fixtures (showerhead, valve, grab bar), wall tile pattern, and the rest of the bathroom EXACTLY unchanged outside the door footprint.",
+            "Do not move, resize, or remove the shower walls. Do not invent a curb, step, or threshold that is not visible in the source photo.",
+            "If the wall geometry inside the mask is unclear, render a simple straight rectangular framed glass enclosure aligned with the visible wall corners rather than an angled or pivoting door."
+        ].join(" ");
+    }
+
+    if (normalizedTargetElement === "pommeau de douche") {
+        return [
+            "Install a NEW shower head with its trim plate, valve handle, and vertical wall arm or slide bar inside the masked region on the shower wall visible in the source bathroom photo.",
+            "The shower head, trim plate, and valve must be mounted FLUSH against the existing wall surface, perfectly centered horizontally inside the masked region with the wall arm strictly vertical.",
+            "Align the trim plate edges with the existing wall tile grout lines visible in the source photo. The shower head should aim downward at a natural realistic angle.",
+            "Keep the shower walls, tile pattern, floor, ceiling, shower door / curtain, and every other bathroom element EXACTLY unchanged outside the masked fixture footprint.",
+            "Do not invent a second showerhead, do not relocate the existing one if any, and do not modify wall tiles or grout outside the trim footprint.",
+            "If the wall geometry is ambiguous, render a simple round wall-mount shower head with a compact trim plate rather than a complex multi-jet panel."
         ].join(" ");
     }
 
@@ -714,10 +740,12 @@ export function buildStrictLocalizedInpaintGuard(targetElement = "", roomKind = 
 
     if (normalizedTargetElement === "comptoirs") {
         return [
-            "This is a strictly localized kitchen inpainting request for the existing countertop zone only.",
-            "Modify only the current countertop footprint and the immediately resting object if one was explicitly requested.",
-            "Do not rebuild the kitchen, do not generate extra base cabinets, and do not create a second counter, island, or shelf.",
-            "Do not alter the sink position, faucet location, backsplash limits, wall finish, or cabinet faces outside the countertop footprint."
+            "This is a strictly localized kitchen inpainting request for the existing countertop slab only.",
+            "Replace only the countertop surface material, color, edge profile, and veining/texture while keeping the slab dimensions and position exactly the same.",
+            "Do NOT change the cabinet color, cabinet door style, cabinet hardware, or any part of the cabinetry above or below the countertop.",
+            "Do NOT change the backsplash material, color, or pattern.",
+            "Do NOT change the sink basin shape, faucet finish, appliances, hood, walls, floor, lighting, or any other room element.",
+            "Do not create a second counter, island, extra shelf, or extend the countertop beyond its existing run."
         ].join(" ");
     }
 
@@ -727,6 +755,28 @@ export function buildStrictLocalizedInpaintGuard(targetElement = "", roomKind = 
             "Modify only the current vanity countertop footprint and the explicitly requested object resting on it.",
             "Do not rebuild the vanity cabinet, do not create a second vanity top, and do not alter the mirror, wall finish, or room layout outside the countertop footprint.",
             "Keep the sink basin and faucet anchored to their existing positions unless the request explicitly asks to change them."
+        ].join(" ");
+    }
+
+    if (normalizedTargetElement === "porte de douche") {
+        return [
+            "This is a strictly localized bathroom inpainting request to ADD a shower glass door / enclosure inside the masked region.",
+            "PLUMB AND LEVEL RULE: every vertical edge of the new door (frame stiles, glass panel edges, handle stem) must be strictly vertical and parallel to the existing wall corners and tile grout lines visible in the source photo. Every horizontal edge (top header, bottom track, hinge bar) must be strictly horizontal and parallel to the floor and ceiling tile lines.",
+            "NO TILT, NO ROTATION, NO ANGLED INSTALLATION. The door must look professionally installed straight between the two existing shower walls, not leaning, twisted, falling, or pivoted open.",
+            "UNIFORM DIMENSIONS: the door height must be constant from left to right (do not taper). The bottom track must touch the visible shower curb or floor edge along its full width.",
+            "Use the source photo's natural camera perspective only — do not invent a separate vanishing point for the door.",
+            "Do not alter the side walls, back wall, floor, ceiling, plumbing fixtures, or any element outside the masked door footprint.",
+            "Do not render a curtain, half-wall, glass block, sliding curtain rod, or open empty gap. Always render a real glass shower door / fixed glass panel enclosure standing straight."
+        ].join(" ");
+    }
+
+    if (normalizedTargetElement === "pommeau de douche") {
+        return [
+            "This is a strictly localized bathroom inpainting request to ADD a shower head, valve trim, and vertical wall arm or slide bar inside the masked region on the shower wall.",
+            "FLUSH WALL MOUNT RULE: the trim plate and valve handle must sit perfectly flush against the existing wall surface, perfectly horizontal/vertical and parallel to the existing tile grout lines.",
+            "NO TILT, NO ROTATION, NO FLOATING FIXTURE. The wall arm must be strictly vertical (or a strictly vertical slide bar). The shower head should aim slightly downward at a realistic spray angle.",
+            "Keep the shower walls, tile pattern, floor, ceiling, shower door, glass panel, bathtub, and every other bathroom element EXACTLY unchanged outside the masked fixture footprint.",
+            "Do not duplicate the showerhead. Do not invent a rainhead ceiling drop unless explicitly requested. Do not modify wall tiles or grout outside the trim footprint."
         ].join(" ");
     }
 
@@ -821,18 +871,91 @@ export function buildTargetedInpaintNegativePrompt(targetElement = "") {
         ].join(", ");
     }
 
-    if (normalizedTargetElement === "comptoirs" || normalizedTargetElement === "comptoir lavabo") {
+    if (normalizedTargetElement === "comptoirs") {
         return [
             "extra countertop",
             "second countertop",
             "new island",
             "extra base cabinets",
-            "cabinet set",
-            "floating shelf vignette",
+            "changed cabinet color",
+            "changed cabinet finish",
+            "changed cabinet door style",
+            "changed backsplash",
+            "changed wall finish",
+            "changed sink basin",
+            "changed faucet",
+            "changed appliances",
+            "changed hood",
+            "changed floor",
+            "global kitchen redesign",
             "showroom kitchen display",
-            "showroom vanity display",
-            "changed cabinet run",
             "countertop expansion"
+        ].join(", ");
+    }
+
+    if (normalizedTargetElement === "comptoir lavabo") {
+        return [
+            "extra vanity countertop",
+            "second vanity top",
+            "changed cabinet color",
+            "changed cabinet finish",
+            "changed vanity doors",
+            "changed sink basin",
+            "changed faucet",
+            "changed mirror",
+            "changed wall finish",
+            "changed floor",
+            "global bathroom redesign",
+            "showroom vanity display"
+        ].join(", ");
+    }
+
+    if (normalizedTargetElement === "porte de douche") {
+        return [
+            "tilted door",
+            "angled door",
+            "crooked door",
+            "leaning door",
+            "rotated door",
+            "twisted glass panel",
+            "skewed frame",
+            "warped door geometry",
+            "tapered door height",
+            "non-vertical edges",
+            "non-horizontal track",
+            "floating door",
+            "door not touching floor",
+            "gap under door",
+            "open ajar door",
+            "door swung open",
+            "shower curtain",
+            "curtain rod",
+            "glass blocks",
+            "changed shower walls",
+            "changed wall tiles",
+            "changed floor tiles",
+            "moved showerhead",
+            "new curb",
+            "new step",
+            "global bathroom redesign"
+        ].join(", ");
+    }
+
+    if (normalizedTargetElement === "pommeau de douche") {
+        return [
+            "tilted showerhead",
+            "crooked trim plate",
+            "floating fixture",
+            "fixture detached from wall",
+            "second showerhead",
+            "duplicate trim",
+            "changed wall tiles",
+            "changed grout",
+            "new shelf",
+            "new niche",
+            "changed shower door",
+            "changed bathtub",
+            "global bathroom redesign"
         ].join(", ");
     }
 
@@ -849,12 +972,12 @@ export function buildAugmentedInpaintNegativePrompt(baseNegativePrompt = "", tar
 
 export function prefersInpaintMaskForTargetElement(targetElement = "") {
     const normalizedTargetElement = normalizeForMatching(targetElement);
-    return ["comptoir lavabo", "comptoirs", "douche", "dosseret", "robinetterie", "meuble lavabo"].includes(normalizedTargetElement);
+    return ["comptoir lavabo", "comptoirs", "douche", "porte de douche", "pommeau de douche", "dosseret", "robinetterie", "meuble lavabo"].includes(normalizedTargetElement);
 }
 
 export function requiresAutomaticTargetLocalizationForTargetElement(targetElement = "") {
     const normalizedTargetElement = normalizeForMatching(targetElement);
-    return ["comptoir lavabo", "comptoirs", "douche", "dosseret", "robinetterie", "meuble lavabo"].includes(normalizedTargetElement);
+    return ["comptoir lavabo", "comptoirs", "douche", "porte de douche", "pommeau de douche", "dosseret", "robinetterie", "meuble lavabo"].includes(normalizedTargetElement);
 }
 
 export function buildEditPromptFromInstruction(roomKind, instruction, targetElement = "") {
@@ -863,6 +986,7 @@ export function buildEditPromptFromInstruction(roomKind, instruction, targetElem
     const singleModificationContract = buildSingleModificationContract(instruction, targetElement);
     const surfaceFinishLiteralExecutionGuard = buildSurfaceFinishLiteralExecutionGuard(instruction, targetElement);
     const surfaceAnchoredObjectPlacementGuard = buildSurfaceAnchoredObjectPlacementGuard(instruction, targetElement);
+    const tileFormatGuard = buildTileFormatExecutionGuard(trimmedInstruction);
 
     /* The user's instruction is in French. Place it first so the model sees the intent
        immediately, then add a concise English interpretation so the model cannot
@@ -877,6 +1001,7 @@ export function buildEditPromptFromInstruction(roomKind, instruction, targetElem
         `Edit this ${getRoomLabel(roomKind)} render.`,
         singleModificationContract,
         /* ── Targeted guards (only when relevant) ── */
+        tileFormatGuard,
         surfaceFinishLiteralExecutionGuard,
         surfaceAnchoredObjectPlacementGuard,
         boundaryGuard,
@@ -884,6 +1009,61 @@ export function buildEditPromptFromInstruction(roomKind, instruction, targetElem
         "Preserve exact layout, camera angle, proportions, lighting, focal length, zoom, and field of view for all unchanged elements.",
         "Do not rotate, tilt, mirror, flip, crop, widen, or reframe.",
         "Keep the result photorealistic and consistent with the original image."
+    ].filter(Boolean).join(" ");
+}
+
+/**
+ * Detects explicit tile-format mentions in the user's instruction (e.g.
+ * "tuiles 24x24", "12 x 24", "6x6 mosaic", "24po x 24po") and emits a strong
+ * directive so the image model reproduces the requested format instead of
+ * defaulting to subway / hex / small ceramic tiles. Tile size is one of the
+ * most ignored parameters across image models, so we restate it 3 ways:
+ * exact dimensions, approximate physical size, and what NOT to substitute.
+ */
+function buildTileFormatExecutionGuard(instruction = "") {
+    const text = String(instruction || "");
+    if (!text) return "";
+
+    // Match formats like 24x24, 24 x 24, 12x24, 6x6, 24"x24", 24po x 24po.
+    const formatRegex = /\b(\d{1,3})\s*(?:po|"|in|inch(?:es)?|pouces?|cm)?\s*[x×]\s*(\d{1,3})\s*(?:po|"|in|inch(?:es)?|pouces?|cm)?\b/i;
+    const match = text.match(formatRegex);
+    if (!match) return "";
+
+    const w = Number(match[1]);
+    const h = Number(match[2]);
+    if (!w || !h || w > 200 || h > 200) return "";
+
+    // Heuristic: cm vs inches. Default to inches unless "cm" is explicit.
+    const isCm = /\bcm\b/i.test(match[0]);
+    const widthIn = isCm ? Math.round(w / 2.54) : w;
+    const heightIn = isCm ? Math.round(h / 2.54) : h;
+    const formatLabel = `${widthIn}\"x${heightIn}\" (about ${Math.round(widthIn * 2.54)}cm x ${Math.round(heightIn * 2.54)}cm)`;
+    const ratio = widthIn === heightIn
+        ? "square"
+        : (widthIn / heightIn > 1.5 || heightIn / widthIn > 1.5 ? "rectangular plank" : "rectangular");
+    const sizeBucket = (() => {
+        const maxEdge = Math.max(widthIn, heightIn);
+        if (maxEdge >= 24) return "large-format";
+        if (maxEdge >= 12) return "standard medium-format";
+        if (maxEdge >= 6) return "small-format";
+        return "mosaic-scale";
+    })();
+    const minTilesAcrossWall = Math.max(2, Math.round(96 / widthIn));
+
+    // Detect tile/ceramic intent — used to forbid wood/plank substitutions.
+    const normalized = text.toLowerCase();
+    const isTileIntent = /\b(tuile|tuiles|tile|tiles|ceramique|c[ée]ramique|porcelaine|porcelain|carreau|carreaux|carrelage)\b/i.test(normalized);
+    const woodForbid = isTileIntent
+        ? "MATERIAL LOCK: Render the surface as ceramic/porcelain TILE, not wood, not engineered hardwood, not laminate, not vinyl plank, not luxury vinyl tile (LVT), not wood-look tile. The user explicitly requested ceramic/porcelain tile. Any wood-look texture is a failure. Visible grout lines must separate every tile."
+        : "";
+
+    return [
+        `TILE FORMAT LOCK: The user explicitly requested ${formatLabel} ${ratio} tiles (${sizeBucket}).`,
+        `Render the tiles at exactly that physical size — each individual tile must occupy the visual space corresponding to a ${widthIn} inch by ${heightIn} inch piece in the room.`,
+        `Approximately ${minTilesAcrossWall} tiles should span an 8 ft / 96 inch wall or floor section.`,
+        `Do NOT substitute with subway tile, metro tile, hexagons, mosaic, herringbone, chevron, or any tile size other than ${widthIn}x${heightIn}.`,
+        `Grout lines must be straight, regular, and consistent with ${widthIn}x${heightIn} ${ratio} format.`,
+        woodForbid
     ].filter(Boolean).join(" ");
 }
 
@@ -1173,8 +1353,22 @@ export function buildProductReferencePromptSupplement(productReference, fallback
     ].filter(Boolean).join(" ");
 }
 
-export function buildLocalizedAnchorLockInstruction({ targetElement = "", anchorPoint = null, envelope = null, originalBox = null } = {}) {
+function formatAnchorPixels(normalizedValue, totalPixels) {
+    const numericValue = Number(normalizedValue);
+    const numericTotal = Number(totalPixels);
+
+    if (!Number.isFinite(numericValue) || !Number.isFinite(numericTotal) || numericTotal <= 0) {
+        return 0;
+    }
+
+    return Math.round(numericValue * numericTotal);
+}
+
+export function buildLocalizedAnchorLockInstruction({ targetElement = "", anchorPoint = null, envelope = null, originalBox = null, imageWidth = 0, imageHeight = 0 } = {}) {
     const normalizedTargetElement = normalizeForMatching(targetElement);
+    const numericImageWidth = Number(imageWidth) > 0 ? Math.round(Number(imageWidth)) : 0;
+    const numericImageHeight = Number(imageHeight) > 0 ? Math.round(Number(imageHeight)) : 0;
+    const hasImageDimensions = numericImageWidth > 0 && numericImageHeight > 0;
 
     if (isFloorTargetElement(normalizedTargetElement)) {
         const anchorX = formatAnchorPercent(anchorPoint?.x);
@@ -1197,6 +1391,81 @@ export function buildLocalizedAnchorLockInstruction({ targetElement = "", anchor
             "Preserve the same floor-plane perspective, vanishing direction, tile rhythm, and edge terminations where the floor meets cabinets, vanity faces, tub aprons, shower glass, thresholds, or walls.",
             "Do not let the new finish climb onto any vertical surface, rug, bath mat, baseboard, cabinet toe-kick, vanity face, or wall.",
             "Keep the walkable floor surface empty. Do not invent rugs, runners, bath mats, cables, cords, hoses, baskets, tools, or any new loose object on the floor."
+        ].filter(Boolean).join(" ");
+    }
+
+    if (normalizedTargetElement === "pommeau de douche" && anchorPoint && typeof anchorPoint === "object") {
+        const anchorX = formatAnchorPercent(anchorPoint.x);
+        const anchorY = formatAnchorPercent(anchorPoint.y);
+        const envelopeWidth = formatAnchorPercent(envelope?.width);
+        const envelopeHeight = formatAnchorPercent(envelope?.height);
+        const anchorPixelX = hasImageDimensions ? formatAnchorPixels(anchorPoint.x, numericImageWidth) : 0;
+        const anchorPixelY = hasImageDimensions ? formatAnchorPixels(anchorPoint.y, numericImageHeight) : 0;
+        const envelopePixelWidth = hasImageDimensions ? formatAnchorPixels(envelope?.width, numericImageWidth) : 0;
+        const envelopePixelHeight = hasImageDimensions ? formatAnchorPixels(envelope?.height, numericImageHeight) : 0;
+        const pixelToleranceX = hasImageDimensions ? Math.max(8, Math.round(numericImageWidth * 0.015)) : 0;
+        const pixelToleranceY = hasImageDimensions ? Math.max(8, Math.round(numericImageHeight * 0.015)) : 0;
+
+        // Derive a semantic wall side from the anchor X. Flux/Nano vision models
+        // follow words like "RIGHT WALL" far more reliably than raw pixel coordinates,
+        // so we put this front-and-center to stop the model from defaulting the
+        // showerhead onto the left wall.
+        const anchorXValue = Number(anchorPoint.x);
+        const anchorYValue = Number(anchorPoint.y);
+        let wallSideLabel = "";
+        let oppositeWallLabel = "";
+        if (Number.isFinite(anchorXValue)) {
+            if (anchorXValue >= 0.62) {
+                wallSideLabel = "RIGHT wall (the wall on the right-hand side of the photo)";
+                oppositeWallLabel = "left wall";
+            } else if (anchorXValue <= 0.38) {
+                wallSideLabel = "LEFT wall (the wall on the left-hand side of the photo)";
+                oppositeWallLabel = "right wall";
+            } else {
+                wallSideLabel = "BACK wall (the wall in the centre/far of the photo)";
+                oppositeWallLabel = "side walls";
+            }
+        }
+        const verticalLabel = Number.isFinite(anchorYValue)
+            ? (anchorYValue <= 0.4 ? "upper" : anchorYValue >= 0.65 ? "lower" : "middle")
+            : "";
+
+        return [
+            wallSideLabel
+                ? `SHOWERHEAD WALL LOCK — install the new shower head, valve trim, and vertical wall arm on the ${wallSideLabel} of the bathroom, in the ${verticalLabel || "upper"} portion of that wall. Under no circumstance place it on the ${oppositeWallLabel}, on the ceiling, or on any other surface. The blue dot the user placed is on the ${wallSideLabel}; honour that wall and only that wall.`
+                : "",
+            hasImageDimensions
+                ? `BLUE-DOT MEANING: the blue dot at pixel coordinates X=${anchorPixelX}px, Y=${anchorPixelY}px (image size ${numericImageWidth}x${numericImageHeight}px, ≈ ${anchorX} from the left and ${anchorY} from the top) marks the EXACT centre of the SHOWER HEAD itself — the round/square spray face that water comes out of, NOT the valve, NOT the bottom of the assembly. Place the centre of that spray face within ±${pixelToleranceX}px horizontally and ±${pixelToleranceY}px vertically of that pixel. The wall arm extends BELOW the dot, then the trim plate and valve handle sit further below on the same wall.`
+                : (anchorX && anchorY
+                    ? `Anchor point: the blue dot near ${anchorX} from the left and ${anchorY} from the top marks the EXACT centre of the shower head spray face. The wall arm and valve trim extend below the dot on the same wall.`
+                    : "Install the new shower head exactly at the masked location of the source photo."),
+            wallSideLabel
+                ? `Mirroring or relocating the showerhead onto the ${oppositeWallLabel} is FORBIDDEN even if the bathroom layout would normally place a showerhead there. Trust the user-placed blue dot.`
+                : "Do NOT place the shower head, valve, or wall arm anywhere else in the bathroom — not on the opposite shower wall, not on the back wall, not on a different wall.",
+            hasImageDimensions && envelopePixelWidth > 0 && envelopePixelHeight > 0
+                ? `The complete shower head assembly (head + arm + valve trim) must fit inside a ${envelopePixelWidth}px wide by ${envelopePixelHeight}px tall envelope (≈ ${envelopeWidth} × ${envelopeHeight} of the image). The TOP of that envelope (the head itself) sits exactly at pixel X=${anchorPixelX}, Y=${anchorPixelY} on the ${wallSideLabel || "anchored wall"}; the rest of the envelope extends downward.`
+                : (envelopeWidth && envelopeHeight
+                    ? `The complete shower head assembly (head + arm + valve trim) must fit inside the masked envelope of approximately ${envelopeWidth} of the image width by ${envelopeHeight} of the image height, with the head itself at the anchor point and the arm/valve extending below.`
+                    : "Keep the complete shower head assembly inside the masked envelope, with the head at the anchor point."),
+            "The wall arm must be strictly vertical and the trim plate flush against the wall surface visible at that exact anchor pixel.",
+            "If the source photo already shows an existing shower head on a different wall, leave it untouched and add the new one ONLY at the user-tagged blue-dot location."
+        ].filter(Boolean).join(" ");
+    }
+
+    if (normalizedTargetElement === "porte de douche" && anchorPoint && typeof anchorPoint === "object") {
+        const anchorX = formatAnchorPercent(anchorPoint.x);
+        const anchorY = formatAnchorPercent(anchorPoint.y);
+        const envelopeWidth = formatAnchorPercent(envelope?.width);
+        const envelopeHeight = formatAnchorPercent(envelope?.height);
+
+        return [
+            anchorX && anchorY
+                ? `Shower door anchor lock: install the NEW shower glass door / enclosure centered on the source-photo point near ${anchorX} from the left and ${anchorY} from the top.`
+                : "Install the new shower door exactly at the masked location of the source photo.",
+            envelopeWidth && envelopeHeight
+                ? `The complete door assembly must fit inside the masked envelope of approximately ${envelopeWidth} of the image width by ${envelopeHeight} of the image height.`
+                : "Keep the complete door assembly inside the masked envelope.",
+            "Do not move the door to a different opening or wall."
         ].filter(Boolean).join(" ");
     }
 
@@ -1243,11 +1512,17 @@ export function appendProductReferenceToInstruction(instructionText, productRefe
 export function buildInpaintPromptWithPhotoContext({ basePrompt, analysisText, targetElement = "", roomKind = "kitchen" }) {
     const trimmedPrompt = String(basePrompt || "").trim();
     const trimmedAnalysis = String(analysisText || "").trim();
+    const normalizedTargetElement = normalizeForMatching(targetElement);
     const boundaryGuard = buildExistingElementBoundaryGuard(targetElement, roomKind);
     const strictLocalizedGuard = buildStrictLocalizedInpaintGuard(targetElement, roomKind);
     const singleModificationContract = buildSingleModificationContract(trimmedPrompt, targetElement);
     const surfaceFinishLiteralExecutionGuard = buildSurfaceFinishLiteralExecutionGuard(trimmedPrompt, targetElement);
     const surfaceAnchoredObjectPlacementGuard = buildSurfaceAnchoredObjectPlacementGuard(trimmedPrompt, targetElement);
+    const showerDoorMandatoryDirective = normalizedTargetElement === "porte de douche"
+        ? "Installation plein cadre du sol au plafond, parfaitement droite et alignée avec les joints des carreaux. Full-frame floor-to-ceiling installation, perfectly straight and aligned with the existing tile grout lines."
+        : normalizedTargetElement === "pommeau de douche"
+            ? "Installation murale plaquée contre le mur, bras vertical droit, plaque de finition alignée avec les joints des carreaux, fixation à l'endroit exact du masque. Wall-flush installation: vertical arm, trim plate aligned with tile grout lines, mounted at the exact masked location."
+            : "";
 
     return [
         trimmedAnalysis ? `Source photo context: ${trimmedAnalysis}` : "",
@@ -1256,6 +1531,7 @@ export function buildInpaintPromptWithPhotoContext({ basePrompt, analysisText, t
         surfaceAnchoredObjectPlacementGuard,
         boundaryGuard,
         strictLocalizedGuard,
+        showerDoorMandatoryDirective,
         trimmedPrompt
     ].filter(Boolean).join("\n\n");
 }
@@ -1295,21 +1571,22 @@ export function buildRoomInspirationTransferPrompt({
         renovationSpec,
         styleSpec
     });
-    const defaultInstruction = `Fully renovate this ${roomLabel} using the inspiration photo's materials, fixtures, lighting, and finishes. Treat as a complete renovation of the same room, not a new concept.`;
+    const defaultInstruction = `Renovate this ${roomLabel} by applying the visual style from the inspiration photo onto the source room's exact layout. The source room is the truth — only its finishes and fixture appearances change.`;
 
     return [
-        `Image 1 = real source ${roomLabel} (geometry base). Image 2 = inspiration (style only).`,
-        trimmedSourceAnalysis ? `Source elements: ${trimmedSourceAnalysis}` : "",
-        trimmedInspirationAnalysis ? `Inspiration elements: ${trimmedInspirationAnalysis}` : "",
+        `Image 1 = source ${roomLabel} — THIS IS THE ONLY LAYOUT REFERENCE. Every fixture position, room dimension, wall, door, window, camera angle, and spatial relationship comes exclusively from Image 1.`,
+        `Image 2 = style palette only — extract ONLY the material language, color palette, finish quality, fixture aesthetic profile, and lighting mood. Do NOT copy any object placement, room size, fixture count, camera angle, or spatial arrangement from Image 2.`,
+        trimmedSourceAnalysis ? `Source room elements (from Image 1, all positions locked): ${trimmedSourceAnalysis}` : "",
+        trimmedInspirationAnalysis ? `Style to extract from inspiration (aesthetic only, not layout): ${trimmedInspirationAnalysis}` : "",
         trimmedInstruction || defaultInstruction,
         wholeRoomDirective,
         roomKind === "bathroom"
-            ? "Transfer inspiration's wall tiles, floor, toilet type, vanity, countertop, sink, mirror, faucet, shower/tub language, lighting, and accessories into the source room elements."
-            : "Transfer inspiration's cabinets, countertop, backsplash, floor, sink, faucet, lighting, hardware, and accessories into the source room elements.",
-        "Keep exact room shell, walls, openings, ceiling, floor plan, camera angle, zoom, crop, and perspective from source. Do not enlarge or reshape the room.",
-        "Adapt inspiration to the real room's dimensions and constraints. Never copy inspiration layout or camera.",
-        "Remove all old finishes and fixtures that conflict with the renovation. No pre-renovation leftovers.",
-        "If source and inspiration conflict, source geometry wins; adapt inspiration style to fit.",
+            ? "Apply inspiration's material language (tile colors, vanity finish style, fixture profile, lighting mood) onto each existing source-room element in its original position. Do not move any fixture from its source location."
+            : "Apply inspiration's material language (cabinet door profile, countertop material, backsplash pattern, hardware finish, lighting mood) onto each existing source-room element in its original position. Do not move any element from its source location.",
+        "HARD SPATIAL LOCK: Every wall corner, ceiling line, floor edge, door frame, window frame, baseboard, and structural boundary must remain at the exact same pixel position as in Image 1. Do not add any new floor area, push any wall back, raise the ceiling, or invent architectural depth that does not exist in Image 1. The room volume is frozen — only surface finishes and fixture appearances may change.",
+        "STYLE TRANSFER RULE: Image 2 is a mood and material reference only. Never copy Image 2's fixture arrangement, room layout, number of objects, spatial depth, or camera framing. Adapt inspiration aesthetics to fit Image 1's exact configuration.",
+        "Remove all old finishes visible in Image 1 that conflict with the new style direction. No pre-renovation surface leftovers.",
+        "If style cues from Image 2 conflict with Image 1's geometry, Image 1 geometry always wins — bend the style to fit the space, never bend the space to fit the style.",
         activePhoto?.orientationLabel ? `Source is ${activePhoto.orientationLabel}; preserve.` : "",
         activePhoto?.width && activePhoto?.height ? `Preserve ${activePhoto.width}x${activePhoto.height} aspect ratio.` : "",
         "Photorealistic, buildable, and dimensionally credible."
@@ -1332,16 +1609,16 @@ export function buildRoomInspirationTransferEditPrompt({
     const trimmedInspiration = toCompactString(inspirationAnalysisText || "").slice(0, 500);
 
     return [
-        `Renovate the ${roomLabel} fixtures in this photo. Keep exact same room dimensions, camera angle, zoom, all doors, windows, and openings.`,
-        fixtureActions || (trimmedInspiration ? `Match this style: ${trimmedInspiration}` : `Completely renovate all visible ${roomLabel} fixtures.`),
+        `Renovate the ${roomLabel} in this photo. The source photo layout is the only configuration reference — every fixture stays at its exact original position. Apply the inspiration's visual style (materials, finishes, fixture aesthetic profiles) onto each existing source-room element in place.`,
+        fixtureActions || (trimmedInspiration ? `Style direction to apply in-place: ${trimmedInspiration}` : `Completely restyle all visible ${roomLabel} fixtures in place with a coherent modern design.`),
         roomKind === "bathroom"
-            ? "Replace vanity cabinet style, countertop, sink, faucet, mirror, toilet, shower/tub finish, wall tiles, and lighting."
-            : "Transform ALL visible cabinets — every single upper and lower cabinet door must change style, shape, profile, and material to match the inspiration. Also replace countertop material, backsplash pattern, sink, faucet, and hardware.",
+            ? "Update the visual style of the vanity cabinet, countertop, sink, faucet, mirror, toilet, shower/tub finish, wall tiles, and lighting — all in their current source positions. Do not move any fixture."
+            : "Update the visual style of ALL visible cabinets (door profile, material), countertop, backsplash, sink, faucet, and hardware — all in their current source positions. Do not move any element.",
         roomKind === "bathroom"
             ? ""
             : "Do NOT change the floor. Only renovate the kitchen/kitchenette fixtures and surfaces.",
-        "Do not just recolor — physically change the door panel shape, frame profile, and handle style on every cabinet.",
-        "Keep every door, door frame, window, wall, and opening exactly where it is. Preserve exact image dimensions.",
+        "Do not just recolor — physically change the door panel shape, frame profile, and handle style while keeping each cabinet in its exact original position.",
+        "SPATIAL LOCK: Every wall, floor edge, ceiling line, door frame, window frame, and architectural boundary is frozen at its exact source position. Do not add new floor area, push walls back, raise ceilings, or invent depth that is not visible in the original photo. Preserve exact image dimensions.",
         activePhoto?.orientationLabel ? `Keep ${activePhoto.orientationLabel} orientation.` : ""
     ].filter(Boolean).join(" ");
 }
@@ -1376,7 +1653,7 @@ export function buildRoomInspirationFixturePassPrompt({
             ? ""
             : "Do NOT change the floor — only renovate the kitchen/kitchenette area.",
         "Do not just recolor — physically change every cabinet door panel shape, frame profile, and handle style.",
-        "Keep every door, door frame, window, wall, ceiling line, and opening exactly where it is. Preserve exact image dimensions. Do not crop or hide any architectural element.",
+        "SPATIAL LOCK: Every wall, floor edge, ceiling line, door frame, window frame, and architectural boundary is frozen at its exact source position. Do not add new floor area, push walls back, raise ceilings, or invent depth that is not visible in the original photo. Keep exact image dimensions. Do not crop or hide any architectural element.",
         activePhoto?.orientationLabel ? `Keep ${activePhoto.orientationLabel} orientation.` : ""
     ].filter(Boolean).join(" ");
 }
@@ -1409,7 +1686,7 @@ export function buildRoomInspirationFinishPassPrompt({
             ? "Update wall tiles, floor, shower wall finish, paint, and lighting mood to complete the renovation."
             : "Update backsplash pattern, wall finish, and lighting mood to complete the kitchen area renovation. Do NOT change the floor.",
         "Do not undo any fixture change from the previous pass. Keep the new cabinets/vanity/countertop.",
-        "Keep every door, door frame, window, and opening exactly where it is.",
+        "SPATIAL LOCK: Every wall, floor edge, ceiling line, door frame, window frame, and structural boundary is frozen at its exact source position. Do not add new floor area, push walls back, or raise ceilings.",
         "Make all kitchen/kitchenette surfaces feel like one coherent renovation — no leftover old finishes next to new ones.",
         activePhoto?.orientationLabel ? `Keep ${activePhoto.orientationLabel} orientation.` : ""
     ].filter(Boolean).join(" ");
@@ -1428,11 +1705,13 @@ export function buildAutomaticRoomInspirationTransferInstruction({
     const actionSummary = actions.length > 0 ? actions.join(" ") : "";
 
     return [
-        `Fully renovate this ${roomLabel}. Keep exact same room, camera, all doors, windows, openings.`,
+        `Apply the inspiration style onto this ${roomLabel}'s exact layout. Every fixture stays in its original position — only visual appearances change. Keep exact room, camera, all doors, windows, and openings.`,
         actionSummary || (roomKind === "bathroom"
-            ? "Replace vanity, countertop, sink, faucet, mirror, toilet, shower/tub, wall tiles, floor, and lighting with new modern fixtures."
-            : "Match the inspiration cabinet door STYLE, SHAPE, PROFILE, and MATERIAL. Replace countertop, backsplash, sink, faucet, and hardware. Do NOT change the floor."),
-        "Do not just recolor — actually change fixture shapes, silhouettes, materials, and profiles.",
+            ? "Update the aesthetic style of the vanity, countertop, sink, faucet, mirror, toilet, shower/tub, wall tiles, floor, and lighting in their current positions."
+            : "Apply the inspiration cabinet door STYLE, SHAPE, PROFILE, and MATERIAL to all existing cabinets in place. Apply the new countertop material, backsplash, sink, faucet, and hardware in place. Do NOT change the floor."),
+        "Do not just recolor — actually change fixture shapes, silhouettes, materials, and profiles — all in place, never relocated.",
+        "STYLE-ONLY TRANSFER: Use the inspiration as a material and aesthetic palette only. The source room's fixture positions, fixture count, spatial layout, and room dimensions are the sole configuration reference. Never reposition, add, or remove a fixture to match the inspiration layout.",
+        "SPATIAL LOCK: Every wall corner, floor edge, ceiling line, door frame, and window frame is frozen at its exact source position. Do not add new floor area, push walls back, raise ceilings, or invent any space not visible in the original photo.",
         trimmedUserInstruction ? `User preference: ${trimmedUserInstruction.slice(0, 200)}.` : ""
     ].filter(Boolean).join(" ");
 }
@@ -1449,6 +1728,19 @@ export function buildRoomInspirationTransferNegativePrompt(baseNegativePrompt = 
         "moved openings",
         "moved window",
         "moved door",
+        "added floor area",
+        "extended floor",
+        "extended wall",
+        "new ceiling height",
+        "added architectural space",
+        "room expansion",
+        "spatial hallucination",
+        "invented room depth",
+        "fake room extension",
+        "new floor space",
+        "pushed back wall",
+        "wider angle",
+        "extra square footage",
         "new viewpoint",
         "different camera angle",
         "zoomed in",
@@ -1457,6 +1749,12 @@ export function buildRoomInspirationTransferNegativePrompt(baseNegativePrompt = 
         "reframed composition",
         "changed perspective",
         "copied inspiration camera",
+        "copied inspiration layout",
+        "copied inspiration fixture positions",
+        "copied inspiration room size",
+        "moved fixtures to match inspiration",
+        "inspiration fixture arrangement",
+        "inspiration room configuration",
         "fisheye lens",
         "warped geometry",
         "floating furniture",

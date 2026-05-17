@@ -1,0 +1,141 @@
+{
+  "catalogVersion": 1,
+  "province": "AB",
+  "region": "Alberta",
+  "entries": [
+    {
+      "id": "ab-macro-2025",
+      "entryKind": "macro",
+      "label": "Alberta — Provincial renovation market overview 2025",
+      "summary": "Alberta is Canada's fourth-largest renovation market, driven by Calgary and Edmonton. The market is cyclical, closely tied to oil and gas sector activity. Labor availability fluctuates with energy sector demand. Relatively affordable housing stock supports strong renovation activity. Natural gas is dominant — heat pump adoption is lower than BC or Ontario.",
+      "regions": ["Calgary", "Edmonton", "Central Alberta", "Southern Alberta", "Northern Alberta"],
+      "marketTempo": "moderate-to-strong",
+      "laborPressure": "moderate",
+      "materialPressure": "moderate",
+      "coordinationPressure": "moderate",
+      "timingSignals": ["Calgary permit processing 6-10 weeks for residential interior", "Edmonton permit processing 4-8 weeks", "Seasonal construction — winters limit exterior work"],
+      "dominantCostDrivers": ["Energy sector labor competition", "Cold climate insulation and heating requirements", "Material costs moderate — good highway access", "Growing infill and secondary suite demand in Calgary/Edmonton"],
+      "sourceLabel": "CHBA-Alberta market data",
+      "confidenceLabel": "high"
+    },
+    {
+      "id": "ab-calgary-2025",
+      "entryKind": "regional",
+      "label": "Calgary renovation market profile",
+      "summary": "Calgary is Alberta's largest renovation market. Average kitchen renovation: $35,000-70,000. Average bathroom: $18,000-40,000. Strong demand for basement development (secondary suites) and energy efficiency upgrades. Newer housing stock (post-2000) needs less structural work but more finishing upgrades.",
+      "regions": ["Calgary"],
+      "cities": ["Calgary", "Airdrie", "Cochrane", "Okotoks", "Chestermere"],
+      "marketTempo": "moderate-to-strong",
+      "laborPressure": "moderate",
+      "materialPressure": "moderate",
+      "coordinationPressure": "moderate",
+      "dominantCostDrivers": ["Basement development demand", "Infill renovation in inner-city neighborhoods", "Energy efficiency upgrades", "Hail damage repair driving roofing/siding renovation"],
+      "sourceLabel": "Calgary renovation market benchmarks",
+      "confidenceLabel": "high"
+    },
+    {
+      "id": "ab-edmonton-2025",
+      "entryKind": "regional",
+      "label": "Edmonton renovation market profile",
+      "summary": "Edmonton is Alberta's second-largest renovation market. Slightly lower costs than Calgary. Strong demand for basement development, aging home renovation (mature neighborhoods), and energy efficiency. Cold climate makes insulation and heating upgrades especially valuable.",
+      "regions": ["Edmonton"],
+      "cities": ["Edmonton", "St. Albert", "Sherwood Park", "Spruce Grove", "Leduc"],
+      "marketTempo": "moderate",
+      "laborPressure": "moderate",
+      "materialPressure": "moderate",
+      "coordinationPressure": "moderate",
+      "dominantCostDrivers": ["Basement development", "Aging housing stock in mature neighborhoods", "Energy efficiency for extreme cold climate", "Foundation repair from clay soil movement"],
+      "sourceLabel": "Edmonton renovation market benchmarks",
+      "confidenceLabel": "high"
+    },
+    {
+      "id": "ab-central-2025",
+      "entryKind": "regional",
+      "label": "Central Alberta renovation market profile",
+      "summary": "Red Deer, Lethbridge, and Medicine Hat form a smaller renovation market with lower costs. Labor is available but limited in specialized trades. Material costs similar to Calgary/Edmonton.",
+      "regions": ["Central Alberta", "Southern Alberta"],
+      "cities": ["Red Deer", "Lethbridge", "Medicine Hat"],
+      "marketTempo": "moderate",
+      "laborPressure": "low-to-moderate",
+      "materialPressure": "moderate",
+      "coordinationPressure": "low",
+      "dominantCostDrivers": ["Limited specialty trade availability", "Older housing stock", "Energy sector employment cycles"],
+      "sourceLabel": "Central Alberta renovation data",
+      "confidenceLabel": "medium"
+    },
+    {
+      "id": "ab-northern-2025",
+      "entryKind": "regional",
+      "label": "Northern Alberta renovation market profile",
+      "summary": "Fort McMurray, Grande Prairie, and northern communities. Renovation market is highly cyclical with energy prices. When active, labor costs are very high due to oil sands competition. Material transport adds a premium.",
+      "regions": ["Northern Alberta"],
+      "cities": ["Fort McMurray", "Grande Prairie"],
+      "marketTempo": "variable",
+      "laborPressure": "variable-high",
+      "materialPressure": "elevated",
+      "coordinationPressure": "moderate",
+      "dominantCostDrivers": ["Oil sands labor competition", "Material transport costs", "Extreme cold climate requirements", "Limited contractor pool"],
+      "sourceLabel": "Northern Alberta renovation data",
+      "confidenceLabel": "medium"
+    }
+  ],
+  "renovationCostRanges": {
+    "dataLabel": "Alberta renovation cost ranges 2025-2026 — all-in project totals, CAD, taxes excluded",
+    "rightsStatus": "internal-use",
+    "reviewStatus": "approved",
+    "notes": "Calgary as primary reference. Edmonton ~5-8% lower. Use regionalAdjustmentProfile multipliers for other cities.",
+    "roomKinds": {
+      "kitchen": {
+        "description": "Full kitchen renovation including all trades. Standard North American kitchen (10×10 to 16×12 ft).",
+        "tiers": {
+          "budget": { "low": 22000, "high": 38000, "sqftLow": 90, "sqftHigh": 180, "assumptions": "Cosmetic update: cabinet reface or stock replacements, laminate countertop, LVP flooring, paint, fixtures. No layout changes. Minimal plumbing/electrical." },
+          "standard": { "low": 40000, "high": 68000, "sqftLow": 180, "sqftHigh": 320, "assumptions": "Full gut renovation: semi-custom cabinets, quartz countertop, porcelain tile backsplash, new appliances allowance, hardwood or LVP flooring. Minor layout changes. Licensed plumbing and electrical." },
+          "premium": { "low": 72000, "high": 115000, "sqftLow": 320, "sqftHigh": 580, "assumptions": "High-end renovation: custom cabinetry, stone countertops, premium appliances, hardwood flooring, pot lighting, major layout reconfiguration. Full trade package." },
+          "luxury": { "low": 125000, "high": 220000, "sqftLow": 580, "sqftHigh": 1200, "assumptions": "Luxury kitchen: bespoke cabinetry, natural stone, high-end appliances package (Wolf/Sub-Zero), custom lighting, structural changes, designer involvement." }
+        }
+      },
+      "bathroom": {
+        "description": "Bathroom renovation — standard 5×8 to 8×10 ft full bath.",
+        "tiers": {
+          "budget": { "low": 11000, "high": 19000, "sqftLow": 130, "sqftHigh": 230, "assumptions": "Cosmetic refresh: tub resurfacing or liner, new toilet/vanity/faucets, paint, LVP flooring. No tile demo, no plumbing relocation." },
+          "standard": { "low": 22000, "high": 40000, "sqftLow": 230, "sqftHigh": 480, "assumptions": "Full gut: new shower or tub surround with tile, new vanity/toilet/faucets, porcelain tile floor, recessed lighting, new exhaust fan. Licensed plumbing/electrical." },
+          "premium": { "low": 45000, "high": 75000, "sqftLow": 480, "sqftHigh": 800, "assumptions": "Premium gut: walk-in tile shower with glass enclosure, heated floor, custom vanity, soaker tub, pot lighting, niche shelving. Minor layout changes." },
+          "luxury": { "low": 82000, "high": 150000, "sqftLow": 800, "sqftHigh": 1600, "assumptions": "Spa bathroom: steam shower, freestanding tub, radiant floor, custom millwork, designer fixtures, structural changes." }
+        }
+      },
+      "basement": {
+        "description": "Basement development — unfinished to finished (~1,000 sqft open area).",
+        "tiers": {
+          "budget": { "low": 35000, "high": 55000, "sqftLow": 35, "sqftHigh": 55, "assumptions": "Basic rec room: framing, drywall, LVP flooring, paint, pot lighting, one egress window. No bathroom." },
+          "standard": { "low": 60000, "high": 95000, "sqftLow": 60, "sqftHigh": 95, "assumptions": "Full development with bathroom: bedroom (egress window), bathroom (full tile), rec area, wet bar rough-in, HVAC extension. Licensed all trades." },
+          "premium": { "low": 105000, "high": 165000, "sqftLow": 105, "sqftHigh": 165, "assumptions": "Legal secondary suite: kitchen, full bathroom, bedroom, laundry, separate entrance, fire separation, separate HVAC zone. Permit required." },
+          "luxury": { "low": 175000, "high": 300000, "sqftLow": 175, "sqftHigh": 300, "assumptions": "Full-spec legal suite or entertainment space: home theatre, wine cellar, full kitchen, multiple bathrooms, smart home systems." }
+        }
+      },
+      "bedroom": {
+        "description": "Bedroom renovation — standard 10×12 to 14×16 ft primary or secondary bedroom.",
+        "tiers": {
+          "budget": { "low": 7000, "high": 14000, "sqftLow": 55, "sqftHigh": 110, "assumptions": "Paint, flooring (LVP or carpet), trim, closet organizers, lighting. No structural changes." },
+          "standard": { "low": 16000, "high": 32000, "sqftLow": 100, "sqftHigh": 200, "assumptions": "Full reno: hardwood or premium LVP, custom closet, pot lighting, feature wall or accent millwork, new doors and trim." },
+          "premium": { "low": 35000, "high": 65000, "sqftLow": 200, "sqftHigh": 400, "assumptions": "Primary suite: built-in wardrobes, designer lighting, premium flooring, ensuite connection, accent wall, smart controls." }
+        }
+      },
+      "living-room": {
+        "description": "Living room renovation — typical 16×20 ft main floor living space.",
+        "tiers": {
+          "budget": { "low": 7000, "high": 15000, "sqftLow": 22, "sqftHigh": 47, "assumptions": "Paint, flooring (LVP or hardwood), trim refresh, lighting fixtures. No structural changes." },
+          "standard": { "low": 18000, "high": 35000, "sqftLow": 56, "sqftHigh": 110, "assumptions": "Full renovation: hardwood flooring, pot lighting, feature wall, built-in cabinetry, trim and millwork, fireplace surround." },
+          "premium": { "low": 40000, "high": 72000, "sqftLow": 125, "sqftHigh": 225, "assumptions": "Premium renovation: custom built-ins, designer lighting, architectural trim, statement fireplace, open concept structural changes." }
+        }
+      },
+      "laundry": {
+        "description": "Laundry room renovation or build-out.",
+        "tiers": {
+          "budget": { "low": 5000, "high": 10000, "sqftLow": 160, "sqftHigh": 320, "assumptions": "Basic: paint, LVP flooring, new light, appliance connections. No cabinetry." },
+          "standard": { "low": 12000, "high": 24000, "sqftLow": 380, "sqftHigh": 760, "assumptions": "Full laundry: upper and lower cabinetry, utility sink, countertop, tile floor, pot lighting. Licensed plumbing." },
+          "premium": { "low": 26000, "high": 48000, "sqftLow": 820, "sqftHigh": 1520, "assumptions": "Premium laundry/mudroom combo: custom cabinetry, quartz countertop, tile, built-in bench and storage, pet wash station." }
+        }
+      }
+    }
+  }
+}

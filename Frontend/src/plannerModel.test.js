@@ -8,6 +8,7 @@ import {
     getClosedRoomFootprint,
     getPlannerElementKey,
     getPlannerRoomHeightFeet,
+    getRoomFloorFaces,
     normalizePlanState,
     parseRoomDimensionsInput
 } from "./plannerModel.js";
@@ -209,5 +210,51 @@ describe("plannerModel", () => {
         expect(summary).toContain("door 1 on the bottom wall");
         expect(summary).toContain("left third");
         expect(summary).toContain("Do not mirror left/right placement");
+    });
+
+    it("enumerates a single interior face for a rectangular room", () => {
+        const plan = {
+            walls: [
+                { x1: 0, y1: 0, x2: 100, y2: 0 },
+                { x1: 100, y1: 0, x2: 100, y2: 80 },
+                { x1: 100, y1: 80, x2: 0, y2: 80 },
+                { x1: 0, y1: 80, x2: 0, y2: 0 }
+            ]
+        };
+        const faces = getRoomFloorFaces(plan);
+        expect(faces).toHaveLength(1);
+        expect(faces[0]).toHaveLength(4);
+    });
+
+    it("enumerates a single U-shaped interior face when the walls are non-convex", () => {
+        const plan = {
+            walls: [
+                { x1: 0, y1: 0, x2: 30, y2: 0 },
+                { x1: 30, y1: 0, x2: 30, y2: 20 },
+                { x1: 30, y1: 20, x2: 70, y2: 20 },
+                { x1: 70, y1: 20, x2: 70, y2: 0 },
+                { x1: 70, y1: 0, x2: 100, y2: 0 },
+                { x1: 100, y1: 0, x2: 100, y2: 50 },
+                { x1: 100, y1: 50, x2: 0, y2: 50 },
+                { x1: 0, y1: 50, x2: 0, y2: 0 }
+            ]
+        };
+        const faces = getRoomFloorFaces(plan);
+        expect(faces).toHaveLength(1);
+        expect(faces[0]).toHaveLength(8);
+    });
+
+    it("enumerates two interior faces for a rectangle split by a partition", () => {
+        const plan = {
+            walls: [
+                { x1: 0, y1: 0, x2: 100, y2: 0 },
+                { x1: 100, y1: 0, x2: 100, y2: 80 },
+                { x1: 100, y1: 80, x2: 0, y2: 80 },
+                { x1: 0, y1: 80, x2: 0, y2: 0 },
+                { x1: 50, y1: 0, x2: 50, y2: 80 }
+            ]
+        };
+        const faces = getRoomFloorFaces(plan);
+        expect(faces).toHaveLength(2);
     });
 });

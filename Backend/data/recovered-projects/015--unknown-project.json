@@ -1,0 +1,193 @@
+{
+  "roomKind": "kitchen",
+  "analysisMode": "before-after",
+  "note": "",
+  "sourcePhoto": {
+    "name": "télécharger (1).png",
+    "width": 1536,
+    "height": 2048,
+    "type": "image/jpeg",
+    "fingerprint": "440915:data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST:gO+aQDKLSQBqoXXkiSbSjCElrWm/iQdTFUWMDpsq3jxQfh5pqdntBux9iFKP/9k="
+  },
+  "comparisonPhoto": {
+    "name": "Image3asd.png",
+    "width": 627,
+    "height": 859,
+    "type": "image/png",
+    "fingerprint": "1301890:data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAnMAAANbCAYAAAApOB:sZ/4qlqyrf8PAAD//+kVzDcAAAAGSURBVAMAOff0z/DBQogAAAAASUVORK5CYII="
+  },
+  "propertyContext": {
+    "region": "Grand Montreal",
+    "city": "Montreal",
+    "postalCode": "H1T 3Z3",
+    "borough": "",
+    "supplierRadiusKm": 50,
+    "propertyType": "house",
+    "occupancyState": "occupied",
+    "constructionPeriod": "1960-1989",
+    "protectedSectorState": "default"
+  },
+  "measurements": {
+    "roomDimensions": {
+      "useManual": true,
+      "quickEntry": "5x8x8",
+      "widthFeet": "5",
+      "lengthFeet": "8",
+      "heightFeet": "8"
+    },
+    "countertop": {
+      "useManual": true,
+      "segments": [],
+      "widthFeet": "2.13",
+      "lengthFeet": "5",
+      "linearLengthInches": "",
+      "depthInches": "",
+      "perimeterDepthFeet": "2.13",
+      "islandEnabled": false,
+      "islandLengthFeet": "",
+      "islandDepthFeet": "",
+      "cutoutCount": "1",
+      "faucetHoleCount": "1",
+      "seamCount": "1",
+      "surfaceAreaSqFt": "17",
+      "materialType": "Quartz blanc veiné",
+      "materialPricePerSqFt": ""
+    },
+    "cabinet": {
+      "useManual": true,
+      "lowerLinearFeet": "5",
+      "upperLinearFeet": "5",
+      "islandEnabled": false,
+      "islandLinearFeet": "",
+      "additionalSetsEntry": ""
+    },
+    "tile": {
+      "useManual": true,
+      "backsplashAreaSqFt": "16",
+      "floorAreaSqFt": "40",
+      "complexCutCount": "",
+      "thresholdCount": "",
+      "wallTilePricePerSqFt": "18",
+      "floorTilePricePerSqFt": "11",
+      "wallTileProductTitle": "",
+      "wallTileMerchantName": "",
+      "wallTileSourceUrl": "",
+      "wallTilePriceSourceLabel": "",
+      "wallTilePricePerBox": "",
+      "wallTileCoverageSqFtPerBox": "",
+      "wallTilePriceCurrency": "",
+      "wallTileDerivedPricePerSqFt": "",
+      "floorTileProductTitle": "",
+      "floorTileMerchantName": "",
+      "floorTileSourceUrl": "",
+      "floorTilePriceSourceLabel": "",
+      "floorTilePricePerBox": "",
+      "floorTileCoverageSqFtPerBox": "",
+      "floorTilePriceCurrency": "",
+      "floorTileDerivedPricePerSqFt": ""
+    }
+  },
+  "plan": {
+    "scale": {
+      "pixelsPerFoot": 20,
+      "gridSizePixels": 10
+    },
+    "walls": [
+      {
+        "id": 1,
+        "type": "wall",
+        "x1": 350,
+        "y1": 220,
+        "x2": 450,
+        "y2": 220,
+        "lengthFeet": 5
+      },
+      {
+        "id": 2,
+        "type": "wall",
+        "x1": 450,
+        "y1": 220,
+        "x2": 450,
+        "y2": 380,
+        "lengthFeet": 8
+      },
+      {
+        "id": 3,
+        "type": "wall",
+        "x1": 450,
+        "y1": 380,
+        "x2": 350,
+        "y2": 380,
+        "lengthFeet": 5
+      },
+      {
+        "id": 4,
+        "type": "wall",
+        "x1": 350,
+        "y1": 380,
+        "x2": 350,
+        "y2": 220,
+        "lengthFeet": 8
+      }
+    ],
+    "doors": [
+      {
+        "id": 5,
+        "type": "door",
+        "x1": 395,
+        "y1": 380,
+        "x2": 355,
+        "y2": 380,
+        "lengthFeet": 2,
+        "hingeSide": "right",
+        "swingDirection": "inward"
+      }
+    ],
+    "windows": [],
+    "insights": {
+      "completenessScore": 72,
+      "isClosed": true,
+      "wallCount": 4,
+      "doorCount": 1,
+      "windowCount": 0,
+      "openingCount": 1,
+      "cameraCount": 0,
+      "taggedSurfaceCount": 0,
+      "surfaceAssignments": {},
+      "quantities": {
+        "floorAreaSqFt": 40,
+        "wallLinearFeet": 26,
+        "backsplashLinearFeet": 0,
+        "wetZoneLinearFeet": 0,
+        "featureWallLinearFeet": 0
+      },
+      "warnings": [
+        {
+          "id": "missing-surfaces",
+          "severity": "medium"
+        },
+        {
+          "id": "missing-cameras",
+          "severity": "low"
+        }
+      ]
+    }
+  },
+  "roomMetrics": {
+    "widthFeet": 5,
+    "depthFeet": 8,
+    "heightFeet": 8,
+    "areaSqFt": 40,
+    "wallLinearFeet": 26,
+    "wallSurfaceSqFt": 208,
+    "wallCount": 4,
+    "doorCount": 1,
+    "windowCount": 0,
+    "openingCount": 1,
+    "closedRoom": true,
+    "shapeLabel": "rectangular room",
+    "plannerCompletenessScore": 72,
+    "metricSourceSummary": "Dimensions manuelles prioritaires: 5 x 8 x 8 pi",
+    "usedManualRoomDimensions": true
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "catalogVersion": 1, "province": "PE", "entries": [
+    { "id": "pe-macro-2025", "entryKind": "macro", "label": "PEI — Provincial renovation market overview 2025", "summary": "PEI is Canada's smallest province. The renovation market is centered on Charlottetown and Summerside. Limited contractor pool, but also lower demand. Oil-to-heat-pump transition is a priority. Lower cost base than national average.", "regions": ["Charlottetown", "Summerside"], "marketTempo": "moderate", "laborPressure": "moderate", "materialPressure": "moderate-to-high", "dominantCostDrivers": ["Limited contractor pool", "Oil heating displacement", "Island logistics — shipping adds cost", "Tourism seasonal demand spikes"], "confidenceLabel": "high" },
+    { "id": "pe-charlottetown-2025", "entryKind": "regional", "label": "Charlottetown renovation market profile", "summary": "Charlottetown is PEI's capital and primary market. Average kitchen: $22,000-40,000. Average bathroom: $10,000-25,000. Limited material selection locally — some items shipped from Moncton or Halifax.", "regions": ["Charlottetown"], "cities": ["Charlottetown", "Stratford"], "marketTempo": "moderate", "dominantCostDrivers": ["Island logistics", "Limited local suppliers", "Seasonal tourism demand"], "confidenceLabel": "medium" }
+  ],
+  "renovationCostRanges": {
+    "dataLabel": "PEI renovation cost ranges 2025-2026 — all-in project totals, CAD, taxes excluded",
+    "rightsStatus": "internal-use",
+    "reviewStatus": "approved",
+    "notes": "Charlottetown as primary reference. Summerside ~5% lower. Rural PEI ~10% lower. Island freight adds 4-7% to materials. HST 15%. Seasonal demand spikes in summer.",
+    "roomKinds": {
+      "kitchen": {
+        "description": "Full kitchen renovation including all trades.",
+        "tiers": {
+          "budget": { "low": 13000, "high": 22000, "sqftLow": 57, "sqftHigh": 96, "assumptions": "Cosmetic update: stock cabinets, laminate countertop, LVP flooring, paint, fixtures. No layout changes." },
+          "standard": { "low": 24000, "high": 40000, "sqftLow": 104, "sqftHigh": 174, "assumptions": "Full gut: semi-custom cabinets, quartz countertop, tile backsplash, LVP or hardwood flooring. Licensed trades." },
+          "premium": { "low": 42000, "high": 68000, "sqftLow": 183, "sqftHigh": 296, "assumptions": "High-end: custom cabinetry, stone countertops, premium appliances, hardwood flooring, pot lighting." },
+          "luxury": { "low": 75000, "high": 130000, "sqftLow": 326, "sqftHigh": 565, "assumptions": "Luxury: bespoke cabinetry, natural stone, high-end appliances. Some specialty items need to be ordered — long lead times." }
+        }
+      },
+      "bathroom": {
+        "description": "Bathroom renovation — standard 5×8 to 8×10 ft full bath.",
+        "tiers": {
+          "budget": { "low": 6000, "high": 11000, "sqftLow": 75, "sqftHigh": 138, "assumptions": "Cosmetic refresh: new toilet/vanity/faucets, paint, LVP flooring. No tile demo." },
+          "standard": { "low": 12000, "high": 23000, "sqftLow": 150, "sqftHigh": 288, "assumptions": "Full gut: tile shower, new fixtures, porcelain tile floor, recessed lighting. Licensed plumbing/electrical." },
+          "premium": { "low": 26000, "high": 46000, "sqftLow": 325, "sqftHigh": 575, "assumptions": "Premium: walk-in shower with glass, heated floor, custom vanity, soaker tub." },
+          "luxury": { "low": 50000, "high": 90000, "sqftLow": 625, "sqftHigh": 1125, "assumptions": "Spa bathroom: steam shower, freestanding tub, radiant floor, custom millwork." }
+        }
+      },
+      "basement": {
+        "description": "Basement development — where applicable (older PEI homes often have partial basements).",
+        "tiers": {
+          "budget": { "low": 18000, "high": 32000, "sqftLow": 18, "sqftHigh": 32, "assumptions": "Basic rec room: framing, drywall, LVP flooring, paint, pot lighting. No bathroom." },
+          "standard": { "low": 32000, "high": 54000, "sqftLow": 32, "sqftHigh": 54, "assumptions": "Full development with bathroom: bedroom, full tile bathroom, rec area. Licensed all trades." },
+          "premium": { "low": 55000, "high": 88000, "sqftLow": 55, "sqftHigh": 88, "assumptions": "Secondary suite or high-spec basement with separate entrance. Permit required." }
+        }
+      },
+      "bedroom": {
+        "description": "Bedroom renovation.",
+        "tiers": {
+          "budget": { "low": 4000, "high": 7000, "sqftLow": 31, "sqftHigh": 55, "assumptions": "Paint, flooring, trim, closet organizers, lighting." },
+          "standard": { "low": 9000, "high": 18000, "sqftLow": 70, "sqftHigh": 141, "assumptions": "Full reno: LVP or hardwood, custom closet, pot lighting, new doors and trim." },
+          "premium": { "low": 22000, "high": 38000, "sqftLow": 172, "sqftHigh": 297, "assumptions": "Primary suite: built-in wardrobes, designer lighting, premium flooring." }
+        }
+      },
+      "living-room": {
+        "description": "Living room renovation.",
+        "tiers": {
+          "budget": { "low": 4000, "high": 7000, "sqftLow": 13, "sqftHigh": 22, "assumptions": "Paint, flooring, trim refresh, new lighting." },
+          "standard": { "low": 9000, "high": 18000, "sqftLow": 28, "sqftHigh": 56, "assumptions": "Full: hardwood or LVP flooring, pot lighting, feature wall, built-ins, millwork." },
+          "premium": { "low": 22000, "high": 38000, "sqftLow": 69, "sqftHigh": 119, "assumptions": "Premium: custom built-ins, designer lighting, architectural trim, statement fireplace." }
+        }
+      }
+    }
+  },
+  "renovationCostRanges": {
+    "dataLabel": "PEI renovation cost ranges 2025-2026 — all-in project totals, CAD, taxes excluded",
+    "rightsStatus": "internal-use",
+    "reviewStatus": "approved",
+    "notes": "Charlottetown as primary reference. Summerside ~5% lower. Rural PEI ~10% lower. Island freight adds 4-7% to materials. HST 15%. Seasonal demand spikes in summer.",
+    "roomKinds": {
+      "kitchen": {
+        "description": "Full kitchen renovation including all trades.",
+        "tiers": {
+          "budget": { "low": 13000, "high": 22000, "sqftLow": 57, "sqftHigh": 96, "assumptions": "Cosmetic update: stock cabinets, laminate countertop, LVP flooring, paint, fixtures. No layout changes." },
+          "standard": { "low": 24000, "high": 40000, "sqftLow": 104, "sqftHigh": 174, "assumptions": "Full gut: semi-custom cabinets, quartz countertop, tile backsplash, LVP or hardwood flooring. Licensed trades." },
+          "premium": { "low": 42000, "high": 68000, "sqftLow": 183, "sqftHigh": 296, "assumptions": "High-end: custom cabinetry, stone countertops, premium appliances, hardwood flooring, pot lighting." },
+          "luxury": { "low": 75000, "high": 130000, "sqftLow": 326, "sqftHigh": 565, "assumptions": "Luxury: bespoke cabinetry, natural stone, high-end appliances. Some specialty items need to be ordered — long lead times." }
+        }
+      },
+      "bathroom": {
+        "description": "Bathroom renovation — standard 5×8 to 8×10 ft full bath.",
+        "tiers": {
+          "budget": { "low": 6000, "high": 11000, "sqftLow": 75, "sqftHigh": 138, "assumptions": "Cosmetic refresh: new toilet/vanity/faucets, paint, LVP flooring. No tile demo." },
+          "standard": { "low": 12000, "high": 23000, "sqftLow": 150, "sqftHigh": 288, "assumptions": "Full gut: tile shower, new fixtures, porcelain tile floor, recessed lighting. Licensed plumbing/electrical." },
+          "premium": { "low": 26000, "high": 46000, "sqftLow": 325, "sqftHigh": 575, "assumptions": "Premium: walk-in shower with glass, heated floor, custom vanity, soaker tub." },
+          "luxury": { "low": 50000, "high": 90000, "sqftLow": 625, "sqftHigh": 1125, "assumptions": "Spa bathroom: steam shower, freestanding tub, radiant floor, custom millwork." }
+        }
+      },
+      "basement": {
+        "description": "Basement development — where applicable (older PEI homes often have partial basements).",
+        "tiers": {
+          "budget": { "low": 18000, "high": 32000, "sqftLow": 18, "sqftHigh": 32, "assumptions": "Basic rec room: framing, drywall, LVP flooring, paint, pot lighting. No bathroom." },
+          "standard": { "low": 32000, "high": 54000, "sqftLow": 32, "sqftHigh": 54, "assumptions": "Full development with bathroom: bedroom, full tile bathroom, rec area. Licensed all trades." },
+          "premium": { "low": 55000, "high": 88000, "sqftLow": 55, "sqftHigh": 88, "assumptions": "Secondary suite or high-spec basement with separate entrance. Permit required." }
+        }
+      },
+      "bedroom": {
+        "description": "Bedroom renovation.",
+        "tiers": {
+          "budget": { "low": 4000, "high": 7000, "sqftLow": 31, "sqftHigh": 55, "assumptions": "Paint, flooring, trim, closet organizers, lighting." },
+          "standard": { "low": 9000, "high": 18000, "sqftLow": 70, "sqftHigh": 141, "assumptions": "Full reno: LVP or hardwood, custom closet, pot lighting, new doors and trim." },
+          "premium": { "low": 22000, "high": 38000, "sqftLow": 172, "sqftHigh": 297, "assumptions": "Primary suite: built-in wardrobes, designer lighting, premium flooring." }
+        }
+      },
+      "living-room": {
+        "description": "Living room renovation.",
+        "tiers": {
+          "budget": { "low": 4000, "high": 7000, "sqftLow": 13, "sqftHigh": 22, "assumptions": "Paint, flooring, trim refresh, new lighting." },
+          "standard": { "low": 9000, "high": 18000, "sqftLow": 28, "sqftHigh": 56, "assumptions": "Full: hardwood or LVP flooring, pot lighting, feature wall, built-ins, millwork." },
+          "premium": { "low": 22000, "high": 38000, "sqftLow": 69, "sqftHigh": 119, "assumptions": "Premium: custom built-ins, designer lighting, architectural trim, statement fireplace." }
+        }
+      }
+    }
+  }
+}

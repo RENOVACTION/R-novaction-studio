@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { supabase } from "../supabaseClient.js";
 import { DEFAULT_API_BASE_URL, getStoredApiBaseUrl } from "../backendConnection.js";
 import { getBrowserFingerprint } from "../browserFingerprint.js";
+import { LegalModal, LegalFooterLinks } from "./LegalPages.jsx";
 
 const CONTAINER_STYLE = {
     minHeight: "100vh",
@@ -110,15 +111,21 @@ const SUCCESS_STYLE = {
 };
 
 export default function LoginScreen() {
+    const lang = (navigator.language || "").startsWith("en") ? "en" : "fr";
     const [mode, setMode] = useState("login"); // login | signup | forgot | welcome
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [phone, setPhone] = useState("");
     const [city, setCity] = useState("");
+    const [postalCode, setPostalCode] = useState("");
+    const [province, setProvince] = useState("QC");
     const [renovationType, setRenovationType] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [successMessage, setSuccessMessage] = useState("");
+    const [legalPage, setLegalPage] = useState("");
+    const [consentEstimate, setConsentEstimate] = useState(false);
+    const [consentPromo, setConsentPromo] = useState(false);
 
     async function handleSubmit(e) {
         e.preventDefault();
@@ -126,17 +133,17 @@ export default function LoginScreen() {
         setSuccessMessage("");
 
         if (!supabase) {
-            setError("Configuration Supabase manquante. Contactez l'administrateur.");
+            setError(lang === "en" ? "Supabase configuration missing. Contact the administrator." : "Configuration Supabase manquante. Contactez l'administrateur.");
             return;
         }
 
         if (!email.trim() || (!password.trim() && mode !== "forgot")) {
-            setError(mode === "forgot" ? "Courriel requis." : "Courriel et mot de passe requis.");
+            setError(mode === "forgot" ? (lang === "en" ? "Email required." : "Courriel requis.") : (lang === "en" ? "Email and password required." : "Courriel et mot de passe requis."));
             return;
         }
 
         if (mode !== "forgot" && password.length < 6) {
-            setError("Le mot de passe doit contenir au moins 6 caractères.");
+            setError(lang === "en" ? "Password must be at least 6 characters." : "Le mot de passe doit contenir au moins 6 caractères.");
             return;
         }
 
@@ -151,7 +158,7 @@ export default function LoginScreen() {
                 if (resetError) {
                     setError(resetError.message);
                 } else {
-                    setSuccessMessage("Courriel de réinitialisation envoyé! Vérifie ta boîte de réception.");
+                    setSuccessMessage(lang === "en" ? "Reset email sent! Check your inbox." : "Courriel de réinitialisation envoyé! Vérifie ta boîte de réception.");
                 }
             } else if (mode === "signup") {
                 const baseUrl = getStoredApiBaseUrl() || DEFAULT_API_BASE_URL;
@@ -165,7 +172,7 @@ export default function LoginScreen() {
                 const signupData = await signupRes.json();
 
                 if (!signupRes.ok) {
-                    setError(signupData.error || "Erreur lors de la création du compte.");
+                    setError(signupData.error || (lang === "en" ? "Error creating account." : "Erreur lors de la création du compte."));
                 } else {
                     // Show welcome/onboarding step before auto-login
                     setMode("welcome");
@@ -180,7 +187,7 @@ export default function LoginScreen() {
                 }
             }
         } catch (err) {
-            setError(err.message || "Erreur inattendue.");
+            setError(err.message || (lang === "en" ? "Unexpected error." : "Erreur inattendue."));
         } finally {
             setLoading(false);
         }
@@ -191,7 +198,7 @@ export default function LoginScreen() {
         setError("");
 
         if (!phone.trim() || !city.trim() || !renovationType.trim()) {
-            setError("Tous les champs sont obligatoires pour recevoir vos crédits gratuits.");
+            setError(lang === "en" ? "All fields are required to receive your free credits." : "Tous les champs sont obligatoires pour recevoir vos crédits gratuits.");
             return;
         }
 
@@ -218,15 +225,19 @@ export default function LoginScreen() {
                     },
                     body: JSON.stringify({
                         phone: phone.trim(),
+                        province: province.trim(),
                         city: city.trim(),
-                        renovationType: renovationType.trim()
+                        postalCode: postalCode.trim(),
+                        renovationType: renovationType.trim(),
+                        consentEstimate,
+                        consentPromo
                     })
                 });
 
                 const profileData = await profileRes.json();
 
                 if (!profileRes.ok) {
-                    setError(profileData.error || "Impossible de sauvegarder le profil.");
+                    setError(profileData.error || (lang === "en" ? "Unable to save profile." : "Impossible de sauvegarder le profil."));
                     // Sign out since profile failed — user needs to retry
                     await supabase.auth.signOut();
                     return;
@@ -234,7 +245,7 @@ export default function LoginScreen() {
             }
             // Session is active — AuthContext will pick it up
         } catch (err) {
-            setError(err.message || "Erreur inattendue.");
+            setError(err.message || (lang === "en" ? "Unexpected error." : "Erreur inattendue."));
         } finally {
             setLoading(false);
         }
@@ -253,8 +264,8 @@ export default function LoginScreen() {
                         }}>
                             <span style={{ fontSize: "28px" }}>🎉</span>
                         </div>
-                        <h1 style={TITLE_STYLE}>Bienvenue!</h1>
-                        <p style={{ ...SUBTITLE_STYLE, margin: "4px 0 0" }}>Votre compte est créé.</p>
+                        <h1 style={TITLE_STYLE}>{lang === "en" ? "Welcome!" : "Bienvenue!"}</h1>
+                        <p style={{ ...SUBTITLE_STYLE, margin: "4px 0 0" }}>{lang === "en" ? "Your account is created." : "Votre compte est créé."}</p>
                     </div>
 
                     <div style={{
@@ -266,17 +277,17 @@ export default function LoginScreen() {
                         textAlign: "center"
                     }}>
                         <p style={{ margin: "0 0 4px", fontSize: "15px", fontWeight: 700, color: "#166534" }}>
-                            🎁 3 générations gratuites offertes!
+                                                        🎁 {lang === "en" ? "3 free generations included!" : "3 générations gratuites offertes!"}
                         </p>
                         <p style={{ margin: 0, fontSize: "13px", color: "#15803d" }}>
-                            Complétez votre profil ci-dessous pour débloquer vos 3 visuels de rénovation IA gratuits.
+                            {lang === "en" ? "Complete your profile below to unlock your 3 free AI renovation visuals." : "Complétez votre profil ci-dessous pour débloquer vos 3 visuels de rénovation IA gratuits."}
                         </p>
                     </div>
 
                     {error && <div style={ERROR_STYLE}>{error}</div>}
 
                     <form onSubmit={handleWelcomeSubmit}>
-                        <label style={LABEL_STYLE} htmlFor="profile-phone">Téléphone <span style={{ color: "#991b1b" }}>*</span></label>
+                        <label style={LABEL_STYLE} htmlFor="profile-phone">{lang === "en" ? "Phone" : "Téléphone"} <span style={{ color: "#991b1b" }}>*</span></label>
                         <input
                             id="profile-phone"
                             type="tel"
@@ -288,7 +299,27 @@ export default function LoginScreen() {
                             required
                         />
 
-                        <label style={LABEL_STYLE} htmlFor="profile-city">Ville <span style={{ color: "#991b1b" }}>*</span></label>
+                        <label style={LABEL_STYLE} htmlFor="profile-province">{lang === "en" ? "Province" : "Province"} <span style={{ color: "#991b1b" }}>*</span></label>
+                        <select
+                            id="profile-province"
+                            style={{ ...INPUT_STYLE, cursor: "pointer" }}
+                            value={province}
+                            onChange={(e) => setProvince(e.target.value)}
+                            required
+                        >
+                            <option value="QC">Québec</option>
+                            <option value="ON">Ontario</option>
+                            <option value="BC">{lang === "en" ? "British Columbia" : "Colombie-Britannique"}</option>
+                            <option value="AB">Alberta</option>
+                            <option value="NS">{lang === "en" ? "Nova Scotia" : "Nouvelle-Écosse"}</option>
+                            <option value="NB">{lang === "en" ? "New Brunswick" : "Nouveau-Brunswick"}</option>
+                            <option value="MB">Manitoba</option>
+                            <option value="SK">Saskatchewan</option>
+                            <option value="PE">{lang === "en" ? "Prince Edward Island" : "Île-du-Prince-Édouard"}</option>
+                            <option value="NL">{lang === "en" ? "Newfoundland and Labrador" : "Terre-Neuve-et-Labrador"}</option>
+                        </select>
+
+                        <label style={LABEL_STYLE} htmlFor="profile-city">{lang === "en" ? "City" : "Ville"} <span style={{ color: "#991b1b" }}>*</span></label>
                         <input
                             id="profile-city"
                             type="text"
@@ -300,7 +331,18 @@ export default function LoginScreen() {
                             required
                         />
 
-                        <label style={LABEL_STYLE} htmlFor="profile-reno-type">Type de rénovation envisagée <span style={{ color: "#991b1b" }}>*</span></label>
+                        <label style={LABEL_STYLE} htmlFor="profile-postal">{lang === "en" ? "Postal code" : "Code postal"}</label>
+                        <input
+                            id="profile-postal"
+                            type="text"
+                            style={INPUT_STYLE}
+                            placeholder="H2X 1Y4"
+                            value={postalCode}
+                            onChange={(e) => setPostalCode(e.target.value.toUpperCase().slice(0, 7))}
+                            autoComplete="postal-code"
+                        />
+
+                        <label style={LABEL_STYLE} htmlFor="profile-reno-type">{lang === "en" ? "Planned renovation type" : "Type de rénovation envisagée"} <span style={{ color: "#991b1b" }}>*</span></label>
                         <select
                             id="profile-reno-type"
                             style={{ ...INPUT_STYLE, cursor: "pointer" }}
@@ -308,18 +350,29 @@ export default function LoginScreen() {
                             onChange={(e) => setRenovationType(e.target.value)}
                             required
                         >
-                            <option value="">— Choisir —</option>
-                            <option value="cuisine">Cuisine</option>
-                            <option value="salle-de-bain">Salle de bain</option>
-                            <option value="sous-sol">Sous-sol</option>
-                            <option value="salon-sejour">Salon / Séjour</option>
-                            <option value="exterieur">Extérieur</option>
-                            <option value="complet">Rénovation complète</option>
-                            <option value="autre">Autre</option>
+                            <option value="">{lang === "en" ? "— Choose —" : "— Choisir —"}</option>
+                            <option value="cuisine">{lang === "en" ? "Kitchen" : "Cuisine"}</option>
+                            <option value="salle-de-bain">{lang === "en" ? "Bathroom" : "Salle de bain"}</option>
+                            <option value="sous-sol">{lang === "en" ? "Basement" : "Sous-sol"}</option>
+                            <option value="salon-sejour">{lang === "en" ? "Living room" : "Salon / Séjour"}</option>
+                            <option value="exterieur">{lang === "en" ? "Exterior" : "Extérieur"}</option>
+                            <option value="complet">{lang === "en" ? "Full renovation" : "Rénovation complète"}</option>
+                            <option value="autre">{lang === "en" ? "Other" : "Autre"}</option>
                         </select>
 
+                        <div style={{ margin: "8px 0 16px", display: "flex", flexDirection: "column", gap: "10px" }}>
+                            <label style={{ display: "flex", alignItems: "flex-start", gap: "8px", fontSize: "13px", color: "#3a3127", cursor: "pointer", lineHeight: 1.4 }}>
+                                <input type="checkbox" checked={consentEstimate} onChange={(e) => setConsentEstimate(e.target.checked)} style={{ marginTop: "2px", accentColor: "#2d6a4f" }} />
+                                {lang === "en" ? "I'd like to be contacted for a free professional estimate" : "J'aimerais être contacté(e) pour une soumission professionnelle gratuite"}
+                            </label>
+                            <label style={{ display: "flex", alignItems: "flex-start", gap: "8px", fontSize: "13px", color: "#3a3127", cursor: "pointer", lineHeight: 1.4 }}>
+                                <input type="checkbox" checked={consentPromo} onChange={(e) => setConsentPromo(e.target.checked)} style={{ marginTop: "2px", accentColor: "#2d6a4f" }} />
+                                {lang === "en" ? "Send me promotions and renovation tips" : "Envoyez-moi des promotions et conseils de rénovation"}
+                            </label>
+                        </div>
+
                         <button type="submit" style={{ ...BUTTON_STYLE, background: "#2d6a4f", opacity: loading ? 0.6 : 1 }} disabled={loading}>
-                            {loading ? "Chargement..." : "Débloquer mes 3 crédits gratuits"}
+                            {loading ? (lang === "en" ? "Loading..." : "Chargement...") : (lang === "en" ? "Unlock my 3 free credits" : "Débloquer mes 3 crédits gratuits")}
                         </button>
                     </form>
                 </div>
@@ -332,14 +385,14 @@ export default function LoginScreen() {
             <div style={CARD_STYLE}>
                 <h1 style={TITLE_STYLE}>Rénovaction Studio</h1>
                 <p style={SUBTITLE_STYLE}>
-                    {mode === "signup" ? "Créer un compte" : mode === "forgot" ? "Réinitialiser le mot de passe" : "Connectez-vous à votre espace"}
+                    {mode === "signup" ? (lang === "en" ? "Create an account" : "Créer un compte") : mode === "forgot" ? (lang === "en" ? "Reset password" : "Réinitialiser le mot de passe") : (lang === "en" ? "Sign in to your workspace" : "Connectez-vous à votre espace")}
                 </p>
 
                 {error && <div style={ERROR_STYLE}>{error}</div>}
                 {successMessage && <div style={SUCCESS_STYLE}>{successMessage}</div>}
 
                 <form onSubmit={handleSubmit}>
-                    <label style={LABEL_STYLE} htmlFor="auth-email">Courriel</label>
+                    <label style={LABEL_STYLE} htmlFor="auth-email">{lang === "en" ? "Email" : "Courriel"}</label>
                     <input
                         id="auth-email"
                         type="email"
@@ -353,7 +406,7 @@ export default function LoginScreen() {
 
                     {mode !== "forgot" && (
                         <>
-                            <label style={LABEL_STYLE} htmlFor="auth-password">Mot de passe</label>
+                            <label style={LABEL_STYLE} htmlFor="auth-password">{lang === "en" ? "Password" : "Mot de passe"}</label>
                             <input
                                 id="auth-password"
                                 type="password"
@@ -368,10 +421,22 @@ export default function LoginScreen() {
 
                     <button type="submit" style={{ ...BUTTON_STYLE, opacity: loading ? 0.6 : 1 }} disabled={loading}>
                         {loading
-                            ? "Chargement..."
-                            : mode === "signup" ? "Créer mon compte" : mode === "forgot" ? "Envoyer le lien" : "Se connecter"
+                            ? (lang === "en" ? "Loading..." : "Chargement...")
+                            : mode === "signup" ? (lang === "en" ? "Create my account" : "Créer mon compte") : mode === "forgot" ? (lang === "en" ? "Send reset link" : "Envoyer le lien") : (lang === "en" ? "Sign in" : "Se connecter")
                         }
                     </button>
+                    {mode === "signup" && (
+                        <p style={{ fontSize: "11px", color: "#9a8e7f", textAlign: "center", marginTop: "10px", lineHeight: 1.5 }}>
+                            {lang === "en" ? "By creating an account, you agree to our " : "En créant un compte, vous acceptez nos "}
+                            <button type="button" onClick={() => setLegalPage("terms")} style={{ background: "none", border: "none", color: "#7a6e5f", cursor: "pointer", fontSize: "11px", textDecoration: "underline", padding: 0 }}>
+                                {lang === "en" ? "Terms of Service" : "Conditions d'utilisation"}
+                            </button>
+                            {lang === "en" ? " and " : " et notre "}
+                            <button type="button" onClick={() => setLegalPage("privacy")} style={{ background: "none", border: "none", color: "#7a6e5f", cursor: "pointer", fontSize: "11px", textDecoration: "underline", padding: 0 }}>
+                                {lang === "en" ? "Privacy Policy" : "Politique de confidentialité"}
+                            </button>.
+                        </p>
+                    )}
                 </form>
 
                 {mode === "login" && (
@@ -381,7 +446,7 @@ export default function LoginScreen() {
                             style={LINK_STYLE}
                             onClick={() => { setMode("forgot"); setError(""); setSuccessMessage(""); }}
                         >
-                            Mot de passe oublié?
+                            {lang === "en" ? "Forgot password?" : "Mot de passe oublié?"}
                         </button>
                     </div>
                 )}
@@ -390,26 +455,28 @@ export default function LoginScreen() {
                     {mode === "forgot" ? (
                         <>
                             <button type="button" style={LINK_STYLE} onClick={() => { setMode("login"); setError(""); setSuccessMessage(""); }}>
-                                Retour à la connexion
+                                {lang === "en" ? "Back to sign in" : "Retour à la connexion"}
                             </button>
                         </>
                     ) : mode === "signup" ? (
                         <>
-                            Déjà un compte?{" "}
+                            {lang === "en" ? "Already have an account?" : "Déjà un compte?"}{" "}
                             <button type="button" style={LINK_STYLE} onClick={() => { setMode("login"); setError(""); setSuccessMessage(""); }}>
-                                Se connecter
+                                {lang === "en" ? "Sign in" : "Se connecter"}
                             </button>
                         </>
                     ) : (
                         <>
-                            Pas encore de compte?{" "}
+                            {lang === "en" ? "No account yet?" : "Pas encore de compte?"}{" "}
                             <button type="button" style={LINK_STYLE} onClick={() => { setMode("signup"); setError(""); setSuccessMessage(""); }}>
-                                Créer un compte
+                                {lang === "en" ? "Create an account" : "Créer un compte"}
                             </button>
                         </>
                     )}
                 </div>
+                <LegalFooterLinks lang={lang} onOpenPage={setLegalPage} />
             </div>
+            <LegalModal page={legalPage} lang={lang} onClose={() => setLegalPage("")} />
         </div>
     );
 }

@@ -108,6 +108,15 @@ function AuthGate() {
         return <App />;
     }
 
+    // Local recovery bypass (May 2026): on the local development host, skip
+    // the login gate so the rightful owner can retrieve their last saved
+    // project without re-authenticating against Supabase.
+    const isLocalHost = typeof window !== "undefined"
+        && (window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost");
+    if (!user && isLocalHost) {
+        return <App />;
+    }
+
     if (loading) {
         return (
             <div style={{
@@ -118,7 +127,7 @@ function AuthGate() {
                 fontFamily: '"Segoe UI", sans-serif',
                 color: "#7a6e5f"
             }}>
-                Chargement...
+                Chargement… / Loading…
             </div>
         );
     }

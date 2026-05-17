@@ -25,6 +25,7 @@ function PremiumSelect({
             return undefined;
         }
 
+        let rafId = null;
         const updateDirection = () => {
             if (!triggerRef.current) {
                 return;
@@ -68,14 +69,26 @@ function PremiumSelect({
         };
 
         updateDirection();
-        window.addEventListener("resize", updateDirection);
-        window.addEventListener("scroll", updateDirection, true);
+        const scheduleUpdate = () => {
+            if (rafId !== null) {
+                return;
+            }
+            rafId = window.requestAnimationFrame(() => {
+                rafId = null;
+                updateDirection();
+            });
+        };
+        window.addEventListener("resize", scheduleUpdate);
+        window.addEventListener("scroll", scheduleUpdate, true);
         document.addEventListener("pointerdown", handlePointerDown);
         document.addEventListener("keydown", handleEscape);
 
         return () => {
-            window.removeEventListener("resize", updateDirection);
-            window.removeEventListener("scroll", updateDirection, true);
+            if (rafId !== null) {
+                window.cancelAnimationFrame(rafId);
+            }
+            window.removeEventListener("resize", scheduleUpdate);
+            window.removeEventListener("scroll", scheduleUpdate, true);
             document.removeEventListener("pointerdown", handlePointerDown);
             document.removeEventListener("keydown", handleEscape);
         };

@@ -1,0 +1,8 @@
+{
+  "catalogVersion": 1, "province": "PE",
+  "merchants": [
+    { "id": "pe-kent", "name": "Kent Building Supplies", "category": "big-box", "provinces": ["PE", "NB", "NS", "NL"], "websiteUrl": "https://www.kent.ca/", "productStrengths": ["lumber", "plumbing", "electrical", "hardware"], "notes": "Primary big-box for PEI." },
+    { "id": "pe-home-hardware", "name": "Home Hardware", "category": "big-box", "websiteUrl": "https://www.homehardware.ca/", "productStrengths": ["hardware", "paint", "plumbing"] },
+    { "id": "pe-home-depot", "name": "Home Depot (online/Moncton)", "category": "big-box", "websiteUrl": "https://www.homedepot.ca/", "productStrengths": ["cabinets", "flooring", "appliances"], "notes": "No PEI location — order online or visit Moncton." }
+  ]
+}

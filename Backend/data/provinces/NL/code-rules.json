@@ -1,0 +1,7 @@
+{
+  "catalogVersion": 1, "province": "NL", "entries": [
+    { "id": "nl-building-permit-2026", "category": "building-code", "severity": "high", "priority": 10, "title": "NL Building Code — building permit required", "summary": "NL uses the National Building Code with provincial amendments. Building permits required for structural, plumbing, electrical, or HVAC work. City of St. John's has specific requirements.", "jurisdiction": "Newfoundland and Labrador", "confidenceLabel": "high" },
+    { "id": "nl-electrical-2026", "category": "electrical", "severity": "high", "priority": 15, "title": "NL electrical permit — licensed electrician required", "summary": "Electrical work must be performed by a licensed electrician and inspected by Service NL.", "sourceUrl": "https://www.gov.nl.ca/dgsnl/", "jurisdiction": "Newfoundland and Labrador", "confidenceLabel": "high" },
+    { "id": "nl-no-contractor-licence-2026", "category": "contractor-licensing", "severity": "medium", "priority": 20, "title": "NL does not require a provincial contractor licence for renovation", "summary": "Newfoundland and Labrador does not mandate contractor licensing for renovation. Verify WorkplaceNL coverage and insurance.", "sourceUrl": "https://workplacenl.ca/", "jurisdiction": "Newfoundland and Labrador", "confidenceLabel": "high" }
+  ]
+}

@@ -15,6 +15,8 @@ const AUTOMATIC_INPAINT_MASK_TARGETS = new Set([
     "crochets et pateres",
     "dosseret",
     "douche",
+    "porte de douche",
+    "pommeau de douche",
     "evier",
     "fenetres",
     "foyer",
@@ -109,9 +111,15 @@ const GENERIC_AUTOMATIC_INPAINT_TARGET_PROFILES = {
         defaultAnchor: { bathroom: { x: 0.5, y: 0.58 } }
     },
     comptoirs: {
-        widthRatio: 0.56,
-        heightRatio: 0.16,
+        widthRatio: 0.68,
+        heightRatio: 0.18,
         focusZoom: 2.1,
+        localizedWidthExpansion: 1.32,
+        localizedHeightExpansion: 1.22,
+        localizedMinWidthRatio: 0.44,
+        localizedMaxWidthRatio: 0.88,
+        localizedMinHeightRatio: 0.10,
+        localizedMaxHeightRatio: 0.26,
         defaultAnchor: { kitchen: { x: 0.5, y: 0.56 } }
     },
     dosseret: {
@@ -139,6 +147,39 @@ const GENERIC_AUTOMATIC_INPAINT_TARGET_PROFILES = {
         heightRatio: 0.44,
         focusZoom: 1.82,
         defaultAnchor: { bathroom: { x: 0.68, y: 0.52 } }
+    },
+    "porte de douche": {
+        // Tall, narrow envelope that hugs the opening between two walls.
+        // No pre-existing door is required; the user drops an anchor where
+        // the door should sit and the mask carves a vertical glass slot.
+        widthRatio: 0.32,
+        heightRatio: 0.78,
+        focusZoom: 1.6,
+        localizedWidthExpansion: 1.05,
+        localizedHeightExpansion: 1.05,
+        localizedMinWidthRatio: 0.18,
+        localizedMaxWidthRatio: 0.55,
+        localizedMinHeightRatio: 0.55,
+        localizedMaxHeightRatio: 0.95,
+        defaultAnchor: { bathroom: { x: 0.5, y: 0.5 } }
+    },
+    "pommeau de douche": {
+        // Tight rectangle on the wall — the user-clicked anchor marks the EXACT
+        // shower-head position (top of the assembly). The mask is shrunk and
+        // shifted DOWN from the anchor so the click lands at the head, with the
+        // wall arm + valve trim extending below toward the floor.
+        widthRatio: 0.13,
+        heightRatio: 0.32,
+        anchorVerticalAlignment: "top",
+        anchorTopBleedRatio: 0.06, // small upward bleed so the head outline fits
+        focusZoom: 2.4,
+        localizedWidthExpansion: 1.05,
+        localizedHeightExpansion: 1.05,
+        localizedMinWidthRatio: 0.08,
+        localizedMaxWidthRatio: 0.22,
+        localizedMinHeightRatio: 0.18,
+        localizedMaxHeightRatio: 0.45,
+        defaultAnchor: { bathroom: { x: 0.5, y: 0.32 } }
     },
     evier: {
         widthRatio: 0.18,
@@ -368,7 +409,17 @@ function buildGenericAutomaticInpaintMaskPreset({ normalizedTarget = "", roomKin
     const centerX = width * resolvedAnchorPoint.x;
     const centerY = height * resolvedAnchorPoint.y;
     const x = clampCanvasValue(centerX - (shapeWidth / 2), 0, Math.max(0, width - shapeWidth));
-    const y = clampCanvasValue(centerY - (shapeHeight / 2), 0, Math.max(0, height - shapeHeight));
+    // Some targets (e.g. "pommeau de douche") want the user's anchor to mark the
+    // TOP of the assembly rather than its center, so the click corresponds to
+    // the actual head position with the valve/arm extending below.
+    const verticalAlignment = profile.anchorVerticalAlignment === "top" ? "top" : "center";
+    const topBleed = verticalAlignment === "top"
+        ? Math.max(0, Number(profile.anchorTopBleedRatio || 0)) * shapeHeight
+        : 0;
+    const rawY = verticalAlignment === "top"
+        ? centerY - topBleed
+        : centerY - (shapeHeight / 2);
+    const y = clampCanvasValue(rawY, 0, Math.max(0, height - shapeHeight));
     const shapes = normalizedTarget === "plancher"
         ? buildFloorAutomaticInpaintMaskShapes({ x, y, shapeWidth, shapeHeight, width, height })
         : [buildMaskShape("roundRect", x, y, shapeWidth, shapeHeight, Math.min(shapeWidth, shapeHeight) * 0.18)];

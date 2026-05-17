@@ -1,0 +1,7 @@
+{
+  "catalogVersion": 1, "province": "PE",
+  "playbooks": [
+    { "id": "pe-milestone-payment", "title": "Milestone payment schedule — PEI", "category": "payment-structure", "summary": "PEI follows the Mechanics' Lien Act. Recommended: 10% deposit, 30% rough-in, 30% substantial completion, 30% final. Statutory holdback: 15% for 60 days.", "holdback": { "percentage": 15, "durationDays": 60, "statute": "PEI Mechanics' Lien Act" }, "confidenceLabel": "high" },
+    { "id": "pe-fixed-price-quote", "title": "Fixed-price quotation — PEI", "category": "quotation-format", "summary": "Include HST (15%) breakdown. Note any shipping surcharges for island delivery of specialty materials.", "taxModel": { "type": "HST", "rate": 15 }, "confidenceLabel": "high" }
+  ]
+}

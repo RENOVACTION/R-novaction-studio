@@ -41,6 +41,7 @@ function WorkspaceHeader({
 }) {
     const tx = (value) => translateUiLabel(language, value);
     const isGenerateWorkspace = activeWorkspacePanel === "generate";
+    const isBusinessPanel = ["soumission", "factures", "projets", "dashboard"].includes(activeWorkspacePanel);
     const quickPanels = Array.isArray(workspacePanels) ? workspacePanels.slice(0, 4) : [];
     const promiseLead = tx("Du brief d'inspiration jusqu'au montage du dossier, tout reste dans le même espace de travail.");
     const completedStepCount = Number(workflowProgress?.completedStepCount) || 0;
@@ -58,6 +59,32 @@ function WorkspaceHeader({
     const paceLabel = progressPercent >= 75
         ? tx("Dossier en consolidation")
         : tx("Mode léger");
+
+    if (isBusinessPanel) {
+        return (
+            <header className="workspace-header workspace-header--business surface-card">
+                <div className="workspace-header-business-bar">
+                    <div className="workspace-header-business-identity">
+                        <span className="workspace-eyebrow workspace-eyebrow--pill">{tx(activeWorkspaceMeta.eyebrow)}</span>
+                        <h2 className="workspace-header-business-title">{tx(activeWorkspaceMeta.label)}</h2>
+                        <p className="workspace-header-business-desc">{tx(activeWorkspaceMeta.description)}</p>
+                    </div>
+                    <div className="workspace-header-business-controls">
+                        <span className="shape-indicator-pill">{projectName}</span>
+                        <button
+                            aria-expanded={!isSidebarCollapsed}
+                            className="workspace-sidebar-toggle workspace-sidebar-toggle-mobile"
+                            onClick={onToggleSidebar}
+                            title="Ctrl+B"
+                            type="button"
+                        >
+                            {tx(isSidebarCollapsed ? "Afficher le panneau" : "Masquer le panneau")}
+                        </button>
+                    </div>
+                </div>
+            </header>
+        );
+    }
 
     return (
         <header className={isGenerateWorkspace ? "workspace-header workspace-header-compact surface-card" : "workspace-header surface-card"}>

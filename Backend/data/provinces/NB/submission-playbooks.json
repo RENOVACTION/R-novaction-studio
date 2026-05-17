@@ -1,0 +1,7 @@
+{
+  "catalogVersion": 1, "province": "NB",
+  "playbooks": [
+    { "id": "nb-milestone-payment", "title": "Milestone payment schedule — New Brunswick", "category": "payment-structure", "summary": "NB follows the Mechanics' Lien Act. Recommended: 10% deposit, 30% rough-in, 30% substantial completion, 30% final. Statutory holdback: 15% for 60 days per NB Mechanics' Lien Act.", "holdback": { "percentage": 15, "durationDays": 60, "statute": "New Brunswick Mechanics' Lien Act" }, "confidenceLabel": "high" },
+    { "id": "nb-fixed-price-quote", "title": "Fixed-price quotation — NB", "category": "quotation-format", "summary": "Include HST (15%) breakdown. Specify materials, labor, timeline, payment schedule. Offer bilingual documentation if client prefers French.", "taxModel": { "type": "HST", "rate": 15 }, "confidenceLabel": "high" }
+  ]
+}

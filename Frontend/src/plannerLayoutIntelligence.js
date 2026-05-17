@@ -826,6 +826,14 @@ export function resolvePlannerFixturePlacement({ fixture = null, sceneLayout = n
             }
         }
 
+        /* Live drag: magnetically attach to a neighbor fixture's edge so
+           cabinets and modules click together face-to-face during drag. */
+        const dragEdgeSnapMatch = findNearestEdgeSnapPlacement(nextFixture, occupied, polygon, language);
+        if (dragEdgeSnapMatch?.fixture) {
+            nextFixture = dragEdgeSnapMatch.fixture;
+            snapFlags.edge = true;
+        }
+
         if (!isFixtureInsidePolygon(nextFixture, polygon)) {
             nextFixture = nudgeFixtureInsideShell(nextFixture, polygon, [initialNearestWall?.wall?.inwardNormal], centroid, previousFixture);
             snapFlags.shell = true;

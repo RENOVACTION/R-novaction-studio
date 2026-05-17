@@ -1,0 +1,10 @@
+{
+  "catalogVersion": 1, "province": "NL",
+  "merchants": [
+    { "id": "nl-kent", "name": "Kent Building Supplies", "category": "big-box", "provinces": ["NL", "NB", "NS", "PE"], "websiteUrl": "https://www.kent.ca/", "productStrengths": ["lumber", "plumbing", "electrical", "hardware"], "notes": "Dominant Atlantic chain — multiple NL locations." },
+    { "id": "nl-home-depot", "name": "Home Depot", "category": "big-box", "websiteUrl": "https://www.homedepot.ca/", "productStrengths": ["cabinets", "flooring", "appliances", "paint"], "notes": "St. John's location." },
+    { "id": "nl-home-hardware", "name": "Home Hardware", "category": "big-box", "websiteUrl": "https://www.homehardware.ca/", "productStrengths": ["hardware", "paint", "plumbing"] },
+    { "id": "nl-chester-dawe", "name": "Chester Dawe", "category": "local-building", "provinces": ["NL"], "productStrengths": ["lumber", "building-materials", "roofing", "siding"], "notes": "Local NL building supply institution." },
+    { "id": "nl-pierceys", "name": "Piercey's", "category": "local-building", "provinces": ["NL"], "productStrengths": ["building-materials", "hardware"], "notes": "Regional NL supplier." }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "catalogVersion": 1, "province": "NB", "entries": [
+    { "id": "nb-moncton-permit-2026", "municipality": "City of Moncton", "populationServed": 80000, "permitTrigger": "Structural, plumbing, electrical, HVAC work. Cosmetic work exempt.", "baseFeeFormula": "$50 base + $9 per $1,000 construction value", "typicalRanges": { "bathroomReno": "$90-220", "kitchenReno": "$130-350" }, "inspectionProtocol": "Framing, rough-in, final", "confidenceLabel": "high" },
+    { "id": "nb-saint-john-permit-2026", "municipality": "City of Saint John", "populationServed": 68000, "permitTrigger": "Structural alterations, plumbing/electrical/HVAC.", "baseFeeFormula": "$40 base + $8 per $1,000 construction value", "typicalRanges": { "bathroomReno": "$80-200", "kitchenReno": "$110-300" }, "inspectionProtocol": "Framing, rough-in, final", "confidenceLabel": "medium" }
+  ]
+}

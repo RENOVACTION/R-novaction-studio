@@ -1,0 +1,8 @@
+{
+  "catalogVersion": 1, "province": "PE",
+  "playbooks": [
+    { "id": "pe-oil-heating-transition", "title": "Oil-to-heat-pump transition — PEI", "category": "energy", "summary": "PEI has very high oil heating prevalence. efficiencyPEI + OHPA provide major rebates. Book EnerGuide audit first to maximize funding.", "steps": ["Book EnerGuide pre-retrofit audit", "Apply for efficiencyPEI + OHPA rebates", "Install cold-climate heat pump", "Decommission oil tank per PEI regulations", "Post-retrofit audit"], "confidenceLabel": "high" },
+    { "id": "pe-island-logistics", "title": "Island logistics considerations — PEI", "category": "logistics", "summary": "Some specialty materials must be shipped from mainland (Moncton/Halifax). Plan 1-2 weeks extra lead time for special orders. Consider local alternatives.", "confidenceLabel": "high" },
+    { "id": "pe-wcb-check", "title": "Workers Compensation Board of PEI — contractor verification", "category": "compliance", "summary": "Verify WCB PEI coverage. No contractor licence required in PEI but WCB coverage is mandatory.", "steps": ["Request WCB PEI clearance letter", "Verify at wcb.pe.ca", "Confirm liability insurance ($2M min)"], "confidenceLabel": "high" }
+  ]
+}

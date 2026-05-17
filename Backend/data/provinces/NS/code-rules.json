@@ -1,0 +1,11 @@
+{
+  "catalogVersion": 1,
+  "province": "NS",
+  "region": "Nova Scotia",
+  "entries": [
+    { "id": "ns-building-permit-2026", "roomKinds": ["kitchen", "bathroom", "basement", "laundry", "bedroom", "living-room"], "transitionKinds": ["partial", "complete", "conversion"], "category": "building-code", "severity": "high", "priority": 10, "title": "Nova Scotia Building Code — building permit required", "summary": "Nova Scotia uses the National Building Code with provincial amendments. Building permits required for structural, plumbing, electrical, or HVAC work. Permits issued by the local municipality.", "actionLabel": "Verify with your municipality whether a building permit is required.", "sourceUrl": "https://novascotia.ca/lae/buildingcode/", "jurisdiction": "Nova Scotia", "confidenceLabel": "high" },
+    { "id": "ns-electrical-permit-2026", "roomKinds": ["kitchen", "bathroom", "basement", "laundry", "bedroom", "living-room"], "category": "electrical", "severity": "high", "priority": 15, "title": "Nova Scotia electrical permit — licensed electrician required", "summary": "All electrical work must be performed by a licensed electrician and requires an electrical permit from the Nova Scotia Department of Labour.", "sourceUrl": "https://novascotia.ca/lae/electricalsafety/", "jurisdiction": "Nova Scotia", "confidenceLabel": "high" },
+    { "id": "ns-plumbing-permit-2026", "roomKinds": ["kitchen", "bathroom", "laundry", "basement"], "category": "plumbing", "severity": "high", "priority": 15, "title": "Nova Scotia plumbing permit required", "summary": "Plumbing work requires a permit and must be done by a licensed plumber.", "sourceUrl": "https://novascotia.ca/lae/", "jurisdiction": "Nova Scotia", "confidenceLabel": "high" },
+    { "id": "ns-no-contractor-licence-2026", "roomKinds": ["kitchen", "bathroom", "basement", "laundry", "bedroom", "living-room"], "category": "contractor-licensing", "severity": "medium", "priority": 20, "title": "Nova Scotia does not require a provincial contractor licence for renovation", "summary": "Nova Scotia does not have a mandatory contractor licence for renovation work. Verify insurance, WorkSafeNS coverage, and references.", "sourceUrl": "https://www.worksafens.ca/", "jurisdiction": "Nova Scotia", "confidenceLabel": "high" }
+  ]
+}

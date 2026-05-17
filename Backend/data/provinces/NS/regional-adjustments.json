@@ -1,0 +1,10 @@
+{
+  "catalogVersion": 1,
+  "profiles": [
+    { "id": "halifax-default", "region": "Halifax", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 1, "materialMultiplier": 1, "logisticsRisk": "standard" },
+    { "id": "halifax-condo-occupied", "region": "Halifax", "propertyType": "condo", "occupancyState": "occupied", "laborMultiplier": 1.06, "materialMultiplier": 1.01, "logisticsRisk": "elevated" },
+    { "id": "cape-breton-default", "region": "Cape Breton", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 0.85, "materialMultiplier": 1.04, "logisticsRisk": "standard" },
+    { "id": "south-shore-default", "region": "South Shore", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 0.88, "materialMultiplier": 1.02, "logisticsRisk": "standard" },
+    { "id": "annapolis-valley-default", "region": "Annapolis Valley", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 0.86, "materialMultiplier": 1.02, "logisticsRisk": "standard" }
+  ]
+}

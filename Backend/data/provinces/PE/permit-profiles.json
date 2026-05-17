@@ -1,0 +1,5 @@
+{
+  "catalogVersion": 1, "province": "PE", "entries": [
+    { "id": "pe-charlottetown-permit-2026", "municipality": "City of Charlottetown", "populationServed": 40000, "permitTrigger": "Structural, plumbing, electrical, HVAC. Cosmetic work exempt.", "baseFeeFormula": "$40 base + $8 per $1,000 construction value", "typicalRanges": { "bathroomReno": "$75-180", "kitchenReno": "$100-280" }, "inspectionProtocol": "Framing, rough-in, final", "confidenceLabel": "medium" }
+  ]
+}

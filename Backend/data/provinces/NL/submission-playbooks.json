@@ -1,0 +1,7 @@
+{
+  "catalogVersion": 1, "province": "NL",
+  "playbooks": [
+    { "id": "nl-milestone-payment", "title": "Milestone payment schedule — Newfoundland & Labrador", "category": "payment-structure", "summary": "NL follows the Mechanics' Lien Act. Recommended: 10% deposit, 30% rough-in, 30% substantial completion, 30% final. Statutory holdback: 10% for 30 days per NL Mechanics' Lien Act.", "holdback": { "percentage": 10, "durationDays": 30, "statute": "NL Mechanics' Lien Act" }, "confidenceLabel": "high" },
+    { "id": "nl-fixed-price-quote", "title": "Fixed-price quotation — NL", "category": "quotation-format", "summary": "Include HST (15%) breakdown. Note material shipping surcharges — NL has higher delivery costs from mainland. Include weather contingency clause in timeline.", "taxModel": { "type": "HST", "rate": 15 }, "confidenceLabel": "high" }
+  ]
+}

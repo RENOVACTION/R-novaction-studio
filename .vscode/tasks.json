@@ -9,7 +9,10 @@
 				"cwd": "${workspaceFolder}"
 			},
 			"isBackground": true,
-			"group": "build"
+			"group": "build",
+			"runOptions": {
+				"runOn": "folderOpen"
+			}
 		},
 		{
 			"label": "Start Updated Backend",

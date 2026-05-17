@@ -69,6 +69,13 @@ function normalizeProtectedSectorStateValue(value = "") {
     return "default";
 }
 
+const VALID_MECHANICAL_SCOPES = ["auto", "none", "fixtures-only", "partial-relocation", "full-relocation"];
+
+function normalizeMechanicalScopeValue(value = "") {
+    const normalizedValue = String(value || "").trim().toLowerCase();
+    return VALID_MECHANICAL_SCOPES.includes(normalizedValue) ? normalizedValue : "auto";
+}
+
 function normalizeSegment(segment, collectionName, index) {
     if (!segment || typeof segment !== "object") {
         throw createHttpError(400, `${collectionName}[${index}] doit etre un objet.`);
@@ -290,8 +297,13 @@ function validateModelProfileSelection(value) {
 
     const normalizedValue = value.trim().toLowerCase();
 
-    if (!["flux", "flux2", "seedream", "nano"].includes(normalizedValue)) {
-        throw createHttpError(400, "modelProfile doit etre 'flux', 'flux2', 'seedream' ou 'nano'.");
+    // nano is deprecated — remap to seedream
+    if (normalizedValue === "nano") {
+        return "seedream";
+    }
+
+    if (!["flux", "flux2", "seedream"].includes(normalizedValue)) {
+        throw createHttpError(400, "modelProfile doit etre 'flux', 'flux2' ou 'seedream'.");
     }
 
     return normalizedValue;
@@ -390,6 +402,7 @@ function validateEditRequestPayload(payload) {
         prompt: payload.prompt.trim(),
         image: normalizeImageSource("image", payload.image),
         modelProfile: validateModelProfileSelection(payload.modelProfile),
+        qualityTier: payload.qualityTier === "superior" ? "superior" : "standard",
         sourceLockImage: payload.sourceLockImage === null || payload.sourceLockImage === undefined
             ? null
             : validateInpaintImage(payload.sourceLockImage, "sourceLockImage"),
@@ -488,6 +501,8 @@ function validateRenovationSubmissionPayload(payload) {
             : "default",
         constructionPeriod: normalizeConstructionPeriodValue(payload.constructionPeriod),
         protectedSectorState: normalizeProtectedSectorStateValue(payload.protectedSectorState || payload.protectedSector || payload.heritageStatus),
+        plumbingScope: normalizeMechanicalScopeValue(payload.plumbingScope),
+        electricalScope: normalizeMechanicalScopeValue(payload.electricalScope),
         measurements: validateOptionalPlainObject(payload.measurements, "measurements"),
         plan: payload.plan ? validatePlanPayload(payload.plan) : null,
         roomMetrics: validateOptionalRoomMetrics(payload.roomMetrics)

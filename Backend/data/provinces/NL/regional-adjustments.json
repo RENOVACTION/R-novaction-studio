@@ -1,0 +1,8 @@
+{
+  "catalogVersion": 1, "profiles": [
+    { "id": "st-johns-default", "region": "St. John's", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 1, "materialMultiplier": 1, "logisticsRisk": "standard" },
+    { "id": "st-johns-heritage", "region": "St. John's", "propertyType": "heritage-row", "occupancyState": "default", "laborMultiplier": 1.12, "materialMultiplier": 1.05, "logisticsRisk": "elevated", "notes": ["Downtown St. John's heritage row houses — narrow access, heritage-sensitive work."] },
+    { "id": "corner-brook-default", "region": "Corner Brook", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 0.90, "materialMultiplier": 1.06, "logisticsRisk": "elevated" },
+    { "id": "labrador-default", "region": "Labrador", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 1.10, "materialMultiplier": 1.20, "logisticsRisk": "high", "notes": ["Labrador: high shipping costs, limited contractor pool, harsh climate."] }
+  ]
+}

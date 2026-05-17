@@ -1,0 +1,6 @@
+{
+  "catalogVersion": 1, "province": "NS", "entries": [
+    { "id": "ns-halifax-permit-2026", "municipality": "Halifax Regional Municipality", "populationServed": 460000, "permitTrigger": "Structural alterations, plumbing/electrical/HVAC changes, additions. Cosmetic work (paint, flooring, fixtures) typically exempt.", "baseFeeFormula": "$50 base + $10 per $1,000 construction value", "typicalRanges": { "bathroomReno": "$100-250", "kitchenReno": "$150-400", "basementFinish": "$200-500" }, "inspectionProtocol": "Framing, plumbing rough-in, electrical rough-in, final inspection", "sourceUrl": "https://www.halifax.ca/business/permits-licences", "confidenceLabel": "high" },
+    { "id": "ns-cape-breton-permit-2026", "municipality": "Cape Breton Regional Municipality", "populationServed": 94000, "permitTrigger": "Structural, plumbing, electrical, HVAC. Similar to Halifax but smaller staff and longer timelines.", "baseFeeFormula": "$40 base + $8 per $1,000 construction value", "typicalRanges": { "bathroomReno": "$80-200", "kitchenReno": "$120-300" }, "inspectionProtocol": "Framing, rough-in, final", "confidenceLabel": "medium" }
+  ]
+}

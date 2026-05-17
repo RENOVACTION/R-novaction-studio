@@ -1,0 +1,8 @@
+{
+  "catalogVersion": 1, "province": "NS",
+  "playbooks": [
+    { "id": "ns-milestone-payment", "title": "Milestone payment schedule — Nova Scotia", "category": "payment-structure", "summary": "NS follows the Builders' Lien Act. Recommended: 10% deposit, 30% at rough-in, 30% at substantial completion, 30% at final inspection minus holdback. Statutory holdback: 10% for 60 days per NS Builders' Lien Act.", "holdback": { "percentage": 10, "durationDays": 60, "statute": "Nova Scotia Builders' Lien Act" }, "confidenceLabel": "high" },
+    { "id": "ns-fixed-price-quote", "title": "Fixed-price quotation best practices — NS", "category": "quotation-format", "summary": "Include HST (15%) breakdown. Specify materials, labor, timeline, and payment schedule. Reference WorkSafeNS coverage. Include change order process.", "taxModel": { "type": "HST", "rate": 15 }, "confidenceLabel": "high" },
+    { "id": "ns-contractor-selection", "title": "Contractor selection due diligence — NS", "category": "contractor-vetting", "summary": "No mandatory provincial licence in NS. Verify WorkSafeNS clearance, general liability insurance ($2M min), references, and BBB standing. Get minimum 3 quotes.", "confidenceLabel": "high" }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "catalogVersion": 1,
+  "datasetLabel": "Ontario material price baskets — residential renovation 2025-2026",
+  "activeBasketId": "gta-2025-2026-default",
+  "baskets": [
+    {
+      "id": "gta-2025-2026-default",
+      "label": "Greater Toronto Area 2025-2026 Default",
+      "region": "Greater Toronto Area",
+      "currency": "CAD",
+      "effectiveDate": "2025-01-01",
+      "validThrough": "2026-06-30",
+      "sourceLabel": "Residential benchmarks GTA 2025-2026",
+      "rightsStatus": "internal-use",
+      "reviewStatus": "approved",
+      "items": [
+        { "id": "on-mat-stock-cabinet-linear-ft", "label": "Stock cabinets (per linear foot installed)", "unit": "lf", "lowPrice": 200, "midPrice": 350, "highPrice": 550, "roomKinds": ["kitchen"], "notes": "GTA stock cabinet pricing from Home Depot, IKEA, RONA." },
+        { "id": "on-mat-semi-custom-cabinet-lf", "label": "Semi-custom cabinets (per linear foot)", "unit": "lf", "lowPrice": 450, "midPrice": 700, "highPrice": 1100, "roomKinds": ["kitchen"], "notes": "Kraftmaid, Cuisines Beauregard, Kitchen Craft." },
+        { "id": "on-mat-custom-cabinet-lf", "label": "Custom cabinets (per linear foot)", "unit": "lf", "lowPrice": 900, "midPrice": 1400, "highPrice": 2200, "roomKinds": ["kitchen"], "notes": "Local Toronto custom shops and European imports." },
+        { "id": "on-mat-quartz-countertop-sf", "label": "Quartz countertop (per sq ft installed)", "unit": "sqft", "lowPrice": 65, "midPrice": 90, "highPrice": 140, "roomKinds": ["kitchen", "bathroom"], "notes": "Caesarstone, Silestone, Cambria. Includes template, fabrication, install." },
+        { "id": "on-mat-granite-countertop-sf", "label": "Granite countertop (per sq ft installed)", "unit": "sqft", "lowPrice": 55, "midPrice": 80, "highPrice": 130, "roomKinds": ["kitchen", "bathroom"], "notes": "GTA granite market is competitive with many fabricators." },
+        { "id": "on-mat-laminate-countertop-sf", "label": "Laminate countertop (per sq ft installed)", "unit": "sqft", "lowPrice": 25, "midPrice": 40, "highPrice": 65, "roomKinds": ["kitchen", "bathroom"], "notes": "Formica, Wilsonart. Budget option." },
+        { "id": "on-mat-porcelain-tile-sf", "label": "Porcelain floor tile (per sq ft)", "unit": "sqft", "lowPrice": 3, "midPrice": 7, "highPrice": 16, "roomKinds": ["kitchen", "bathroom", "laundry"], "notes": "Standard 12x24 or 24x24 format." },
+        { "id": "on-mat-large-format-tile-sf", "label": "Large format porcelain tile (per sq ft)", "unit": "sqft", "lowPrice": 6, "midPrice": 12, "highPrice": 25, "roomKinds": ["kitchen", "bathroom"], "notes": "30x30 and larger. Higher waste factor." },
+        { "id": "on-mat-subway-tile-sf", "label": "Subway tile (per sq ft)", "unit": "sqft", "lowPrice": 2, "midPrice": 5, "highPrice": 12, "roomKinds": ["kitchen", "bathroom"], "notes": "Classic 3x6 or 4x8 formats." },
+        { "id": "on-mat-mosaic-tile-sf", "label": "Mosaic tile — accent (per sq ft)", "unit": "sqft", "lowPrice": 8, "midPrice": 18, "highPrice": 45, "roomKinds": ["kitchen", "bathroom"], "notes": "Glass, stone, or porcelain mosaic sheets." },
+        { "id": "on-mat-hardwood-floor-sf", "label": "Engineered hardwood flooring (per sq ft)", "unit": "sqft", "lowPrice": 5, "midPrice": 9, "highPrice": 16, "roomKinds": ["kitchen", "bedroom", "living-room", "office"], "notes": "5-inch wide plank, oak or maple. Installed price adds $3-5/sqft." },
+        { "id": "on-mat-lvp-floor-sf", "label": "Luxury vinyl plank (per sq ft)", "unit": "sqft", "lowPrice": 3, "midPrice": 5.50, "highPrice": 9, "roomKinds": ["kitchen", "bathroom", "laundry", "basement", "bedroom", "living-room"], "notes": "SPC core, waterproof. Popular in GTA renovations." },
+        { "id": "on-mat-laminate-floor-sf", "label": "Laminate flooring (per sq ft)", "unit": "sqft", "lowPrice": 1.50, "midPrice": 3, "highPrice": 5.50, "roomKinds": ["bedroom", "living-room", "office"], "notes": "Budget-friendly alternative to hardwood." },
+        { "id": "on-mat-kitchen-faucet", "label": "Kitchen faucet", "unit": "each", "lowPrice": 150, "midPrice": 350, "highPrice": 800, "roomKinds": ["kitchen"], "notes": "Moen, Delta, Kohler, Grohe." },
+        { "id": "on-mat-kitchen-sink-undermount", "label": "Kitchen sink (undermount stainless)", "unit": "each", "lowPrice": 200, "midPrice": 400, "highPrice": 800, "roomKinds": ["kitchen"], "notes": "Single or double bowl stainless steel." },
+        { "id": "on-mat-toilet", "label": "Toilet (standard)", "unit": "each", "lowPrice": 200, "midPrice": 400, "highPrice": 800, "roomKinds": ["bathroom"], "notes": "Toto, Kohler, American Standard." },
+        { "id": "on-mat-bathroom-vanity", "label": "Bathroom vanity (30-60 inch)", "unit": "each", "lowPrice": 300, "midPrice": 800, "highPrice": 2500, "roomKinds": ["bathroom"], "notes": "Wide range depending on size and quality." },
+        { "id": "on-mat-bathroom-faucet", "label": "Bathroom faucet", "unit": "each", "lowPrice": 100, "midPrice": 250, "highPrice": 600, "roomKinds": ["bathroom"], "notes": "Moen, Delta, Kohler, Grohe." },
+        { "id": "on-mat-shower-system", "label": "Shower system (valve + head + trim)", "unit": "each", "lowPrice": 250, "midPrice": 600, "highPrice": 1500, "roomKinds": ["bathroom"], "notes": "Pressure-balanced valve required by OBC." },
+        { "id": "on-mat-bathtub-alcove", "label": "Bathtub (alcove, acrylic)", "unit": "each", "lowPrice": 250, "midPrice": 500, "highPrice": 1200, "roomKinds": ["bathroom"], "notes": "60-inch alcove tub, standard." },
+        { "id": "on-mat-freestanding-tub", "label": "Freestanding bathtub", "unit": "each", "lowPrice": 800, "midPrice": 2000, "highPrice": 5000, "roomKinds": ["bathroom"], "notes": "Premium option for larger bathrooms." },
+        { "id": "on-mat-glass-shower-door", "label": "Glass shower door/enclosure", "unit": "each", "lowPrice": 600, "midPrice": 1400, "highPrice": 3500, "roomKinds": ["bathroom"], "notes": "Frameless glass enclosures are most popular in the GTA." },
+        { "id": "on-mat-waterproofing-membrane-sf", "label": "Waterproofing membrane (per sq ft)", "unit": "sqft", "lowPrice": 2, "midPrice": 4, "highPrice": 7, "roomKinds": ["bathroom"], "notes": "Schluter DITRA/KERDI, Laticrete Hydro Ban, RedGard." },
+        { "id": "on-mat-paint-gallon", "label": "Interior paint (per gallon)", "unit": "gallon", "lowPrice": 35, "midPrice": 55, "highPrice": 85, "roomKinds": ["kitchen", "bathroom", "bedroom", "living-room", "office"], "notes": "Benjamin Moore, Sherwin-Williams, Dulux." },
+        { "id": "on-mat-drywall-sheet", "label": "Drywall sheet (4x8, 1/2 inch)", "unit": "sheet", "lowPrice": 14, "midPrice": 18, "highPrice": 25, "roomKinds": ["kitchen", "bathroom", "basement", "bedroom", "living-room"], "notes": "Standard drywall. Moisture-resistant for wet areas." },
+        { "id": "on-mat-recessed-light", "label": "Recessed LED light (4-6 inch)", "unit": "each", "lowPrice": 25, "midPrice": 50, "highPrice": 100, "roomKinds": ["kitchen", "bathroom", "basement", "bedroom", "living-room"], "notes": "LED wafer lights are most common in GTA renovations." },
+        { "id": "on-mat-under-cabinet-light", "label": "Under-cabinet LED lighting (per linear ft)", "unit": "lf", "lowPrice": 15, "midPrice": 30, "highPrice": 60, "roomKinds": ["kitchen"], "notes": "LED strip or puck lights." },
+        { "id": "on-mat-pendant-light", "label": "Pendant light fixture", "unit": "each", "lowPrice": 50, "midPrice": 150, "highPrice": 500, "roomKinds": ["kitchen", "bathroom", "living-room"], "notes": "Decorative pendant for island or vanity." },
+        { "id": "on-mat-interior-door", "label": "Interior door (prehung)", "unit": "each", "lowPrice": 120, "midPrice": 250, "highPrice": 500, "roomKinds": ["bathroom", "bedroom", "office"], "notes": "Hollow-core to solid-core options." },
+        { "id": "on-mat-baseboard-lf", "label": "Baseboard trim (per linear ft)", "unit": "lf", "lowPrice": 2, "midPrice": 4, "highPrice": 8, "roomKinds": ["kitchen", "bathroom", "bedroom", "living-room", "office"], "notes": "MDF or solid wood profiles." },
+        { "id": "on-mat-disposal-bin-day", "label": "Waste disposal bin (per day)", "unit": "day", "lowPrice": 300, "midPrice": 450, "highPrice": 650, "roomKinds": ["kitchen", "bathroom", "basement"], "notes": "12-20 yard bin rental in the GTA. Pricing varies by city and disposal type." }
+      ]
+    }
+  ]
+}

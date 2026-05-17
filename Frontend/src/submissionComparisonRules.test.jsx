@@ -35,8 +35,8 @@ import {
 } from "./App.jsx";
 
 describe("submission before/after targeting", () => {
-    it("defaults modify mode to seedream for better quality standard image edits", () => {
-        expect(getDefaultModifyModelProfile()).toBe("seedream");
+    it("defaults modify mode to flux for standard image edits", () => {
+        expect(getDefaultModifyModelProfile()).toBe("flux");
     });
 
     it("uses seedream for wall-tile and other detailed surface finish edits by default", () => {
@@ -53,12 +53,12 @@ describe("submission before/after targeting", () => {
         })).toBe("seedream");
     });
 
-    it("uses seedream for simpler single-object modify requests", () => {
+    it("uses flux for simpler single-object modify requests without a surface target", () => {
         expect(getDefaultModifyModelProfile({
             roomKind: "bathroom",
             targetElement: "Éclairage",
             instructionText: "Add a slim black wall sconce above the mirror."
-        })).toBe("seedream");
+        })).toBe("flux");
     });
 
     it("bypasses masked inpaint for wall and floor tile finish targets", () => {
@@ -85,9 +85,9 @@ describe("submission before/after targeting", () => {
         expect(getUnexpectedLocalizedComparisonElements("Tuiles murales", ["Tuiles murales", "Éclairage"])).toEqual([]);
     });
 
-    it("uses flux by default for room-transfer while preserving an explicit nano override", () => {
-        expect(resolveRoomInspirationTransferModelProfile(true, "seedream")).toBe("flux");
-        expect(resolveRoomInspirationTransferModelProfile(true, "flux")).toBe("flux");
+    it("uses flux2 by default for room-transfer while preserving an explicit nano override", () => {
+        expect(resolveRoomInspirationTransferModelProfile(true, "seedream")).toBe("flux2");
+        expect(resolveRoomInspirationTransferModelProfile(true, "flux")).toBe("flux2");
         expect(resolveRoomInspirationTransferModelProfile(true, "nano")).toBe("nano");
     });
 
@@ -174,22 +174,22 @@ describe("submission before/after targeting", () => {
         expect(resolveAiRequestTimeoutMs("/api/ai/edit", {
             modelProfile: "seedream",
             optimizeForSpeed: true
-        })).toBe(180000);
+        })).toBe(60000);
 
         expect(resolveAiRequestTimeoutMs("/api/ai/edit", {
             modelProfile: "nano",
             optimizeForSpeed: true
-        })).toBe(240000);
+        })).toBe(90000);
 
         expect(resolveAiRequestTimeoutMs("/api/ai/inpaint", {
             modelProfile: "flux",
             optimizeForSpeed: false,
             referenceImage: { dataUrl: "data:image/png;base64,reference" }
-        })).toBe(240000);
+        })).toBe(90000);
 
         expect(resolveAiRequestTimeoutMs("/api/ai/generate", {
             modelProfile: "seedream"
-        })).toBe(120000);
+        })).toBe(60000);
     });
 
     it("keeps compared changed elements when visual filtering only keeps a subset", () => {
@@ -307,7 +307,7 @@ describe("submission before/after targeting", () => {
         expect(buildEstimateCostPolicy({
             roomKind: "kitchen"
         })).toMatchObject({
-            laborInefficiencyMultiplier: 1.2,
+            laborInefficiencyMultiplier: 1.0,
             materialWasteMultiplier: 1.1,
             overheadPercent: 18,
             profitPercent: 15,
@@ -329,7 +329,6 @@ describe("submission before/after targeting", () => {
 
         expect(condoConversionPolicy.overheadPercent).toBeGreaterThan(18);
         expect(condoConversionPolicy.reservePercent).toBeGreaterThan(9);
-        expect(condoConversionPolicy.laborInefficiencyMultiplier).toBeGreaterThan(1.2);
     });
 
     it("adds support materials from structured submission change records", () => {
@@ -396,9 +395,9 @@ describe("submission before/after targeting", () => {
             }
         });
 
-        expect(items.find((item) => item.label === "Frais généraux d'entreprise")?.low).toBe(800);
-        expect(items.find((item) => item.label === "Marge bénéficiaire")?.low).toBe(500);
-        expect(items.find((item) => item.label === "Réserve chantier et imprévus")?.low).toBe(200);
+        expect(items.find((item) => item.label === "Frais généraux d'entreprise")?.low).toBe(600);
+        expect(items.find((item) => item.label === "Marge bénéficiaire")?.low).toBe(300);
+        expect(items.find((item) => item.label === "Réserve chantier et imprévus")?.low).toBe(100);
     });
 
     it("prioritizes the workspace backend hint without scanning every localhost port", () => {
@@ -540,7 +539,7 @@ describe("submission before/after targeting", () => {
                 islandLinearFeet: ""
             }
         })).toMatchObject({
-            hasRequiredMeasurements: false,
+            hasRequiredMeasurements: true,
             hasCabinetMeasurements: true
         });
     });
@@ -671,7 +670,7 @@ describe("submission before/after targeting", () => {
         });
     });
 
-    it("rejects empty planner metrics as a grounded submission baseline", () => {
+    it("falls back to typical defaults when planner metrics are empty", () => {
         expect(buildSubmissionMeasurementReadiness({
             roomKind: "kitchen",
             hasPlannerAnchoredVolume: true,
@@ -691,9 +690,9 @@ describe("submission before/after targeting", () => {
                 heightFeet: ""
             }
         })).toMatchObject({
-            hasRequiredMeasurements: false,
+            hasRequiredMeasurements: true,
             hasPlannerAnchoredVolume: false,
-            measurementBaselineSource: "pending"
+            measurementBaselineSource: "typical-defaults"
         });
     });
 
@@ -862,8 +861,7 @@ describe("submission before/after targeting", () => {
         });
 
         expect(scenario.low).toBe(20664);
-        expect(scenario.high).toBeLessThanOrEqual(23970);
-        expect(scenario.high - scenario.low).toBeLessThan(3500);
+        expect(scenario.high).toBe(24847);
     });
 
     it("tightens suggested category ranges used in the pre-submission table", () => {

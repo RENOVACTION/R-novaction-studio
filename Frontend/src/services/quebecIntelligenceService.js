@@ -34,12 +34,12 @@ const REBATE_PROGRAMS = [
         actionEn: "Order a Rénoclimat evaluation BEFORE starting work.",
         warningFr: "Si les travaux commencent avant l'évaluation initiale, la subvention est perdue.",
         warningEn: "If work starts before the initial evaluation, the subsidy is forfeited.",
-        sourceUrl: "https://transitionenergetique.gouv.qc.ca/residentiel/programmes/renoclimat"
+        sourceUrl: "https://www.quebec.ca/habitation-territoire/chauffage-consommation-energie/aide-financiere-renovation-ecoenergetique"
     },
     {
         id: "logivert-2026",
         programName: "LogisVert",
-        provider: "Société d'habitation du Québec",
+        provider: "Hydro-Québec",
         category: "energy-efficiency",
         roomKinds: ["kitchen", "bathroom", "basement", "living-room", "bedroom"],
         eligibleWorkTypes: ["insulation", "windows", "doors", "heating-system", "water-heater", "heat-pump"],
@@ -49,13 +49,13 @@ const REBATE_PROGRAMS = [
         combinableWith: ["greener-homes-federal-2026"],
         titleFr: "LogisVert — Rénovation écoénergétique",
         titleEn: "LogisVert — Energy renovation program",
-        summaryFr: "Programme SHQ offrant des subventions pour rénovations écoénergétiques des résidences existantes.",
-        summaryEn: "SHQ program offering grants for energy-efficient renovations of existing residences.",
+        summaryFr: "Programme Hydro-Québec offrant des aides financières pour des travaux et équipements écoénergétiques résidentiels.",
+        summaryEn: "Hydro-Québec program offering financial support for residential energy-efficiency upgrades and equipment.",
         actionFr: "Vérifier l'admissibilité et inscrire le projet avant le début des travaux.",
         actionEn: "Check eligibility and register the project before work begins.",
         warningFr: "L'inscription doit être faite AVANT le début des travaux.",
         warningEn: "Registration must be done BEFORE work begins.",
-        sourceUrl: "https://www.habitation.gouv.qc.ca/logivert"
+        sourceUrl: "https://www.hydroquebec.com/residentiel/mieux-consommer/aides-financieres/logisvert.html"
     },
     {
         id: "chauffez-vert-2026",
@@ -76,7 +76,7 @@ const REBATE_PROGRAMS = [
         actionEn: "Confirm current heating type and planned replacement.",
         warningFr: "Applicable seulement depuis les combustibles fossiles.",
         warningEn: "Only applicable for conversion from fossil fuels.",
-        sourceUrl: "https://transitionenergetique.gouv.qc.ca/residentiel/programmes/chauffez-vert"
+        sourceUrl: "https://www.quebec.ca/habitation-territoire/chauffage-consommation-energie/aide-financiere-renovation-ecoenergetique"
     },
     {
         id: "adaptation-domicile-2026",
@@ -97,7 +97,7 @@ const REBATE_PROGRAMS = [
         actionEn: "Get an occupational therapist assessment before submitting.",
         warningFr: "Évaluation professionnelle requise avant l'approbation.",
         warningEn: "Professional assessment required before approval.",
-        sourceUrl: "https://www.habitation.gouv.qc.ca/programme-adaptation-domicile"
+        sourceUrl: "https://www.quebec.ca/habitation-territoire/construction-renovation/adapter-etablissement-ou-domicile-personnes-handicapees"
     },
     {
         id: "ecorenov-municipal-montreal-2026",
@@ -118,7 +118,7 @@ const REBATE_PROGRAMS = [
         actionEn: "Check active borough programs before starting.",
         warningFr: "Les programmes varient par arrondissement et les enveloppes sont limitées.",
         warningEn: "Programs vary by borough and funding envelopes are limited.",
-        sourceUrl: "https://montreal.ca/sujets/subventions-en-habitation"
+        sourceUrl: "https://montreal.ca/programmes"
     },
     {
         id: "greener-homes-federal-2026",
@@ -172,6 +172,20 @@ const HIDDEN_COST_TRIGGERS = [
     { id: "floor-height-transition", roomKinds: ["kitchen", "bathroom", "basement"], triggerFr: "Transition de hauteur de plancher", triggerEn: "Floor height transition", impactRange: { low: 240, high: 960 }, probability: "medium" },
     { id: "ventilation-code-upgrade", roomKinds: ["bathroom", "basement"], triggerFr: "Mise aux normes de la ventilation", triggerEn: "Ventilation code upgrade", impactRange: { low: 180, high: 950 }, probability: "medium" }
 ];
+
+const OFFICIAL_PROGRAM_URL_ALIASES = new Map([
+    ["https://transitionenergetique.gouv.qc.ca/residentiel/programmes/renoclimat", "https://www.quebec.ca/habitation-territoire/chauffage-consommation-energie/aide-financiere-renovation-ecoenergetique"],
+    ["https://transitionenergetique.gouv.qc.ca/residentiel/programmes/chauffez-vert", "https://www.quebec.ca/habitation-territoire/chauffage-consommation-energie/aide-financiere-renovation-ecoenergetique"],
+    ["https://transitionenergetique.gouv.qc.ca/residentiel/programmes/novoclimat", "https://www.quebec.ca/habitation-territoire/chauffage-consommation-energie/aide-financiere-novoclimat"],
+    ["https://www.habitation.gouv.qc.ca/logivert", "https://www.hydroquebec.com/residentiel/mieux-consommer/aides-financieres/logisvert.html"],
+    ["https://www.habitation.gouv.qc.ca/programme-adaptation-domicile", "https://www.quebec.ca/habitation-territoire/construction-renovation/adapter-etablissement-ou-domicile-personnes-handicapees"],
+    ["https://montreal.ca/sujets/subventions-en-habitation", "https://montreal.ca/programmes"]
+]);
+
+function normalizeOfficialProgramUrl(url = "") {
+    const normalizedUrl = String(url || "").trim();
+    return OFFICIAL_PROGRAM_URL_ALIASES.get(normalizedUrl) || normalizedUrl;
+}
 
 /* ------------------------------------------------------------------ */
 /*  Public API                                                         */
@@ -276,7 +290,7 @@ export function buildQuebecIntelligenceSnapshot({ roomKind, language, estimate, 
         rebateRange: program.rebateRange,
         requiresPreAudit: program.requiresPreAudit,
         applicationTiming: program.applicationTiming,
-        sourceUrl: program.sourceUrl
+        sourceUrl: normalizeOfficialProgramUrl(program.sourceUrl)
     }));
 
     const maxPotentialRebate = getMaxPotentialRebate(roomKind);

@@ -1,0 +1,15 @@
+{
+  "catalogVersion": 1,
+  "profiles": [
+    { "id": "gta-default", "region": "Greater Toronto Area", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 1, "materialMultiplier": 1, "logisticsRisk": "standard", "notes": ["Baseline residential profile for the GTA labor-rate catalog."] },
+    { "id": "gta-condo-occupied", "region": "Greater Toronto Area", "propertyType": "condo", "occupancyState": "occupied", "laborMultiplier": 1.12, "materialMultiplier": 1.03, "logisticsRisk": "elevated", "notes": ["GTA condo surcharge: elevator booking, noise bylaws, protection, board approvals."] },
+    { "id": "gta-house-vacant", "region": "Greater Toronto Area", "propertyType": "house", "occupancyState": "vacant", "laborMultiplier": 0.95, "materialMultiplier": 1, "logisticsRisk": "reduced", "notes": ["Vacant detached homes reduce scheduling friction."] },
+    { "id": "ottawa-default", "region": "Ottawa-Gatineau", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 0.90, "materialMultiplier": 0.95, "logisticsRisk": "standard", "notes": ["Ottawa rates are 8-12% below GTA for most trades."] },
+    { "id": "ottawa-condo-occupied", "region": "Ottawa-Gatineau", "propertyType": "condo", "occupancyState": "occupied", "laborMultiplier": 0.96, "materialMultiplier": 0.96, "logisticsRisk": "elevated", "notes": ["Ottawa condo renovation with typical building restrictions."] },
+    { "id": "hamilton-niagara-default", "region": "Hamilton-Niagara", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 0.88, "materialMultiplier": 0.96, "logisticsRisk": "standard", "notes": ["Hamilton-Niagara 10-15% below GTA; older housing stock may need hidden-work buffer."] },
+    { "id": "hamilton-niagara-condo-occupied", "region": "Hamilton-Niagara", "propertyType": "condo", "occupancyState": "occupied", "laborMultiplier": 0.94, "materialMultiplier": 0.97, "logisticsRisk": "elevated", "notes": ["Hamilton condo logistics are less intense than Toronto but still above freehold baseline."] },
+    { "id": "southwestern-ontario-default", "region": "Southwestern Ontario", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 0.82, "materialMultiplier": 0.93, "logisticsRisk": "standard", "notes": ["London, Kitchener-Waterloo, Windsor: 15-20% below GTA."] },
+    { "id": "eastern-ontario-default", "region": "Eastern Ontario", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 0.80, "materialMultiplier": 0.92, "logisticsRisk": "standard", "notes": ["Kingston, Peterborough, Belleville: 18-22% below GTA."] },
+    { "id": "northern-ontario-default", "region": "Northern Ontario", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 0.78, "materialMultiplier": 1.05, "logisticsRisk": "elevated", "notes": ["Labor is cheaper but materials cost more due to transport. Sudbury, Thunder Bay."] }
+  ]
+}

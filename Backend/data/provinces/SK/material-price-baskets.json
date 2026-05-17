@@ -1,0 +1,27 @@
+{
+  "catalogVersion": 1,
+  "datasetLabel": "Saskatchewan material price baskets — residential renovation 2025-2026",
+  "activeBasketId": "saskatoon-2025-2026-default",
+  "baskets": [{ "id": "saskatoon-2025-2026-default", "label": "Saskatoon 2025-2026 Default", "region": "Saskatoon", "currency": "CAD", "effectiveDate": "2025-01-01", "validThrough": "2026-06-30", "sourceLabel": "Residential benchmarks Saskatoon 2025-2026", "rightsStatus": "internal-use", "reviewStatus": "approved", "items": [
+    { "id": "sk-mat-stock-cabinet-lf", "label": "Stock cabinets (per linear foot installed)", "unit": "lf", "lowPrice": 155, "midPrice": 280, "highPrice": 460, "roomKinds": ["kitchen"], "notes": "Saskatoon stock cabinet market." },
+    { "id": "sk-mat-semi-custom-cabinet-lf", "label": "Semi-custom cabinets (per linear foot)", "unit": "lf", "lowPrice": 350, "midPrice": 580, "highPrice": 920, "roomKinds": ["kitchen"] },
+    { "id": "sk-mat-custom-cabinet-lf", "label": "Custom cabinets (per linear foot)", "unit": "lf", "lowPrice": 700, "midPrice": 1150, "highPrice": 1800, "roomKinds": ["kitchen"] },
+    { "id": "sk-mat-quartz-countertop-sf", "label": "Quartz countertop (per sq ft installed)", "unit": "sqft", "lowPrice": 48, "midPrice": 72, "highPrice": 115, "roomKinds": ["kitchen", "bathroom"] },
+    { "id": "sk-mat-granite-countertop-sf", "label": "Granite countertop (per sq ft installed)", "unit": "sqft", "lowPrice": 42, "midPrice": 65, "highPrice": 105, "roomKinds": ["kitchen", "bathroom"] },
+    { "id": "sk-mat-porcelain-tile-sf", "label": "Porcelain floor tile (per sq ft)", "unit": "sqft", "lowPrice": 3, "midPrice": 5.50, "highPrice": 12, "roomKinds": ["kitchen", "bathroom", "laundry"] },
+    { "id": "sk-mat-subway-tile-sf", "label": "Subway tile (per sq ft)", "unit": "sqft", "lowPrice": 2, "midPrice": 4.75, "highPrice": 11, "roomKinds": ["kitchen", "bathroom"] },
+    { "id": "sk-mat-lvp-floor-sf", "label": "Luxury vinyl plank (per sq ft)", "unit": "sqft", "lowPrice": 2.50, "midPrice": 4.25, "highPrice": 7.50, "roomKinds": ["kitchen", "bathroom", "laundry", "basement", "bedroom", "living-room"] },
+    { "id": "sk-mat-hardwood-floor-sf", "label": "Engineered hardwood flooring (per sq ft)", "unit": "sqft", "lowPrice": 3.75, "midPrice": 6.50, "highPrice": 11, "roomKinds": ["kitchen", "bedroom", "living-room"] },
+    { "id": "sk-mat-kitchen-faucet", "label": "Kitchen faucet", "unit": "each", "lowPrice": 120, "midPrice": 280, "highPrice": 650, "roomKinds": ["kitchen"] },
+    { "id": "sk-mat-kitchen-sink", "label": "Kitchen sink (undermount stainless)", "unit": "each", "lowPrice": 165, "midPrice": 340, "highPrice": 650, "roomKinds": ["kitchen"] },
+    { "id": "sk-mat-toilet", "label": "Toilet (standard)", "unit": "each", "lowPrice": 160, "midPrice": 330, "highPrice": 660, "roomKinds": ["bathroom"] },
+    { "id": "sk-mat-bathroom-vanity", "label": "Bathroom vanity (30-60 inch)", "unit": "each", "lowPrice": 230, "midPrice": 600, "highPrice": 1800, "roomKinds": ["bathroom"] },
+    { "id": "sk-mat-shower-system", "label": "Shower system (valve + head + trim)", "unit": "each", "lowPrice": 205, "midPrice": 460, "highPrice": 1180, "roomKinds": ["bathroom"] },
+    { "id": "sk-mat-bathtub-alcove", "label": "Bathtub (alcove, acrylic)", "unit": "each", "lowPrice": 220, "midPrice": 450, "highPrice": 1000, "roomKinds": ["bathroom"] },
+    { "id": "sk-mat-glass-shower-door", "label": "Glass shower door/enclosure", "unit": "each", "lowPrice": 520, "midPrice": 1200, "highPrice": 2800, "roomKinds": ["bathroom"] },
+    { "id": "sk-mat-paint-gallon", "label": "Interior paint (per gallon)", "unit": "gallon", "lowPrice": 31, "midPrice": 48, "highPrice": 76, "roomKinds": ["kitchen", "bathroom", "bedroom", "living-room"] },
+    { "id": "sk-mat-drywall-sheet", "label": "Drywall sheet (4x8, 1/2 inch)", "unit": "sheet", "lowPrice": 12, "midPrice": 16, "highPrice": 21, "roomKinds": ["kitchen", "bathroom", "basement", "bedroom", "living-room"] },
+    { "id": "sk-mat-recessed-light", "label": "Recessed LED light (4-6 inch)", "unit": "each", "lowPrice": 20, "midPrice": 42, "highPrice": 85, "roomKinds": ["kitchen", "bathroom", "basement", "bedroom", "living-room"] },
+    { "id": "sk-mat-disposal-bin-day", "label": "Waste disposal bin (per day)", "unit": "day", "lowPrice": 220, "midPrice": 340, "highPrice": 500, "roomKinds": ["kitchen", "bathroom", "basement"] }
+  ]}]
+}

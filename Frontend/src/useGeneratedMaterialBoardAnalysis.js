@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useRef } from "react";
 
 import {
-    shouldRefreshGeneratedMaterialBoardAnalysis,
     shouldRunAutomaticPostGenerationAnalysis
 } from "./analysisProviderPolicy.js";
 
 const MATERIAL_BOARD_ANALYSIS_REQUEST_TIMEOUT_MS = 20000;
 
-function buildGeneratedMaterialBoardAutoRefreshKey({ imageUrl = "", roomKind = "", preferredVisionProvider = "" } = {}) {
+function buildGeneratedMaterialBoardAutoRefreshKey({ imageUrl = "", roomKind = "" } = {}) {
     return [
         String(imageUrl || "").trim(),
-        String(roomKind || "").trim().toLowerCase(),
-        String(preferredVisionProvider || "").trim().toLowerCase()
+        String(roomKind || "").trim().toLowerCase()
     ].join("::");
 }
 
@@ -118,6 +116,10 @@ export function useGeneratedMaterialBoardAnalysis({
     ]);
 
     useEffect(() => {
+        if (document.hidden) {
+            return;
+        }
+
         if (!generationResult?.imageUrl) {
             return;
         }
@@ -133,26 +135,16 @@ export function useGeneratedMaterialBoardAnalysis({
             return;
         }
 
-        const materialBoardRouting = aiInfo?.configuration?.providerRouting?.materialBoardAnalysis || null;
-        const preferredVisionProvider = String(materialBoardRouting?.preferredProvider || aiInfo?.configuration?.preferredVisionProvider || "").trim().toLowerCase();
-        const currentMaterialBoardProvider = String(generationResult?.materialBoardProvider || generationResult?.requestSummary?.materialBoardProvider || "").trim().toLowerCase();
-        const autoRefreshKey = buildGeneratedMaterialBoardAutoRefreshKey({
-            imageUrl: generationResult.imageUrl,
-            roomKind: generationRoomKind,
-            preferredVisionProvider
-        });
-        const shouldRefreshMaterialBoard = shouldRefreshGeneratedMaterialBoardAnalysis({
-            preferredVisionProvider,
-            currentMaterialBoardProvider,
-            visionFallbacksEnabled: aiInfo?.configuration?.visionFallbacksEnabled !== false,
-            visionProviderCandidates: materialBoardRouting?.providerCandidates || aiInfo?.configuration?.visionProviderCandidates,
-            materialBoard: generationResult?.materialBoard,
-            materialBoardValidation: generationResult?.materialBoardValidation
-        });
+        const hasMaterialBoard = Array.isArray(generationResult?.materialBoard) && generationResult.materialBoard.length > 0;
 
-        if (!shouldRefreshMaterialBoard) {
+        if (hasMaterialBoard) {
             return;
         }
+
+        const autoRefreshKey = buildGeneratedMaterialBoardAutoRefreshKey({
+            imageUrl: generationResult.imageUrl,
+            roomKind: generationRoomKind
+        });
 
         if (attemptedAutoRefreshKeysRef.current.has(autoRefreshKey)) {
             return;
@@ -162,18 +154,11 @@ export function useGeneratedMaterialBoardAnalysis({
 
         void analyzeGeneratedImageMaterialBoard(generationResult.imageUrl, generationResult.roomKind || targetRoomKind);
     }, [
-        aiInfo?.configuration?.providerRouting?.materialBoardAnalysis?.preferredProvider,
-        aiInfo?.configuration?.providerRouting?.materialBoardAnalysis?.providerCandidates,
-        aiInfo?.configuration?.preferredVisionProvider,
-        aiInfo?.configuration?.visionFallbacksEnabled,
-        aiInfo?.configuration?.visionProviderCandidates,
         analyzeGeneratedImageMaterialBoard,
         createDefaultMaterialBoardLockState,
         generationResult?.imageUrl,
         generationResult?.materialBoard,
-        generationResult?.materialBoardProvider,
-        generationResult?.materialBoardValidation,
-        generationResult?.requestSummary?.materialBoardProvider,
+        generationResult?.mode,
         generationResult?.roomKind,
         materialBoardLocksByRoom,
         targetRoomKind

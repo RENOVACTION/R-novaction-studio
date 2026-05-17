@@ -3,7 +3,7 @@ export const PLANNER_VISUAL_MODE_OPTIONS = Object.freeze([
     { id: "schematic", labelFr: "Schema", labelEn: "Schematic" }
 ]);
 
-export const PLANNER_PRESENTATION_ORBIT = Object.freeze({ yaw: -0.56, pitch: 0.24, zoom: 1.24 });
+export const PLANNER_PRESENTATION_ORBIT = Object.freeze({ yaw: -0.56, pitch: 0.34, zoom: 1.38 });
 export const PLANNER_SCHEMATIC_ORBIT = Object.freeze({ yaw: 0, pitch: 0.22, zoom: 1.12 });
 
 export function normalizePlannerVisualMode(value = "") {
@@ -32,6 +32,8 @@ export function getPlannerVisualModeConfig(value = "") {
             openingGlassOpacity: 0.22,
             wallOpacity: 0.98,
             cutawayWallOpacity: 0.24,
+            cutawayCeilingOpacity: 0.18,
+            cutawayCeilingEdgeOpacityMultiplier: 0.28,
             cutawayOpeningOpacityMultiplier: 0.18,
             cutawayWallEdgeOpacityMultiplier: 0.3,
             cutawayThreshold: -0.08,
@@ -45,12 +47,12 @@ export function getPlannerVisualModeConfig(value = "") {
         id: "presentation",
         showGrid: false,
         showBaseboards: true,
-        showCeiling: false,
-        background: 0xf8f3eb,
-        fog: 0xf3ede4,
-        toneMappingExposure: 1.12,
-        cameraRadiusScale: 0.92,
-        targetYFactor: 0.39,
+        showCeiling: true,
+        background: 0xeae3d8,
+        fog: 0xeae3d8,
+        toneMappingExposure: 1.18,
+        cameraRadiusScale: 0.82,
+        targetYFactor: 0.42,
         fov: 43,
         gridPrimaryOpacity: 0.04,
         gridSecondaryOpacity: 0.02,
@@ -59,6 +61,8 @@ export function getPlannerVisualModeConfig(value = "") {
         openingGlassOpacity: 0.46,
         wallOpacity: 1,
         cutawayWallOpacity: 0.14,
+        cutawayCeilingOpacity: 0.14,
+        cutawayCeilingEdgeOpacityMultiplier: 0.22,
         cutawayOpeningOpacityMultiplier: 0.12,
         cutawayWallEdgeOpacityMultiplier: 0.14,
         cutawayThreshold: -0.08,

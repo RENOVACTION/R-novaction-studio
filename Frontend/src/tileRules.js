@@ -30,10 +30,10 @@ export function getTilePatternFamily(styleValue = "") {
 export function getTilePatternRate(patternFamily = "straight", createCostRange) {
     const patternRateMap = {
         straight: createCostRange(8, 14),
-        offset: createCostRange(10, 16),
-        diagonal: createCostRange(12, 20),
-        chevron: createCostRange(20, 35),
-        complex: createCostRange(25, 45)
+        offset: createCostRange(9, 16),
+        diagonal: createCostRange(10, 18),
+        chevron: createCostRange(14, 25),
+        complex: createCostRange(16, 30)
     };
 
     return patternRateMap[patternFamily] || patternRateMap.straight;
@@ -64,10 +64,10 @@ export function getTileMaterialFamily(formatValue = "") {
 export function getTileMaterialInstallRate(materialFamily = "standard", createCostRange) {
     const materialRateMap = {
         standard: createCostRange(8, 14),
-        porcelain: createCostRange(10, 18),
-        mosaic: createCostRange(18, 35),
-        "natural-stone": createCostRange(20, 40),
-        "large-format": createCostRange(25, 45)
+        porcelain: createCostRange(9, 16),
+        mosaic: createCostRange(10, 18),
+        "natural-stone": createCostRange(12, 22),
+        "large-format": createCostRange(14, 25)
     };
 
     return materialRateMap[materialFamily] || materialRateMap.standard;
@@ -80,19 +80,19 @@ export function getTilePlacementInstallRate(placementType, materialFamily = "sta
 
     if (placementType === "shower-wall") {
         if (materialFamily === "mosaic") {
-            return createCostRange(25, 45);
+            return createCostRange(12, 22);
         }
 
         if (materialFamily === "natural-stone") {
-            return createCostRange(25, 50);
+            return createCostRange(14, 25);
         }
 
-        return createCostRange(25, 40);
+        return createCostRange(10, 18);
     }
 
     if (placementType === "floor") {
         if (materialFamily === "large-format") {
-            return createCostRange(25, 45);
+            return createCostRange(14, 25);
         }
 
         if (materialFamily === "porcelain") {
@@ -244,7 +244,7 @@ export function estimateKitchenBacksplashProject({ plan, roomSelections, counter
     };
 }
 
-export function estimateBathroomTileProject({ plan, roomSelections, manualMeasurements = null, helpers }) {
+export function estimateBathroomTileProject({ plan, roomSelections, manualMeasurements = null, resolvedRoomMetrics = null, helpers }) {
     const {
         createCostRange,
         getPlanMetrics,
@@ -260,9 +260,32 @@ export function estimateBathroomTileProject({ plan, roomSelections, manualMeasur
     const effectiveArea = metrics.areaSqFt > 0 ? metrics.areaSqFt : 75;
     const normalizedManualState = normalizeTileMeasurementRoomState(manualMeasurements || {}, "bathroom");
     const hasManualMeasurements = hasManualTileMeasurements(normalizedManualState, "bathroom");
-    const wallAreaHeuristic = Math.max(Math.round(effectiveArea * 1.8), 60);
-    const floorAreaHeuristic = Math.max(Math.round(effectiveArea * 1.05), 30);
-    const showerWallAreaHeuristic = Math.min(Math.max(Math.round(effectiveArea * 1.15), 45), wallAreaHeuristic);
+
+    /* ── Real surface calculation from resolved room metrics ── */
+    const hasResolvedWallSurface = resolvedRoomMetrics && resolvedRoomMetrics.wallSurfaceSqFt > 0;
+    const roomHeightFeet = (resolvedRoomMetrics && resolvedRoomMetrics.heightFeet > 0) ? resolvedRoomMetrics.heightFeet : 8;
+    const doors = Array.isArray(plan?.doors) ? plan.doors : [];
+    const windows = Array.isArray(plan?.windows) ? plan.windows : [];
+    /* ── Deduct real drawn opening areas from wall surface ── */
+    const doorHeightFeet = Math.min(roomHeightFeet - 0.2, 7);
+    const windowHeightFeet = Math.min(roomHeightFeet - 0.6, 3.2);
+    const doorDeductionSqFt = doors.reduce((sum, d) => sum + (Number(d.lengthFeet) || 3) * doorHeightFeet, 0);
+    const windowDeductionSqFt = windows.reduce((sum, w) => sum + (Number(w.lengthFeet) || 3) * windowHeightFeet, 0);
+    const grossWallSurfaceSqFt = hasResolvedWallSurface ? resolvedRoomMetrics.wallSurfaceSqFt : 0;
+    const netWallSurfaceSqFt = hasResolvedWallSurface
+        ? Math.max(grossWallSurfaceSqFt - doorDeductionSqFt - windowDeductionSqFt, 40)
+        : 0;
+    const resolvedFloorSqFt = (resolvedRoomMetrics && resolvedRoomMetrics.areaSqFt > 0)
+        ? resolvedRoomMetrics.areaSqFt
+        : 0;
+
+    const wallAreaHeuristic = hasResolvedWallSurface
+        ? netWallSurfaceSqFt
+        : Math.max(Math.round(effectiveArea * 1.8), 60);
+    const floorAreaHeuristic = resolvedFloorSqFt > 0
+        ? resolvedFloorSqFt
+        : Math.max(Math.round(effectiveArea * 1.05), 30);
+    const showerWallAreaHeuristic = Math.min(Math.max(Math.round(wallAreaHeuristic * 0.55), 45), wallAreaHeuristic);
     const hasManualWallArea = normalizedManualState.useManual && parsePositiveFeetField(normalizedManualState.wallAreaSqFt) > 0;
     const hasManualFloorArea = normalizedManualState.useManual && parsePositiveFeetField(normalizedManualState.floorAreaSqFt) > 0;
     const hasManualShowerWallArea = normalizedManualState.useManual && parsePositiveFeetField(normalizedManualState.showerWallAreaSqFt) > 0;
@@ -327,7 +350,7 @@ export function estimateBathroomTileProject({ plan, roomSelections, manualMeasur
         scaleCostRange(wallInstallRate, remainingWallAreaSqFt),
         scaleCostRange(floorInstallRate, floorAreaSqFt)
     ]);
-    const waterproofingRange = scaleCostRange(createCostRange(10, 18), showerWallAreaSqFt);
+    const waterproofingRange = scaleCostRange(createCostRange(3, 8), showerWallAreaSqFt);
     const antiFractureRange = antiFractureEnabled ? scaleCostRange(createCostRange(2, 4), floorAreaSqFt) : createCostRange(0, 0);
     const floorLevelingRange = floorLevelingEnabled ? scaleCostRange(createCostRange(2, 6), floorAreaSqFt) : createCostRange(0, 0);
     const heatedFloorRange = heatedFloorEnabled ? scaleCostRange(createCostRange(3, 6), heatedFloorAreaSqFt) : createCostRange(0, 0);

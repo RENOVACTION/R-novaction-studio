@@ -1,0 +1,8 @@
+{
+  "catalogVersion": 1, "province": "MB",
+  "playbooks": [
+    { "id": "mb-milestone-payment", "title": "Milestone payment schedule — Manitoba", "category": "payment-structure", "summary": "Manitoba follows The Builders' Liens Act. Recommended: 10% deposit, 30% rough-in, 30% substantial completion, 30% final minus holdback. Statutory holdback: 7.5% for 40 days per Manitoba Builders' Liens Act.", "holdback": { "percentage": 7.5, "durationDays": 40, "statute": "Manitoba Builders' Liens Act" }, "confidenceLabel": "high" },
+    { "id": "mb-fixed-price-quote", "title": "Fixed-price quotation — Manitoba", "category": "quotation-format", "summary": "Include GST (5%) + PST (7%) = 12% combined. MB uses separate GST/PST (not HST). PST applies to materials but not labor — clarify in quote.", "taxModel": { "type": "GST+PST", "gstRate": 5, "pstRate": 7, "combinedRate": 12, "notes": "PST applies to materials and goods; labor is PST-exempt in MB." }, "confidenceLabel": "high" },
+    { "id": "mb-contractor-selection", "title": "Contractor selection due diligence — MB", "category": "contractor-vetting", "summary": "No mandatory contractor licence in MB. Verify WCB Manitoba clearance, general liability insurance ($2M min), references, BBB standing. Get minimum 3 quotes.", "confidenceLabel": "high" }
+  ]
+}

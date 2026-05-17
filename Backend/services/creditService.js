@@ -179,11 +179,15 @@ async function grantSignupCredits(userId) {
 
 function requireCredits(req, res, next) {
     if (!req.userId) {
+        // Local / offline mode (no auth) — skip credit gating
+        if (String(process.env.REQUIRE_AUTH || "").toLowerCase() === "false") {
+            return next();
+        }
         return res.status(401).json({ error: "Authentification requise." });
     }
 
-    // Admin accounts bypass credit checks entirely
-    if (isAdmin(req.userEmail)) {
+    // Admin accounts or test mode bypass credit checks entirely
+    if (isAdmin(req.userEmail) || process.env.TEST_MODE === "true") {
         return next();
     }
 

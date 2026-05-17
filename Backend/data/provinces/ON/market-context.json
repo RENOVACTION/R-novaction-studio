@@ -1,0 +1,269 @@
+{
+  "catalogVersion": 1,
+  "datasetLabel": "Ontario renovation market context catalog",
+  "region": "Ontario",
+  "entries": [
+    {
+      "id": "on-market-macro-interior-2026",
+      "entryKind": "macro",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "label": "Ontario residential interior market context",
+      "summary": "The Ontario residential interior renovation market is driven by high housing costs, aging housing stock in the GTA, and strong demand for kitchen and bathroom upgrades. Labor availability remains tight in the GTA and Hamilton-Niagara corridors.",
+      "regions": ["any"],
+      "roomKinds": ["any"],
+      "propertyTypes": ["any"],
+      "constructionPeriods": ["any"],
+      "transitionKinds": ["any"],
+      "pricingScenarioKeys": ["any"],
+      "marketTempo": "firm",
+      "laborPressure": "high",
+      "materialPressure": "moderate",
+      "coordinationPressure": "elevated",
+      "timingSignals": [
+        "GTA lead times for kitchen cabinetry and countertops run 4-8 weeks; bathroom fixtures are more readily available.",
+        "Condo renovations in Toronto highrise buildings face strict board-approval timelines and elevator booking delays."
+      ],
+      "dominantCostDrivers": [
+        "labor scarcity in skilled trades (plumbing, electrical, tiling)",
+        "condo logistics (elevator booking, protection, noise restrictions)",
+        "material lead times for custom cabinetry and imported stone"
+      ],
+      "riskSignals": [
+        "older Toronto homes (pre-1950) frequently have knob-and-tube wiring, asbestos, and galvanized steel plumbing",
+        "condo renovations can stall on board approval or noise complaint disputes"
+      ],
+      "opportunitySignals": [
+        "Ontario's strong resale market means well-documented kitchen/bath renovations directly increase property value",
+        "energy rebate stacking (HER+ provincial + Greener Homes federal) can offset 20-30% of energy upgrade costs"
+      ],
+      "programSignals": [
+        "Keep provincial rebates (HER+, Save on Energy) and federal grants (Greener Homes) in a separate lane from the base renovation budget."
+      ],
+      "roiSignal": "Kitchen renovations in the GTA recoup 70-85% at resale; bathroom renovations recoup 60-75%.",
+      "budgetSignals": [
+        "Separate labor, materials, HST (13%), permit fees, and contingency before comparing scenarios.",
+        "GTA pricing runs 15-25% above the Ontario provincial average for most trades."
+      ],
+      "costCompositionSignals": [
+        "In the GTA, labor represents 45-55% of a typical kitchen renovation vs 35-45% in smaller Ontario cities.",
+        "Condo projects carry an implicit logistics surcharge of 10-15% due to access restrictions."
+      ],
+      "unitPriceSignals": [
+        "Use GTA unit prices as upper-bound guardrails; adjust downward 10-20% for Hamilton, Ottawa, or London.",
+        "Countertop pricing in the GTA is highly competitive due to many fabricators — compare at least 3 quotes."
+      ],
+      "taxPermitSignals": [
+        "Present HST (13%) separately from the renovation subtotal. Building permit fees in Toronto are based on declared construction value."
+      ],
+      "methodologySignals": [
+        "Build a range by scenario with explicit assumptions, then add a contingency based on building age, condo restrictions, and survey completeness.",
+        "Cross-reference published benchmarks (HomeStars, Jiffy, HCRA) with local contractor quotes."
+      ],
+      "sourceNotes": ["Ontario market intelligence — compiled from HCRA, ESA, TSSA, and industry sources"],
+      "effectiveDate": "2026-01-01",
+      "validThrough": "2026-12-31"
+    },
+    {
+      "id": "on-market-region-gta-2026",
+      "entryKind": "regional-profile",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "label": "Greater Toronto Area",
+      "summary": "The GTA is Ontario's most expensive renovation market. High demand, limited contractor availability, and condo-specific logistics drive prices 15-25% above provincial averages.",
+      "regions": ["Greater Toronto Area"],
+      "roomKinds": ["any"],
+      "propertyTypes": ["any"],
+      "constructionPeriods": ["any"],
+      "transitionKinds": ["any"],
+      "pricingScenarioKeys": ["any"],
+      "marketTempo": "firm",
+      "laborPressure": "high",
+      "materialPressure": "moderate",
+      "coordinationPressure": "high",
+      "timingSignals": ["Condo elevator bookings and noise bylaws in Toronto create scheduling constraints not seen in suburban projects."],
+      "dominantCostDrivers": ["skilled trade availability", "condo logistics and protection", "parking and access in downtown cores"],
+      "riskSignals": ["Pre-war homes in Toronto's core often have hidden structural, electrical, and plumbing issues."],
+      "opportunitySignals": ["Strong resale market means documented renovations increase listing value."],
+      "sourceNotes": ["GTA regional profile — residential interior focus"],
+      "effectiveDate": "2026-01-01",
+      "validThrough": "2026-12-31"
+    },
+    {
+      "id": "on-market-region-ottawa-2026",
+      "entryKind": "regional-profile",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "label": "Ottawa-Gatineau (Ontario side)",
+      "summary": "Ottawa's renovation market is moderate in cost, with good contractor availability. Federal government employees drive steady demand. Cross-border dynamics with Gatineau (QC) create unique pricing competition.",
+      "regions": ["Ottawa-Gatineau"],
+      "roomKinds": ["any"],
+      "propertyTypes": ["any"],
+      "constructionPeriods": ["any"],
+      "transitionKinds": ["any"],
+      "pricingScenarioKeys": ["any"],
+      "marketTempo": "moderate",
+      "laborPressure": "moderate",
+      "materialPressure": "moderate",
+      "coordinationPressure": "moderate",
+      "timingSignals": ["Ottawa renovation activity peaks in spring and summer; winter projects are feasible for interiors."],
+      "dominantCostDrivers": ["material transport costs to the capital region", "bilingual contractor market"],
+      "riskSignals": ["Heritage conservation districts in central Ottawa restrict exterior changes and may affect interior permits."],
+      "opportunitySignals": ["Cross-border competition with Gatineau contractors can sometimes yield better pricing."],
+      "sourceNotes": ["Ottawa regional profile — residential interior focus"],
+      "effectiveDate": "2026-01-01",
+      "validThrough": "2026-12-31"
+    },
+    {
+      "id": "on-market-region-hamilton-niagara-2026",
+      "entryKind": "regional-profile",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "label": "Hamilton-Niagara",
+      "summary": "Hamilton and the Niagara region offer more affordable renovation costs than the GTA, though prices have risen significantly since 2020. Older industrial-era housing stock creates frequent hidden-work surprises.",
+      "regions": ["Hamilton-Niagara"],
+      "roomKinds": ["any"],
+      "propertyTypes": ["any"],
+      "constructionPeriods": ["any"],
+      "transitionKinds": ["any"],
+      "pricingScenarioKeys": ["any"],
+      "marketTempo": "moderate",
+      "laborPressure": "moderate",
+      "materialPressure": "moderate",
+      "coordinationPressure": "moderate",
+      "timingSignals": ["Proximity to GTA means some GTA-based contractors service Hamilton at near-GTA rates."],
+      "dominantCostDrivers": ["older housing stock with hidden surprises", "growing demand from GTA spillover"],
+      "riskSignals": ["Hamilton's older homes (pre-1960) commonly have asbestos insulation and galvanized plumbing."],
+      "opportunitySignals": ["Lower land costs mean renovation ROI can be proportionally higher than in the GTA."],
+      "sourceNotes": ["Hamilton-Niagara regional profile"],
+      "effectiveDate": "2026-01-01",
+      "validThrough": "2026-12-31"
+    },
+    {
+      "id": "on-market-region-southwestern-2026",
+      "entryKind": "regional-profile",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "label": "Southwestern Ontario",
+      "summary": "London, Kitchener-Waterloo, and Windsor form a moderately priced renovation market. Good contractor availability except during peak summer months. University cities see high demand for rental property upgrades.",
+      "regions": ["Southwestern Ontario"],
+      "roomKinds": ["any"],
+      "propertyTypes": ["any"],
+      "constructionPeriods": ["any"],
+      "transitionKinds": ["any"],
+      "pricingScenarioKeys": ["any"],
+      "marketTempo": "moderate",
+      "laborPressure": "moderate",
+      "materialPressure": "low",
+      "coordinationPressure": "standard",
+      "timingSignals": ["Student rental turnover in September creates a mini-boom for quick bathroom and kitchen refreshes in Kitchener-Waterloo and London."],
+      "dominantCostDrivers": ["standard trade costs", "material transport to Windsor corridor"],
+      "riskSignals": ["Windsor proximity to the US border means some materials (fixtures, stone) may have cross-border lead time issues."],
+      "opportunitySignals": ["Relatively affordable labor market means renovation dollars go further than in the GTA."],
+      "sourceNotes": ["Southwestern Ontario regional profile"],
+      "effectiveDate": "2026-01-01",
+      "validThrough": "2026-12-31"
+    },
+    {
+      "id": "on-market-region-eastern-2026",
+      "entryKind": "regional-profile",
+      "reviewStatus": "approved",
+      "confidenceLabel": "medium",
+      "label": "Eastern Ontario",
+      "summary": "Kingston, Peterborough, and Belleville form a smaller, value-oriented renovation market. Lower costs but fewer specialist contractors for high-end finishes.",
+      "regions": ["Eastern Ontario"],
+      "roomKinds": ["any"],
+      "propertyTypes": ["any"],
+      "constructionPeriods": ["any"],
+      "transitionKinds": ["any"],
+      "pricingScenarioKeys": ["any"],
+      "marketTempo": "moderate",
+      "laborPressure": "low",
+      "materialPressure": "low",
+      "coordinationPressure": "standard",
+      "timingSignals": ["Limestone heritage buildings in Kingston require specialized skills that can extend timelines."],
+      "dominantCostDrivers": ["limited specialist availability", "distance from major supplier hubs"],
+      "riskSignals": ["Heritage properties in Kingston may require heritage permits in addition to standard building permits."],
+      "opportunitySignals": ["Lower competition means experienced contractors often have more schedule flexibility."],
+      "sourceNotes": ["Eastern Ontario regional profile"],
+      "effectiveDate": "2026-01-01",
+      "validThrough": "2026-12-31"
+    },
+    {
+      "id": "on-market-region-northern-2026",
+      "entryKind": "regional-profile",
+      "reviewStatus": "approved",
+      "confidenceLabel": "low",
+      "label": "Northern Ontario",
+      "summary": "Sudbury, Thunder Bay, and surrounding areas have a small contractor pool with higher material transport costs. Renovation demand is steady but lower volume.",
+      "regions": ["Northern Ontario"],
+      "roomKinds": ["any"],
+      "propertyTypes": ["any"],
+      "constructionPeriods": ["any"],
+      "transitionKinds": ["any"],
+      "pricingScenarioKeys": ["any"],
+      "marketTempo": "moderate",
+      "laborPressure": "low",
+      "materialPressure": "elevated",
+      "coordinationPressure": "standard",
+      "timingSignals": ["Northern Ontario renovation season is heavily concentrated in May-October due to extreme winters."],
+      "dominantCostDrivers": ["material shipping surcharges", "limited contractor pool", "seasonal constraints"],
+      "riskSignals": ["Supply chain delays for specialty materials can be significant in remote northern communities."],
+      "opportunitySignals": ["Less competition for contractor time outside of summer months."],
+      "sourceNotes": ["Northern Ontario regional profile"],
+      "effectiveDate": "2026-01-01",
+      "validThrough": "2026-12-31"
+    }
+  ],
+  "renovationCostRanges": {
+    "dataLabel": "Ontario renovation cost ranges 2025-2026 — all-in project totals, CAD, taxes excluded",
+    "rightsStatus": "internal-use",
+    "reviewStatus": "approved",
+    "notes": "GTA as primary reference. Ottawa ~5% lower. SW Ontario (London/Windsor) ~15% lower. Northern Ontario ~20% lower. Use regional adjustment multipliers.",
+    "roomKinds": {
+      "kitchen": {
+        "description": "Full kitchen renovation including all trades. Standard North American kitchen (10×10 to 16×12 ft).",
+        "tiers": {
+          "budget": { "low": 22000, "high": 38000, "sqftLow": 100, "sqftHigh": 180, "assumptions": "Cosmetic update: cabinet reface or stock replacements, laminate countertop, LVP flooring, paint, fixtures. No layout changes." },
+          "standard": { "low": 42000, "high": 70000, "sqftLow": 190, "sqftHigh": 320, "assumptions": "Full gut: semi-custom cabinets, quartz countertop, tile backsplash, new appliances allowance, hardwood or LVP flooring. Minor layout changes. Licensed trades." },
+          "premium": { "low": 75000, "high": 120000, "sqftLow": 340, "sqftHigh": 545, "assumptions": "High-end: custom cabinetry, stone countertops, premium appliances, hardwood flooring, pot lighting, major layout changes." },
+          "luxury": { "low": 130000, "high": 250000, "sqftLow": 590, "sqftHigh": 1140, "assumptions": "Luxury kitchen: bespoke cabinetry, natural stone, high-end appliances, custom lighting, structural changes, designer involvement." }
+        }
+      },
+      "bathroom": {
+        "description": "Bathroom renovation — standard 5×8 to 8×10 ft full bath.",
+        "tiers": {
+          "budget": { "low": 10000, "high": 18000, "sqftLow": 125, "sqftHigh": 225, "assumptions": "Cosmetic refresh: new toilet/vanity/faucets, paint, LVP flooring. No tile demo, no plumbing relocation." },
+          "standard": { "low": 22000, "high": 40000, "sqftLow": 275, "sqftHigh": 500, "assumptions": "Full gut: tile shower, new vanity/toilet/faucets, porcelain tile floor, recessed lighting, exhaust fan. Licensed plumbing/electrical." },
+          "premium": { "low": 45000, "high": 78000, "sqftLow": 563, "sqftHigh": 975, "assumptions": "Premium gut: walk-in shower with glass, heated floor, custom vanity, soaker tub, niche shelving. Minor layout changes." },
+          "luxury": { "low": 85000, "high": 160000, "sqftLow": 1063, "sqftHigh": 2000, "assumptions": "Spa bathroom: steam shower, freestanding tub, radiant floor, custom millwork, designer fixtures, structural changes." }
+        }
+      },
+      "basement": {
+        "description": "Basement development — unfinished to finished (~1,000 sqft open area).",
+        "tiers": {
+          "budget": { "low": 35000, "high": 55000, "sqftLow": 35, "sqftHigh": 55, "assumptions": "Basic rec room: framing, drywall, LVP flooring, paint, pot lighting. No bathroom." },
+          "standard": { "low": 60000, "high": 95000, "sqftLow": 60, "sqftHigh": 95, "assumptions": "Full development with bathroom: bedroom (egress window), bathroom (full tile), rec area, HVAC extension. Licensed all trades." },
+          "premium": { "low": 105000, "high": 160000, "sqftLow": 105, "sqftHigh": 160, "assumptions": "Legal secondary suite: kitchen, full bathroom, bedroom, laundry, separate entrance, fire separation, licensed all trades. Permit required." },
+          "luxury": { "low": 170000, "high": 300000, "sqftLow": 170, "sqftHigh": 300, "assumptions": "High-end entertainment space or full-spec legal suite with premium finishes, home theatre, wine cellar, multiple bathrooms." }
+        }
+      },
+      "bedroom": {
+        "description": "Bedroom renovation — standard 10×12 to 14×16 ft.",
+        "tiers": {
+          "budget": { "low": 6000, "high": 14000, "sqftLow": 47, "sqftHigh": 109, "assumptions": "Paint, flooring (LVP or hardwood), trim, closet organizers, lighting." },
+          "standard": { "low": 17000, "high": 34000, "sqftLow": 133, "sqftHigh": 266, "assumptions": "Full reno: hardwood, custom closet, pot lighting, feature wall or millwork, new doors and trim." },
+          "premium": { "low": 38000, "high": 65000, "sqftLow": 297, "sqftHigh": 508, "assumptions": "Primary suite: built-in wardrobes, designer lighting, premium flooring, ensuite connection, accent wall." }
+        }
+      },
+      "living-room": {
+        "description": "Living room renovation — typical 16×20 ft main floor space.",
+        "tiers": {
+          "budget": { "low": 6000, "high": 14000, "sqftLow": 19, "sqftHigh": 44, "assumptions": "Paint, flooring, trim refresh, new lighting fixtures." },
+          "standard": { "low": 17000, "high": 34000, "sqftLow": 53, "sqftHigh": 106, "assumptions": "Full renovation: hardwood flooring, pot lighting, feature wall, built-ins, trim and millwork, fireplace surround." },
+          "premium": { "low": 38000, "high": 68000, "sqftLow": 119, "sqftHigh": 213, "assumptions": "Premium: custom built-ins, designer lighting, architectural trim, statement fireplace, open concept structural changes." }
+        }
+      }
+    }
+  }
+}

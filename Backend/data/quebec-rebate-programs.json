@@ -26,7 +26,7 @@
       "actionEn": "Order a Rénoclimat evaluation BEFORE starting work.",
       "warningFr": "Si les travaux commencent avant l'évaluation initiale, la subvention est perdue.",
       "warningEn": "If work starts before the initial evaluation, the subsidy is forfeited.",
-      "sourceUrl": "https://transitionenergetique.gouv.qc.ca/residentiel/programmes/renoclimat",
+      "sourceUrl": "https://www.quebec.ca/habitation-territoire/chauffage-consommation-energie/aide-financiere-renovation-ecoenergetique",
       "eligible": true,
       "confidenceLabel": "high"
     },
@@ -52,7 +52,7 @@
       "actionEn": "Check eligibility and register the project before work begins.",
       "warningFr": "L'inscription doit être faite AVANT le début des travaux pour conserver l'admissibilité.",
       "warningEn": "Registration must be done BEFORE work begins to maintain eligibility.",
-      "sourceUrl": "https://www.habitation.gouv.qc.ca/logivert",
+      "sourceUrl": "https://www.hydroquebec.com/residentiel/mieux-consommer/aides-financieres/logisvert.html",
       "eligible": true,
       "confidenceLabel": "high"
     },
@@ -77,7 +77,7 @@
       "actionEn": "Confirm the current heating type and the planned replacement.",
       "warningFr": "Applicable seulement pour la conversion depuis les combustibles fossiles.",
       "warningEn": "Applicable only for conversion from fossil fuels.",
-      "sourceUrl": "https://transitionenergetique.gouv.qc.ca/residentiel/programmes/chauffez-vert",
+      "sourceUrl": "https://www.quebec.ca/habitation-territoire/chauffage-consommation-energie/aide-financiere-renovation-ecoenergetique",
       "eligible": true,
       "confidenceLabel": "high"
     },
@@ -101,7 +101,7 @@
       "actionEn": "Check whether the major renovation meets Novoclimat criteria.",
       "warningFr": "Généralement réservé aux constructions neuves — les rénovations doivent être majeures.",
       "warningEn": "Generally reserved for new construction — renovations must be major.",
-      "sourceUrl": "https://transitionenergetique.gouv.qc.ca/residentiel/programmes/novoclimat",
+      "sourceUrl": "https://www.quebec.ca/habitation-territoire/chauffage-consommation-energie/aide-financiere-novoclimat",
       "eligible": true,
       "confidenceLabel": "medium"
     },
@@ -125,7 +125,7 @@
       "actionEn": "Obtain a needs assessment from an occupational therapist before submitting the application.",
       "warningFr": "Une évaluation professionnelle des besoins est requise avant l'approbation.",
       "warningEn": "A professional needs assessment is required before approval.",
-      "sourceUrl": "https://www.habitation.gouv.qc.ca/programme-adaptation-domicile",
+      "sourceUrl": "https://www.quebec.ca/habitation-territoire/construction-renovation/adapter-etablissement-ou-domicile-personnes-handicapees",
       "eligible": true,
       "confidenceLabel": "high"
     },
@@ -149,7 +149,7 @@
       "actionEn": "Check the active borough programs before starting.",
       "warningFr": "Les programmes varient par arrondissement et les enveloppes sont limitées.",
       "warningEn": "Programs vary by borough and funding envelopes are limited.",
-      "sourceUrl": "https://montreal.ca/sujets/subventions-en-habitation",
+      "sourceUrl": "https://montreal.ca/programmes",
       "eligible": true,
       "confidenceLabel": "medium"
     },

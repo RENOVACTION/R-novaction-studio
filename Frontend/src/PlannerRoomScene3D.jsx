@@ -589,6 +589,18 @@ export function buildPlannerSceneLayout(plan = {}, photoGuidance = null, placeme
     const additionalFixtures = normalizedPlacementConfig.additionalFixtures;
     const footprint = getClosedRoomFootprint(plan);
 
+    /* DIAGNOSTIC — exposes the raw walls and computed footprint so we can
+       see exactly what shape the floor is being built from. Inspect via
+       `window.__plannerFloorDebug` in DevTools. */
+    if (typeof window !== "undefined") {
+        window.__plannerFloorDebug = {
+            walls: Array.isArray(plan?.walls) ? plan.walls.map((w) => ({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2 })) : [],
+            footprint,
+            footprintLength: footprint.length,
+            timestamp: Date.now()
+        };
+    }
+
     if (footprint.length < 3) {
         return null;
     }
@@ -1142,11 +1154,168 @@ function buildLayout(plan = {}, photoGuidance = null, placementConfig = {}) {
     return buildPlannerSceneLayout(plan, photoGuidance, placementConfig);
 }
 
+/* Builds a procedural "raw drywall" canvas texture (gypse with joint-compound
+   patches and screw heads) so we can render walls in a construction-state look
+   without bundling an external image asset. */
+let _cachedDrywallTexture = null;
+function getDrywallTexture() {
+    if (_cachedDrywallTexture) {
+        return _cachedDrywallTexture;
+    }
+    const size = 1024;
+    const canvas = typeof document !== "undefined" ? document.createElement("canvas") : null;
+    if (!canvas) {
+        return null;
+    }
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+
+    /* Base off-white drywall paper (warm slightly-grey tone like reference) */
+    ctx.fillStyle = "#e6e2d8";
+    ctx.fillRect(0, 0, size, size);
+
+    /* Very subtle paper grain noise (low amplitude so it stays clean) */
+    const imageData = ctx.getImageData(0, 0, size, size);
+    const data = imageData.data;
+    for (let i = 0; i < data.length; i += 4) {
+        const noise = (Math.random() - 0.5) * 8;
+        data[i]     = Math.max(0, Math.min(255, data[i]     + noise));
+        data[i + 1] = Math.max(0, Math.min(255, data[i + 1] + noise));
+        data[i + 2] = Math.max(0, Math.min(255, data[i + 2] + noise));
+    }
+    ctx.putImageData(imageData, 0, 0);
+
+    /* Joint-compound patches over screws — soft, realistic. Sized like real
+       fastener spots (3-4 inches across) and only slightly lighter than base. */
+    const patches = 26;
+    for (let i = 0; i < patches; i += 1) {
+        const cx = Math.random() * size;
+        const cy = Math.random() * size;
+        /* Vary radius: most small, a few larger at sheet seams */
+        const radius = 18 + Math.random() * 30;
+        const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+        grad.addColorStop(0,    "rgba(248, 245, 238, 0.55)");
+        grad.addColorStop(0.5,  "rgba(244, 240, 232, 0.28)");
+        grad.addColorStop(1,    "rgba(244, 240, 232, 0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    /* Tiny screw indentations: small, subtle dots */
+    ctx.fillStyle = "rgba(120, 110, 95, 0.22)";
+    const screwStep = 128;
+    for (let y = screwStep; y < size; y += screwStep) {
+        for (let x = screwStep; x < size; x += screwStep) {
+            const jx = x + (Math.random() - 0.5) * 12;
+            const jy = y + (Math.random() - 0.5) * 12;
+            ctx.beginPath();
+            ctx.arc(jx, jy, 0.9 + Math.random() * 0.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    /* Drywall sheet seams — taped joints between 4×8 panels.
+       Faint horizontal at ~mid (4 ft), faint vertical at half-canvas. */
+    ctx.strokeStyle = "rgba(200, 195, 185, 0.35)";
+    ctx.lineWidth = 1.2;
+    /* Vertical seam */
+    ctx.beginPath();
+    ctx.moveTo(size * 0.5, 0);
+    ctx.lineTo(size * 0.5, size);
+    ctx.stroke();
+    /* Horizontal seam */
+    ctx.beginPath();
+    ctx.moveTo(0, size * 0.5);
+    ctx.lineTo(size, size * 0.5);
+    ctx.stroke();
+
+    /* Soft wider band of joint compound along seams (mudding) */
+    const seamBand = 14;
+    const seamGradV = ctx.createLinearGradient(size * 0.5 - seamBand, 0, size * 0.5 + seamBand, 0);
+    seamGradV.addColorStop(0, "rgba(248, 245, 238, 0)");
+    seamGradV.addColorStop(0.5, "rgba(248, 245, 238, 0.32)");
+    seamGradV.addColorStop(1, "rgba(248, 245, 238, 0)");
+    ctx.fillStyle = seamGradV;
+    ctx.fillRect(size * 0.5 - seamBand, 0, seamBand * 2, size);
+
+    const seamGradH = ctx.createLinearGradient(0, size * 0.5 - seamBand, 0, size * 0.5 + seamBand);
+    seamGradH.addColorStop(0, "rgba(248, 245, 238, 0)");
+    seamGradH.addColorStop(0.5, "rgba(248, 245, 238, 0.32)");
+    seamGradH.addColorStop(1, "rgba(248, 245, 238, 0)");
+    ctx.fillStyle = seamGradH;
+    ctx.fillRect(0, size * 0.5 - seamBand, size, seamBand * 2);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.anisotropy = 16;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    _cachedDrywallTexture = texture;
+    return texture;
+}
+
+/* Procedural plywood / OSB subfloor texture — golden tan with wood-chip
+   speckle. Tileable: no explicit seams so it conforms to any floor shape. */
+let _cachedSubfloorTexture = null;
+function getSubfloorTexture() {
+    if (_cachedSubfloorTexture) return _cachedSubfloorTexture;
+    const size = 512;
+    const canvas = typeof document !== "undefined" ? document.createElement("canvas") : null;
+    if (!canvas) return null;
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+
+    /* Warm OSB base */
+    ctx.fillStyle = "#c4a06a";
+    ctx.fillRect(0, 0, size, size);
+
+    /* Wood chip flakes (drawn twice with wraparound for seamless tiling) */
+    const drawChips = (offsetX, offsetY) => {
+        for (let i = 0; i < 700; i += 1) {
+            const cx = ((Math.random() * size) + offsetX) % size;
+            const cy = ((Math.random() * size) + offsetY) % size;
+            const w = 5 + Math.random() * 18;
+            const h = 2.5 + Math.random() * 6;
+            const angle = Math.random() * Math.PI;
+            const shade = 90 + Math.random() * 90;
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(angle);
+            ctx.fillStyle = `rgba(${shade + 60}, ${shade + 30}, ${shade}, ${0.32 + Math.random() * 0.38})`;
+            ctx.fillRect(-w / 2, -h / 2, w, h);
+            ctx.restore();
+        }
+    };
+    drawChips(0, 0);
+
+    /* Glue dots scattered (no seam lines) */
+    ctx.fillStyle = "rgba(40, 28, 16, 0.55)";
+    for (let i = 0; i < 30; i += 1) {
+        const jx = Math.random() * size;
+        const jy = Math.random() * size;
+        ctx.beginPath();
+        ctx.arc(jx, jy, 0.8 + Math.random() * 0.9, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.anisotropy = 16;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    _cachedSubfloorTexture = texture;
+    return texture;
+}
+
 function createMaterial(kind, variant = "default") {
     const kindPalette = {
         wall: { color: 0xf6f2eb, emissive: 0x120c05, opacity: 1, roughness: 0.94, metalness: 0.01, transmission: 0, clearcoat: 0.04 },
         floor: { color: 0xcbb292, emissive: 0x1d1307, opacity: 1, roughness: 0.9, metalness: 0.02, transmission: 0, clearcoat: 0.12 },
-        ceiling: { color: 0xfcfaf6, emissive: 0x100904, opacity: 1, roughness: 0.96, metalness: 0.01, transmission: 0, clearcoat: 0.02 },
+        ceiling: { color: 0xfdf9f4, emissive: 0x241c10, opacity: 1, roughness: 0.94, metalness: 0.01, transmission: 0, clearcoat: 0.03 },
         trim: { color: 0xe6ded1, emissive: 0x130d07, opacity: 0.98, roughness: 0.76, metalness: 0.03, transmission: 0, clearcoat: 0.14 },
         doorPanel: { color: 0xe8edf1, emissive: 0x0f1114, opacity: 0.98, roughness: 0.66, metalness: 0.04, transmission: 0, clearcoat: 0.18 },
         windowFrame: { color: 0x7f95ab, emissive: 0x09141e, opacity: 0.98, roughness: 0.34, metalness: 0.24, transmission: 0, clearcoat: 0.28 },
@@ -1547,10 +1716,13 @@ function createArchitecturalOpening(scene, wall, opening, shellStyle = PLANNER_D
 }
 
 function normalizeFixtureModelKind(kind = "") {
-    return String(kind || "")
+    const raw = String(kind || "")
         .replace(/-manual-\d+$/i, "")
         .replace(/-\d+$/i, "")
         .trim();
+    // Normalize linear drain variants
+    if (/linear.?drain/i.test(raw)) return "lineardrain";
+    return raw;
 }
 
 function buildFixtureRoot(fixture) {
@@ -1603,86 +1775,205 @@ function finalizeGroupedFixtureEntry(scene, fixture, root, highlightMeshes = [],
     };
 }
 
-function createCaseworkFixtureEntry(scene, fixture, normalizedKind, styleVariant = "standard") {
+function createCaseworkFixtureEntry(scene, fixture, normalizedKind, styleVariant = "standard", cabinetConfig = null) {
     const root = buildFixtureRoot(fixture);
-    const isUpper = normalizedKind === "cabinetUpper";
-    const isIsland = normalizedKind === "island";
-    const isVanity = normalizedKind === "vanity";
+    const isUpper   = normalizedKind === "cabinetUpper" || normalizedKind === "cabinetOverRange";
+    const isPantry  = normalizedKind === "cabinetPantry";
+    const isIsland  = normalizedKind === "island";
+    const isVanity  = normalizedKind === "vanity";
 
     /* --- Vanity special variants --- */
-    if (isVanity && styleVariant === "pedestal") {
-        return createPedestalSinkEntry(scene, fixture, root);
-    }
-    if (isVanity && styleVariant === "vessel") {
-        return createVesselSinkEntry(scene, fixture, root);
-    }
-    if (isVanity && styleVariant === "wallMount") {
-        return createWallMountSinkEntry(scene, fixture, root);
-    }
-    if (isVanity && styleVariant === "undermount") {
-        return createUndermountSinkEntry(scene, fixture, root);
-    }
-    if (isVanity && styleVariant === "integrated") {
-        return createIntegratedSinkEntry(scene, fixture, root);
-    }
-    if (isVanity && styleVariant === "trough") {
-        return createTroughSinkEntry(scene, fixture, root);
-    }
+    if (isVanity && styleVariant === "pedestal")  return createPedestalSinkEntry(scene, fixture, root);
+    if (isVanity && styleVariant === "vessel")    return createVesselSinkEntry(scene, fixture, root);
+    if (isVanity && styleVariant === "wallMount") return createWallMountSinkEntry(scene, fixture, root);
+    if (isVanity && styleVariant === "undermount") return createUndermountSinkEntry(scene, fixture, root);
+    if (isVanity && styleVariant === "integrated") return createIntegratedSinkEntry(scene, fixture, root);
+    if (isVanity && styleVariant === "trough")    return createTroughSinkEntry(scene, fixture, root);
 
+    /* ── Styles ──────────────────────────────────────────────────────── */
+    // "standard" maps to shaker — the industry default for kitchen cabinets
+    const resolvedStyle = cabinetConfig?.cabinetDoorStyle || (styleVariant === "standard" ? "shaker" : styleVariant) || "shaker";
+    const handleStyle   = cabinetConfig?.cabinetHandleStyle || "bar";
+
+    /* ── Materials ───────────────────────────────────────────────────── */
     const bodyMaterial = createMaterial(normalizedKind, fixture.materialVariant).clone();
-    bodyMaterial.opacity = isUpper ? 0.9 : 0.94;
+    if (cabinetConfig?.cabinetColor) bodyMaterial.color.set(cabinetConfig.cabinetColor);
+    bodyMaterial.opacity = isUpper ? 0.92 : 0.94;
+
+    // Shaker frame strips sit proud of the door, catch slightly more light
+    const frameMaterial = bodyMaterial.clone();
+    if (Number.isFinite(frameMaterial.roughness)) frameMaterial.roughness = Math.max(0.04, frameMaterial.roughness - 0.07);
+
     const topMaterial = createMaterial("countertop", isVanity || isIsland ? "bright" : fixture.materialVariant).clone();
     topMaterial.opacity = 0.92;
     const accentMaterial = createMaterial(normalizedKind, "bright").clone();
     accentMaterial.opacity = 0.68;
-    const highlightMeshes = [];
+
+    const handleMat = new THREE.MeshPhysicalMaterial({
+        color: 0xd6e6ef, emissive: 0x3a5060, emissiveIntensity: 0.26,
+        metalness: 0.80, roughness: 0.14, transparent: true, opacity: 0.90
+    });
+
+    const highlightMeshes  = [];
     const outlineMaterials = [];
-    const bodyHeight = fixture.height * (isUpper ? 0.92 : 0.86);
-    const bodyDepth = fixture.depth * (isUpper ? 0.88 : 0.9);
-    const bodyGeometry = new THREE.BoxGeometry(fixture.width, bodyHeight, bodyDepth);
-    const bodyMesh = new THREE.Mesh(bodyGeometry, bodyMaterial);
-    bodyMesh.position.set(0, isUpper ? 0 : -(fixture.height * 0.04), 0);
+
+    /* ── Body dimensions ─────────────────────────────────────────────── */
+    // Carcass is slightly shallower than full depth — the door face protrudes to full depth
+    const bodyHeight  = fixture.height * (isPantry ? 0.985 : isUpper ? 0.96 : 0.86);
+    const bodyDepth   = fixture.depth  * (isUpper ? 0.90 : 0.89);
+    const bodyYOffset = isUpper ? 0 : isPantry ? -(fixture.height * 0.01) : -(fixture.height * 0.06);
+    const frontFaceZ  = bodyDepth / 2;
+    const doorThk     = 0.065;  // physical door panel depth (~3/4 inch)
+    const dGap        = 0.022;  // gap between doors / perimeter
+
+    /* ── Carcass body ────────────────────────────────────────────────── */
+    const bodyGeo  = new THREE.BoxGeometry(fixture.width, bodyHeight, bodyDepth);
+    const bodyMesh = new THREE.Mesh(bodyGeo, bodyMaterial);
+    bodyMesh.position.set(0, bodyYOffset, 0);
     root.add(bodyMesh);
     highlightMeshes.push(bodyMesh);
-    outlineMaterials.push(addLocalEdges(root, bodyGeometry, 0xcff8ff, bodyMesh.position).material);
+    outlineMaterials.push(addLocalEdges(root, bodyGeo, 0xcff8ff, bodyMesh.position).material);
 
-    if (!isUpper || isVanity || isIsland) {
-        const topGeometry = new THREE.BoxGeometry(fixture.width * 1.02, Math.max(0.08, fixture.height * 0.06), fixture.depth * 1.02);
-        const topMesh = new THREE.Mesh(topGeometry, topMaterial);
-        topMesh.position.set(0, (bodyHeight / 2) + (topGeometry.parameters.height / 2) - (fixture.height * 0.04), 0);
+    /* ── Build one door section (centreY = section centre in root space) ── */
+    const buildDoorSection = (sectionCentreY, sectionH, doorCount, sectionIsUpper) => {
+        const doorW = (fixture.width - dGap * (doorCount + 1)) / doorCount;
+        const doorH = sectionH - dGap * 2;
+        const doorCentreZ = frontFaceZ + doorThk / 2;
+
+        for (let d = 0; d < doorCount; d++) {
+            const doorX = -fixture.width / 2 + dGap + doorW / 2 + d * (doorW + dGap);
+
+            /* — Door panel — */
+            const doorGeo  = new THREE.BoxGeometry(doorW, doorH, doorThk);
+            const doorMesh = new THREE.Mesh(doorGeo, bodyMaterial.clone());
+            doorMesh.position.set(doorX, sectionCentreY, doorCentreZ);
+            root.add(doorMesh);
+            highlightMeshes.push(doorMesh);
+
+            /* — Shaker frame (4 raised strips + recessed centre panel) — */
+            if (resolvedStyle === "shaker" || resolvedStyle === "shaker_bar" || resolvedStyle === "shaker_knob") {
+                const fW  = Math.min(doorW * 0.095, 0.115); // rail/stile width ~1.25"
+                const fD  = 0.022;                           // strip protrusion depth
+                const fZ  = doorCentreZ + doorThk / 2 + fD / 2;
+                const iW  = doorW - fW * 2;
+                const iH  = doorH - fW * 2;
+                const fMt = frameMaterial.clone();
+
+                // Top rail
+                root.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(iW, fW, fD), fMt.clone()), {
+                    position: new THREE.Vector3(doorX, sectionCentreY + doorH / 2 - fW / 2, fZ)
+                }));
+                // Bottom rail
+                root.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(iW, fW, fD), fMt.clone()), {
+                    position: new THREE.Vector3(doorX, sectionCentreY - doorH / 2 + fW / 2, fZ)
+                }));
+                // Left stile (full door height)
+                root.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(fW, doorH, fD), fMt.clone()), {
+                    position: new THREE.Vector3(doorX - doorW / 2 + fW / 2, sectionCentreY, fZ)
+                }));
+                // Right stile (full door height)
+                root.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(fW, doorH, fD), fMt.clone()), {
+                    position: new THREE.Vector3(doorX + doorW / 2 - fW / 2, sectionCentreY, fZ)
+                }));
+                // Centre recessed panel (same colour, slightly lower than frame strips)
+                root.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(iW - 0.018, iH - 0.018, fD * 0.45), bodyMaterial.clone()), {
+                    position: new THREE.Vector3(doorX, sectionCentreY, fZ - fD * 0.35)
+                }));
+            }
+
+            /* — Glass insert — */
+            if (resolvedStyle === "glass" || resolvedStyle === "glass_bar") {
+                const glassMat = new THREE.MeshPhysicalMaterial({
+                    color: 0xc8dce8, emissive: 0x0a1824, emissiveIntensity: 0.08,
+                    metalness: 0.04, roughness: 0.04, transparent: true, opacity: 0.26,
+                    transmission: 0.72, ior: 1.52
+                });
+                const fW = Math.min(doorW * 0.095, 0.115);
+                const gMesh = new THREE.Mesh(
+                    new THREE.BoxGeometry(doorW - fW * 2 - 0.04, doorH - fW * 2 - 0.04, 0.028),
+                    glassMat
+                );
+                gMesh.position.set(doorX, sectionCentreY, doorCentreZ + doorThk / 2 + 0.008);
+                root.add(gMesh);
+                highlightMeshes.push(gMesh);
+            }
+
+            /* — Handle — */
+            if (!isIsland && handleStyle !== "none") {
+                // Upper cabinets / top pantry section: handle at bottom of door (pull down)
+                // Base cabinets / lower pantry section: handle at top of door (pull up)
+                const pullDown   = sectionIsUpper;
+                const handleY   = sectionCentreY + (pullDown ? -(doorH * 0.36) : doorH * 0.38);
+                const handleX   = doorX + doorW * 0.24;  // slightly off-centre toward pull side
+                const handleFrZ = doorCentreZ + doorThk / 2 + 0.028;
+
+                if (handleStyle === "knob") {
+                    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), handleMat.clone());
+                    knob.position.set(handleX, handleY, handleFrZ);
+                    root.add(knob);
+                    highlightMeshes.push(knob);
+                } else if (handleStyle === "cup") {
+                    const cup = new THREE.Mesh(
+                        new THREE.BoxGeometry(Math.min(doorW * 0.45, 0.60), 0.09, 0.07),
+                        handleMat.clone()
+                    );
+                    cup.position.set(doorX, handleY, handleFrZ - 0.02);
+                    root.add(cup);
+                    highlightMeshes.push(cup);
+                } else {
+                    // Vertical bar handle (matches reference image)
+                    const barLen = Math.min(doorH * 0.30, 0.60);
+                    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.05, barLen, 0.044), handleMat.clone());
+                    bar.position.set(handleX, handleY, handleFrZ);
+                    root.add(bar);
+                    highlightMeshes.push(bar);
+                }
+            }
+        }
+    };
+
+    /* ── Door layout ─────────────────────────────────────────────────── */
+    if (isPantry) {
+        // Split pantry into upper (~58%) and lower (~38%) with mid divider
+        const upperH  = bodyHeight * 0.58;
+        const lowerH  = bodyHeight * 0.38;
+        const midGapH = bodyHeight - upperH - lowerH;
+        const upperY  = bodyYOffset + bodyHeight / 2 - upperH / 2;
+        const lowerY  = bodyYOffset - bodyHeight / 2 + lowerH / 2;
+        const doorCnt = Math.max(1, Math.round(fixture.width / 2.0));
+        buildDoorSection(upperY, upperH, doorCnt, true);
+        buildDoorSection(lowerY, lowerH, doorCnt, false);
+        // Horizontal mid-rail divider
+        const midRail = new THREE.Mesh(
+            new THREE.BoxGeometry(fixture.width - dGap * 2, midGapH * 0.7, doorThk),
+            bodyMaterial.clone()
+        );
+        midRail.position.set(0, bodyYOffset, frontFaceZ + doorThk / 2);
+        root.add(midRail);
+    } else {
+        const doorCount = Math.max(1, Math.round(fixture.width / 1.5));
+        buildDoorSection(bodyYOffset, bodyHeight, doorCount, isUpper);
+    }
+
+    /* ── Countertop (base / island / vanity) ─────────────────────────── */
+    if ((!isUpper || isVanity || isIsland) && !isPantry) {
+        const ctThk = Math.max(0.08, fixture.height * 0.06);
+        const topGeo  = new THREE.BoxGeometry(fixture.width * 1.02, ctThk, fixture.depth * 1.02);
+        const topMesh = new THREE.Mesh(topGeo, topMaterial);
+        topMesh.position.set(0, bodyYOffset + bodyHeight / 2 + ctThk / 2 - fixture.height * 0.04, 0);
         root.add(topMesh);
         highlightMeshes.push(topMesh);
-        outlineMaterials.push(addLocalEdges(root, topGeometry, 0xecffff, topMesh.position).material);
+        outlineMaterials.push(addLocalEdges(root, topGeo, 0xecffff, topMesh.position).material);
     }
 
+    /* ── Toe kick ────────────────────────────────────────────────────── */
     if (!isUpper && !isIsland) {
-        const toeKickGeometry = new THREE.BoxGeometry(fixture.width * 0.92, Math.max(0.12, fixture.height * 0.08), fixture.depth * 0.72);
-        const toeKickMesh = new THREE.Mesh(toeKickGeometry, accentMaterial);
-        toeKickMesh.position.set(0, -(fixture.height * 0.44), fixture.depth * 0.06);
-        root.add(toeKickMesh);
-        highlightMeshes.push(toeKickMesh);
-    }
-
-    if (!isIsland) {
-        const handleMaterial = new THREE.MeshPhysicalMaterial({
-            color: 0xdce8f6,
-            emissive: 0x42586a,
-            emissiveIntensity: 0.22,
-            metalness: 0.68,
-            roughness: 0.2,
-            transparent: true,
-            opacity: 0.84
-        });
-        const handleHeight = isUpper ? bodyHeight * 0.34 : bodyHeight * 0.26;
-        const handleOffsetY = isUpper ? 0 : 0.04;
-        const leftHandleGeometry = new THREE.BoxGeometry(0.08, handleHeight, 0.05);
-        const leftHandle = new THREE.Mesh(leftHandleGeometry, handleMaterial.clone());
-        leftHandle.position.set(-(fixture.width * 0.18), handleOffsetY, (bodyDepth / 2) + 0.03);
-        root.add(leftHandle);
-        const rightHandle = new THREE.Mesh(leftHandleGeometry, handleMaterial.clone());
-        rightHandle.position.set(fixture.width * 0.18, handleOffsetY, (bodyDepth / 2) + 0.03);
-        root.add(rightHandle);
-        highlightMeshes.push(leftHandle, rightHandle);
+        const tkH   = Math.max(0.12, fixture.height * 0.08);
+        const tkGeo = new THREE.BoxGeometry(fixture.width * 0.93, tkH, fixture.depth * 0.72);
+        const tkMesh = new THREE.Mesh(tkGeo, accentMaterial);
+        tkMesh.position.set(0, bodyYOffset - bodyHeight / 2 + tkH / 2 + fixture.height * 0.01, fixture.depth * 0.06);
+        root.add(tkMesh);
+        highlightMeshes.push(tkMesh);
     }
 
     return finalizeGroupedFixtureEntry(scene, fixture, root, highlightMeshes, outlineMaterials);
@@ -1932,11 +2223,112 @@ function createTableFixtureEntry(scene, fixture, styleVariant = "standard") {
 }
 
 function createShowerFixtureEntry(scene, fixture) {
+    const styleVariant = fixture.styleVariant || "standard";
+
+    /* ── Douche à l'italienne — walk-in open-entry ─────────────────── */
+    if (styleVariant === "italienne" || styleVariant === "walk-in") {
+        const root = buildFixtureRoot(fixture);
+        const trayMat = createMaterial("shower", "bright").clone();
+        trayMat.opacity = 0.90;
+        const glassMat = new THREE.MeshPhysicalMaterial({
+            color: 0xb8d4e8,
+            emissive: 0x0a1824,
+            emissiveIntensity: 0.06,
+            metalness: 0.06,
+            roughness: 0.03,
+            transparent: true,
+            opacity: 0.22,
+            transmission: 0.78,
+            ior: 1.52
+        });
+        const frameMat = new THREE.MeshPhysicalMaterial({
+            color: 0xc8d8e4,
+            emissive: 0x2a3c48,
+            emissiveIntensity: 0.18,
+            metalness: 0.88,
+            roughness: 0.12,
+            transparent: true,
+            opacity: 0.92
+        });
+        const highlightMeshes = [], outlineMaterials = [];
+        const panelThk = 0.06;
+        const frameThk = 0.06;
+
+        // Floor tray (flush / slightly recessed look)
+        const trayGeo = new THREE.BoxGeometry(fixture.width, 0.08, fixture.depth);
+        const trayMesh = new THREE.Mesh(trayGeo, trayMat);
+        trayMesh.position.set(0, -(fixture.height / 2) + 0.04, 0);
+        root.add(trayMesh);
+        highlightMeshes.push(trayMesh);
+        outlineMaterials.push(addLocalEdges(root, trayGeo, 0xecffff, trayMesh.position).material);
+
+        // Linear drain (thin chrome strip on floor, front-centre)
+        const drainMat = frameMat.clone();
+        const drainGeo = new THREE.BoxGeometry(fixture.width * 0.72, 0.05, 0.14);
+        const drainMesh = new THREE.Mesh(drainGeo, drainMat);
+        drainMesh.position.set(0, -(fixture.height / 2) + 0.055, fixture.depth * 0.42);
+        root.add(drainMesh);
+        // Grate lines
+        const grateCount = Math.max(4, Math.round(fixture.width * 0.72 / 0.12));
+        for (let i = 0; i < grateCount; i++) {
+            const lineGeo = new THREE.BoxGeometry(0.02, 0.06, 0.12);
+            const lineMesh = new THREE.Mesh(lineGeo, frameMat.clone());
+            lineMesh.position.set(
+                -fixture.width * 0.36 + (i + 0.5) * (fixture.width * 0.72 / grateCount),
+                -(fixture.height / 2) + 0.058,
+                fixture.depth * 0.42
+            );
+            root.add(lineMesh);
+        }
+
+        // Back wall panel (full height)
+        const backGeo = new THREE.BoxGeometry(fixture.width, fixture.height, panelThk);
+        const backMesh = new THREE.Mesh(backGeo, glassMat.clone());
+        backMesh.position.set(0, 0, -(fixture.depth / 2) + panelThk / 2);
+        root.add(backMesh);
+        highlightMeshes.push(backMesh);
+
+        // Left side panel (full height, full depth)
+        const sideGeo = new THREE.BoxGeometry(panelThk, fixture.height, fixture.depth);
+        const leftPanel = new THREE.Mesh(sideGeo, glassMat.clone());
+        leftPanel.position.set(-(fixture.width / 2) + panelThk / 2, 0, 0);
+        root.add(leftPanel);
+        highlightMeshes.push(leftPanel);
+
+        // Right side — short return (50% of depth, open entry on the other half)
+        const returnDepth = fixture.depth * 0.48;
+        const returnGeo = new THREE.BoxGeometry(panelThk, fixture.height, returnDepth);
+        const rightReturn = new THREE.Mesh(returnGeo, glassMat.clone());
+        rightReturn.position.set(fixture.width / 2 - panelThk / 2, 0, -(fixture.depth / 2 - returnDepth / 2));
+        root.add(rightReturn);
+        highlightMeshes.push(rightReturn);
+
+        // Thin metal frame top-rail
+        const topRailGeo = new THREE.BoxGeometry(fixture.width + frameThk, frameThk, frameThk);
+        const topRailMesh = new THREE.Mesh(topRailGeo, frameMat.clone());
+        topRailMesh.position.set(0, fixture.height / 2 - frameThk / 2, -(fixture.depth / 2 - returnDepth));
+        root.add(topRailMesh);
+        highlightMeshes.push(topRailMesh);
+
+        // Vertical frame posts (corners)
+        const postGeo = new THREE.BoxGeometry(frameThk, fixture.height, frameThk);
+        const leftPost = new THREE.Mesh(postGeo, frameMat.clone());
+        leftPost.position.set(-(fixture.width / 2), 0, -(fixture.depth / 2) + frameThk);
+        root.add(leftPost);
+        const rightPost = new THREE.Mesh(postGeo, frameMat.clone());
+        rightPost.position.set(fixture.width / 2, 0, -(fixture.depth / 2) + returnDepth);
+        root.add(rightPost);
+        highlightMeshes.push(leftPost, rightPost);
+
+        return finalizeGroupedFixtureEntry(scene, fixture, root, highlightMeshes, outlineMaterials, 0xdff7ff);
+    }
+
+    /* ── Standard shower cabin ──────────────────────────────────────── */
     const root = buildFixtureRoot(fixture);
     const trayMaterial = createMaterial("shower", "bright").clone();
     trayMaterial.opacity = 0.88;
     const glassMaterial = createMaterial("shower", "glass").clone();
-    glassMaterial.opacity = 0.3;
+    glassMaterial.opacity = 0.28;
     const highlightMeshes = [];
     const outlineMaterials = [];
     const trayGeometry = new THREE.BoxGeometry(fixture.width, 0.1, fixture.depth);
@@ -1961,6 +2353,46 @@ function createShowerFixtureEntry(scene, fixture) {
     highlightMeshes.push(leftPanel, rearPanel, frontReturn);
 
     return finalizeGroupedFixtureEntry(scene, fixture, root, highlightMeshes, outlineMaterials);
+}
+
+/* ── Linear shower drain (for walk-in showers) ────────────────────── */
+function createLinearDrainFixtureEntry(scene, fixture) {
+    const root = buildFixtureRoot(fixture);
+    const hl = [], outMats = [];
+
+    const frameMat = new THREE.MeshPhysicalMaterial({
+        color: 0xbcccd8,
+        emissive: 0x1e2c38,
+        emissiveIntensity: 0.20,
+        metalness: 0.90,
+        roughness: 0.10,
+        transparent: true,
+        opacity: 0.94
+    });
+
+    // Drain body (recessed metal channel)
+    const bodyGeo = new THREE.BoxGeometry(fixture.width, 0.06, fixture.depth);
+    const bodyMesh = new THREE.Mesh(bodyGeo, frameMat.clone());
+    bodyMesh.position.set(0, -(fixture.height / 2) + 0.03, 0);
+    root.add(bodyMesh);
+    hl.push(bodyMesh);
+    outMats.push(addLocalEdges(root, bodyGeo, 0xd4eeff, bodyMesh.position).material);
+
+    // Grate slats
+    const slotCount = Math.max(3, Math.round(fixture.width / 0.10));
+    const slotMat = new THREE.MeshPhysicalMaterial({ color: 0x384858, metalness: 0.7, roughness: 0.3, opacity: 0.9, transparent: true });
+    for (let i = 0; i < slotCount; i++) {
+        const slotGeo = new THREE.BoxGeometry(0.025, 0.07, fixture.depth * 0.88);
+        const slotMesh = new THREE.Mesh(slotGeo, slotMat.clone());
+        slotMesh.position.set(
+            -fixture.width / 2 + (i + 0.5) * (fixture.width / slotCount),
+            -(fixture.height / 2) + 0.04,
+            0
+        );
+        root.add(slotMesh);
+    }
+
+    return finalizeGroupedFixtureEntry(scene, fixture, root, hl, outMats, 0xdff7ff);
 }
 
 function createPlantFixtureEntry(scene, fixture) {
@@ -5248,15 +5680,15 @@ function createShowerPanelFixtureEntry(scene, fixture) {
     return finalizeGroupedFixtureEntry(scene, fixture, root, hl, outMats, 0xdff7ff);
 }
 
-function createFixtureEntry(scene, fixture) {
+function createFixtureEntry(scene, fixture, cabinetConfig = null) {
     const normalizedKind = normalizeFixtureModelKind(fixture.kind);
     const styleVariant = fixture.styleVariant || "standard";
     let entry = null;
 
     if (normalizedKind === "toilet") {
         entry = createToiletFixtureEntry(scene, fixture, styleVariant);
-    } else if (["cabinet", "cabinetUpper", "vanity", "island"].includes(normalizedKind)) {
-        entry = createCaseworkFixtureEntry(scene, fixture, normalizedKind, styleVariant);
+    } else if (["cabinet", "cabinetUpper", "cabinetPantry", "cabinetOverRange", "vanity", "island"].includes(normalizedKind)) {
+        entry = createCaseworkFixtureEntry(scene, fixture, normalizedKind, styleVariant, cabinetConfig);
     } else if (normalizedKind === "fridge") {
         entry = createFridgeFixtureEntry(scene, fixture, styleVariant);
     } else if (normalizedKind === "sink") {
@@ -5283,6 +5715,8 @@ function createFixtureEntry(scene, fixture) {
         entry = createShowerHeadFixedFixtureEntry(scene, fixture);
     } else if (normalizedKind === "showerPanel") {
         entry = createShowerPanelFixtureEntry(scene, fixture);
+    } else if (normalizedKind === "lineardrain" || normalizedKind === "linear_drain" || normalizedKind === "lineardrain") {
+        entry = createLinearDrainFixtureEntry(scene, fixture);
     } else if (normalizedKind === "plant") {
         entry = createPlantFixtureEntry(scene, fixture);
     } else if (normalizedKind === "mirror") {
@@ -5582,7 +6016,7 @@ function applyPlacementAssistGuides(scene, guideObjectsRef, placementAssist) {
     guideObjectsRef.current = guideObjects;
 }
 
-function PlannerRoomScene3D({ className = "", plan, orbit, photoGuidance = null, placementOverrides = null, additionalPlacementFixtures = null, hiddenFixtureIds = null, placementAssist = null, placementModeEnabled = false, selectedFixtureId = null, onSelectFixture = null, onUpdateFixtureOverride = null, onSnapshotChange = null, onMultiViewSnapshotsChange = null, visualMode = "presentation" }) {
+function PlannerRoomScene3D({ className = "", plan, orbit, photoGuidance = null, placementOverrides = null, additionalPlacementFixtures = null, hiddenFixtureIds = null, placementAssist = null, placementModeEnabled = false, selectedFixtureId = null, onSelectFixture = null, onUpdateFixtureOverride = null, onSnapshotChange = null, onMultiViewSnapshotsChange = null, visualMode = "presentation", surfaceOverrides = null, onWallClick = null, onGizmoScreenPos = null, wallFinish = "paint", interiorView = false }) {
     const mountRef = useRef(null);
     const rendererRef = useRef(null);
     const cameraRef = useRef(null);
@@ -5601,21 +6035,29 @@ function PlannerRoomScene3D({ className = "", plan, orbit, photoGuidance = null,
     const prevSelectedFixtureIdRef = useRef(null);
     const selectedFixtureIdRef = useRef(selectedFixtureId);
     const envelopeObjectsRef = useRef({ ceiling: null, walls: [] });
+    const surfaceMaterialsRef = useRef({ floorMaterial: null, wallMaterials: [] });
     const snapshotTimeoutRef = useRef(null);
     const multiViewCapturedRef = useRef(false);
     const lastSnapshotRef = useRef("");
     const orbitRef = useRef(orbit);
     const visualModeRef = useRef(visualMode);
+    /* Holds the latest applySurfaceOverrides closure so the scene-build effect
+       can synchronously re-apply textures to freshly created floor/wall
+       materials without waiting for a re-render. Eliminates the visible flash
+       between rebuild and the next render pass. */
+    const applySurfaceOverridesRef = useRef(null);
 
     /* Stable fingerprint of geometry-altering override props (styleVariant, materialVariant).
        When any override's styleVariant changes, this string changes and triggers a full rebuild. */
     const overrideGeometryKey = useMemo(() => {
-        if (!placementOverrides) return "";
-        return Object.keys(placementOverrides).sort().map((id) => {
-            const o = placementOverrides[id];
-            return `${id}:${o.styleVariant || ""}:${o.materialVariant || ""}`;
-        }).join("|");
-    }, [placementOverrides]);
+        const overridesStr = !placementOverrides ? "" :
+            Object.keys(placementOverrides).sort().map((id) => {
+                const o = placementOverrides[id];
+                return `${id}:${o.styleVariant || ""}:${o.materialVariant || ""}`;
+            }).join("|");
+        const cabKey = `cab:${surfaceOverrides?.cabinetHandleStyle || "bar"}:${surfaceOverrides?.cabinetDoorStyle || "standard"}:${surfaceOverrides?.cabinetColor || "#f5f2ec"}`;
+        return overridesStr + "|" + cabKey;
+    }, [placementOverrides, surfaceOverrides?.cabinetHandleStyle, surfaceOverrides?.cabinetDoorStyle, surfaceOverrides?.cabinetColor]);
 
     function syncEnvelopeVisibility(camera, visualModeConfig) {
         const envelopeObjects = envelopeObjectsRef.current;
@@ -5625,13 +6067,42 @@ function PlannerRoomScene3D({ className = "", plan, orbit, photoGuidance = null,
         }
 
         if (envelopeObjects.ceiling) {
+            // See-through ceiling: when the camera is above the ceiling looking
+            // down into the room, the ceiling occludes everything. Drop its
+            // opacity instead of hiding it outright so users can keep placing
+            // objects while still seeing the room volume from above.
+            const layout = layoutRef.current;
+            const ceilingY = Number(layout?.heightFeet) || 0;
+            const cameraAboveCeiling = ceilingY > 0 && camera.position.y > ceilingY * 0.92;
+            const cutawayCeilingOpacity = typeof visualModeConfig.cutawayCeilingOpacity === "number"
+                ? visualModeConfig.cutawayCeilingOpacity
+                : 0.16;
+            const cutawayCeilingEdgeMultiplier = typeof visualModeConfig.cutawayCeilingEdgeOpacityMultiplier === "number"
+                ? visualModeConfig.cutawayCeilingEdgeOpacityMultiplier
+                : 0.22;
+            // Respect the mode's "hide ceiling" intent (e.g. schematic). When the
+            // ceiling is meant to be visible, cut it away into a see-through layer
+            // whenever the camera looks down at the room from above.
+            let ceilingOpacity;
+            let ceilingEdgeOpacity;
+            if (!visualModeConfig.showCeiling) {
+                ceilingOpacity = 0;
+                ceilingEdgeOpacity = 0;
+            } else if (cameraAboveCeiling) {
+                ceilingOpacity = cutawayCeilingOpacity;
+                ceilingEdgeOpacity = cutawayCeilingEdgeMultiplier;
+            } else {
+                ceilingOpacity = 1;
+                ceilingEdgeOpacity = 1;
+            }
+
             applyEnvelopeEntry(envelopeObjects.ceiling.meshEntry, {
-                visible: visualModeConfig.showCeiling,
-                opacityFactor: visualModeConfig.showCeiling ? 1 : 0
+                visible: ceilingOpacity > 0.01,
+                opacityFactor: ceilingOpacity
             });
             applyEnvelopeEntry(envelopeObjects.ceiling.edgeEntry, {
-                visible: visualModeConfig.showCeiling,
-                opacityFactor: visualModeConfig.showCeiling ? 1 : 0
+                visible: ceilingEdgeOpacity > 0.02,
+                opacityFactor: ceilingEdgeOpacity
             });
         }
 
@@ -5725,10 +6196,12 @@ function PlannerRoomScene3D({ className = "", plan, orbit, photoGuidance = null,
         const halfHorizontalFov = Math.atan(Math.tan(halfVerticalFov) * Math.max(camera.aspect || 1, 0.7));
         const limitingHalfFov = Math.max(Math.min(halfVerticalFov, halfHorizontalFov), THREE.MathUtils.degToRad(18));
         const zoomFactor = Math.max(nextOrbit?.zoom || 1, 0.35);
-        const fittedRadius = ((Math.max(sceneSphere.radius, 0.8) * 1.18) / Math.sin(limitingHalfFov)) * visualModeConfig.cameraRadiusScale;
-        const radius = Math.max(fittedRadius, Math.max(layout.maxSpan * 1.42, 8.5) * visualModeConfig.cameraRadiusScale) / zoomFactor;
+        const fittedRadius = ((Math.max(sceneSphere.radius, 0.8) * 1.06) / Math.sin(limitingHalfFov)) * visualModeConfig.cameraRadiusScale;
+        const radius = Math.max(fittedRadius, Math.max(layout.maxSpan * 1.0, 5.5) * visualModeConfig.cameraRadiusScale) / zoomFactor;
         const yaw = nextOrbit?.yaw || 0;
         const pitch = nextOrbit?.pitch || 0.4;
+        const panX = nextOrbit?.panX || 0;
+        const panZ = nextOrbit?.panZ || 0;
         const horizontalRadius = Math.cos(pitch) * radius;
         const verticalPadding = Math.min(Math.max(sceneSize.y * 0.18, 0.6), Math.max(sceneSize.y * 0.4, 0.6));
         const targetYMin = bounds.min.y + verticalPadding;
@@ -5742,12 +6215,42 @@ function PlannerRoomScene3D({ className = "", plan, orbit, photoGuidance = null,
         camera.near = Math.max(0.08, Math.min(0.45, radius / 42));
         camera.far = Math.max(160, radius * 9 + (sceneSphere.radius * 4));
         camera.updateProjectionMatrix();
+
+        if (interiorView) {
+            /* Interior camera: stand near the room centroid at eye level and
+               look outward along the orbit yaw. Replicates the BMR/U-kitchen
+               first-person feel where you walk inside the room instead of
+               orbiting it from outside. */
+            const eyeHeight = Math.min(Math.max(layout.heightFeet * 0.55, 4.5), 6.0);
+            const lookDistance = Math.max(layout.maxSpan, 8);
+            /* Tiny offset from centroid so the camera isn't exactly on top of
+               objects placed at the center; still well inside the room. */
+            const eyeOffset = 0.4;
+            camera.fov = Math.max(visualModeConfig.fov, 72);
+            camera.near = 0.08;
+            camera.updateProjectionMatrix();
+            camera.position.set(
+                sceneSphere.center.x + panX + (Math.sin(yaw + Math.PI) * eyeOffset),
+                eyeHeight + (Math.sin(pitch) * 0.8),
+                sceneSphere.center.z + panZ + (Math.cos(yaw + Math.PI) * eyeOffset)
+            );
+            camera.lookAt(
+                sceneSphere.center.x + panX + (Math.sin(yaw) * lookDistance),
+                eyeHeight - (Math.sin(pitch) * 1.2),
+                sceneSphere.center.z + panZ + (Math.cos(yaw) * lookDistance)
+            );
+            syncEnvelopeVisibility(camera, visualModeConfig);
+            renderRef.current();
+            return;
+        }
+
         camera.position.set(
-            sceneSphere.center.x + (Math.sin(yaw) * horizontalRadius),
+            sceneSphere.center.x + panX + (Math.sin(yaw) * horizontalRadius),
             targetY + (Math.sin(pitch) * radius),
-            sceneSphere.center.z + (Math.cos(yaw) * horizontalRadius)
+            sceneSphere.center.z + panZ + (Math.cos(yaw) * horizontalRadius)
         );
-        camera.lookAt(sceneSphere.center.x, targetY, sceneSphere.center.z);
+        camera.position.y = Math.max(camera.position.y, 0.5);
+        camera.lookAt(sceneSphere.center.x + panX, targetY, sceneSphere.center.z + panZ);
         syncEnvelopeVisibility(camera, visualModeConfig);
         renderRef.current();
     }
@@ -5763,6 +6266,17 @@ function PlannerRoomScene3D({ className = "", plan, orbit, photoGuidance = null,
     useEffect(() => {
         onSelectFixtureRef.current = onSelectFixture;
     }, [onSelectFixture]);
+
+    const onWallClickRef = useRef(onWallClick);
+    useEffect(() => {
+        onWallClickRef.current = onWallClick;
+    }, [onWallClick]);
+
+    const onGizmoScreenPosRef = useRef(onGizmoScreenPos);
+    const lastGizmoScreenRef = useRef({ x: -1, y: -1, visible: false });
+    useEffect(() => {
+        onGizmoScreenPosRef.current = onGizmoScreenPos;
+    }, [onGizmoScreenPos]);
 
     useEffect(() => {
         onUpdateFixtureOverrideRef.current = onUpdateFixtureOverride;
@@ -5783,6 +6297,811 @@ function PlannerRoomScene3D({ className = "", plan, orbit, photoGuidance = null,
     useEffect(() => {
         visualModeRef.current = visualMode;
     }, [visualMode]);
+
+    useEffect(() => {
+        if (!surfaceOverrides) {
+            applySurfaceOverridesRef.current = null;
+            return;
+        }
+        const apply = () => {
+            const { floorMaterial, wallMaterials } = surfaceMaterialsRef.current;
+            if (!surfaceOverrides) return;
+            // eslint-disable-next-line no-console
+            console.info("[planner3D] applySurfaceOverrides", {
+                floorColor: surfaceOverrides.floorColor,
+                floorPose: surfaceOverrides.floorPose,
+                floorMaterialPresent: !!floorMaterial,
+                wallColor: surfaceOverrides.wallColor,
+                wallPose: surfaceOverrides.wallPose,
+                wallMaterialsCount: wallMaterials?.length || 0,
+                cabinetColor: surfaceOverrides.cabinetColor
+            });
+
+        /* ──────────────────────────────────────────────────────────────
+           PRO TILE TEXTURE BUILDER  v3
+           ────────────────────────────────────────────────────────────── */
+
+        // ── Color utils ──────────────────────────────────────────────
+        function hexToRgb(hex) {
+            return [parseInt(hex.slice(1,3),16), parseInt(hex.slice(3,5),16), parseInt(hex.slice(5,7),16)];
+        }
+        function rgbStr(r,g,b) { return `rgb(${Math.round(Math.max(0,Math.min(255,r)))},${Math.round(Math.max(0,Math.min(255,g)))},${Math.round(Math.max(0,Math.min(255,b)))})`;  }
+
+        /* ── Draw one realistic tile ─────────────────────────────────
+           baseHex  : tile color hex string
+           finish   : "mat" | "satiné" | "lustré"
+           seed     : integer for deterministic per-tile variation       */
+        function drawTile(ctx, x, y, w, h, baseHex, finish, seed) {
+            if (w <= 0 || h <= 0) return;
+            const [tr, tg, tb] = hexToRgb(baseHex);
+
+            // Per-tile micro colour variation (seeded, ±9 on luminance)
+            const v = ((seed * 2654435761) >>> 0) % 19 - 9;
+            ctx.fillStyle = rgbStr(tr + v, tg + v * 0.92, tb + v * 0.85);
+            ctx.fillRect(x, y, w, h);
+
+            // ── Directional overhead light (top-left bright, bottom-right shadow) ──
+            const li = finish === "lustré" ? 0.16 : finish === "satiné" ? 0.09 : 0.04;
+            const lg = ctx.createLinearGradient(x, y, x + w, y + h);
+            lg.addColorStop(0,    `rgba(255,255,255,${li})`);
+            lg.addColorStop(0.42, `rgba(255,255,255,0)`);
+            lg.addColorStop(1,    `rgba(0,0,0,${li * 0.75})`);
+            ctx.fillStyle = lg; ctx.fillRect(x, y, w, h);
+
+            // ── Ceramic glaze radial (top-left focal point) ──
+            if (finish !== "mat") {
+                const gs = finish === "lustré" ? 0.20 : 0.09;
+                const gx = x + w * 0.26, gy = y + h * 0.20;
+                const gr = Math.max(w, h) * 1.15;
+                const glazeG = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+                glazeG.addColorStop(0,    `rgba(255,255,255,${gs})`);
+                glazeG.addColorStop(0.3,  `rgba(255,255,255,${gs * 0.45})`);
+                glazeG.addColorStop(0.65, `rgba(255,255,255,0)`);
+                glazeG.addColorStop(1,    `rgba(0,0,0,${gs * 0.28})`);
+                ctx.fillStyle = glazeG; ctx.fillRect(x, y, w, h);
+            }
+
+            // ── Bevel: 4 directional gradients ──
+            const bev = Math.max(1.5, Math.min(w, h) * 0.062);
+
+            const topG = ctx.createLinearGradient(x, y, x, y + bev);
+            topG.addColorStop(0, "rgba(255,255,255,0.38)"); topG.addColorStop(1, "rgba(255,255,255,0)");
+            ctx.fillStyle = topG; ctx.fillRect(x, y, w, bev);
+
+            const leftG = ctx.createLinearGradient(x, y, x + bev, y);
+            leftG.addColorStop(0, "rgba(255,255,255,0.24)"); leftG.addColorStop(1, "rgba(255,255,255,0)");
+            ctx.fillStyle = leftG; ctx.fillRect(x, y, bev, h);
+
+            const botG = ctx.createLinearGradient(x, y + h - bev, x, y + h);
+            botG.addColorStop(0, "rgba(0,0,0,0)"); botG.addColorStop(1, "rgba(0,0,0,0.26)");
+            ctx.fillStyle = botG; ctx.fillRect(x, y + h - bev, w, bev);
+
+            const rightG = ctx.createLinearGradient(x + w - bev, y, x + w, y);
+            rightG.addColorStop(0, "rgba(0,0,0,0)"); rightG.addColorStop(1, "rgba(0,0,0,0.18)");
+            ctx.fillStyle = rightG; ctx.fillRect(x + w - bev, y, bev, h);
+
+            // ── Specular glare spot (lustré only) ──
+            if (finish === "lustré") {
+                // Main hot spot — stronger, sharper
+                const sx = x + w * 0.19, sy = y + h * 0.14, sr = Math.min(w, h) * 0.32;
+                const specG = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr);
+                specG.addColorStop(0,    "rgba(255,255,255,0.75)");
+                specG.addColorStop(0.22, "rgba(255,255,255,0.32)");
+                specG.addColorStop(0.55, "rgba(255,255,255,0.06)");
+                specG.addColorStop(1,    "rgba(255,255,255,0)");
+                ctx.fillStyle = specG; ctx.fillRect(x, y, w, h);
+
+                // Secondary micro-highlight (offset)
+                const sx2 = x + w * 0.72, sy2 = y + h * 0.21, sr2 = Math.min(w, h) * 0.15;
+                const spec2 = ctx.createRadialGradient(sx2, sy2, 0, sx2, sy2, sr2);
+                spec2.addColorStop(0,   "rgba(255,255,255,0.38)");
+                spec2.addColorStop(0.5, "rgba(255,255,255,0.09)");
+                spec2.addColorStop(1,   "rgba(255,255,255,0)");
+                ctx.fillStyle = spec2; ctx.fillRect(x, y, w, h);
+
+                // Subtle fresnel edge-darkening
+                const midX = x + w * 0.5, midY = y + h * 0.5;
+                const frInner = Math.min(w, h) * 0.30, frOuter = Math.min(w, h) * 0.56;
+                const fr = ctx.createRadialGradient(midX, midY, frInner, midX, midY, frOuter);
+                fr.addColorStop(0, "rgba(0,0,0,0)");
+                fr.addColorStop(1, "rgba(0,0,0,0.11)");
+                ctx.fillStyle = fr; ctx.fillRect(x, y, w, h);
+            }
+        }
+
+        /* ── Draw one hexagonal tile (path-clipped) ──────────────── */
+        function drawHexTile(ctx, cx, cy, r, baseHex, finish, seed) {
+            if (r <= 0) return;
+            const [tr, tg, tb] = hexToRgb(baseHex);
+            const v = ((seed * 2654435761) >>> 0) % 19 - 9;
+            ctx.save();
+            ctx.beginPath();
+            for (let i = 0; i < 6; i++) {
+                const a = (Math.PI / 3) * i - Math.PI / 6;
+                const px = cx + r * Math.cos(a), py = cy + r * Math.sin(a);
+                if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.clip();
+            ctx.fillStyle = rgbStr(tr + v, tg + v * 0.92, tb + v * 0.85);
+            ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+            // light gradient
+            const li = finish === "lustré" ? 0.16 : finish === "satiné" ? 0.09 : 0.04;
+            const lg = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+            lg.addColorStop(0, `rgba(255,255,255,${li})`); lg.addColorStop(0.45, "rgba(255,255,255,0)"); lg.addColorStop(1, `rgba(0,0,0,${li * 0.7})`);
+            ctx.fillStyle = lg; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+            if (finish !== "mat") {
+                const gs = finish === "lustré" ? 0.20 : 0.09;
+                const glazeG = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.35, 0, cx - r * 0.3, cy - r * 0.35, r * 1.4);
+                glazeG.addColorStop(0, `rgba(255,255,255,${gs})`); glazeG.addColorStop(0.5, `rgba(255,255,255,0)`); glazeG.addColorStop(1, `rgba(0,0,0,${gs * 0.3})`);
+                ctx.fillStyle = glazeG; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+            }
+            if (finish === "lustré") {
+                const specG = ctx.createRadialGradient(cx - r * 0.38, cy - r * 0.42, 0, cx - r * 0.38, cy - r * 0.42, r * 0.45);
+                specG.addColorStop(0, "rgba(255,255,255,0.52)"); specG.addColorStop(0.5, "rgba(255,255,255,0.14)"); specG.addColorStop(1, "rgba(255,255,255,0)");
+                ctx.fillStyle = specG; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+            }
+            // hex inner edge highlight
+            ctx.beginPath();
+            for (let i = 0; i < 6; i++) {
+                const a = (Math.PI / 3) * i - Math.PI / 6;
+                const pr = r - 1.5;
+                const px = cx + pr * Math.cos(a), py = cy + pr * Math.sin(a);
+                if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.strokeStyle = "rgba(255,255,255,0.22)"; ctx.lineWidth = 1; ctx.stroke();
+            ctx.restore();
+        }
+
+        /* ── Add micro surface noise ─────────────────────────────── */
+        function addSurfaceNoise(ctx, w, h, finish) {
+            const alpha = finish === "lustré" ? 6 : finish === "satiné" ? 12 : 22;
+            if (alpha === 0) return;
+            const id = ctx.getImageData(0, 0, w, h);
+            const d = id.data;
+            for (let i = 0; i < d.length; i += 4) {
+                const n = (Math.random() - 0.5) * alpha;
+                d[i] = Math.max(0,Math.min(255,d[i] + n));
+                d[i+1] = Math.max(0,Math.min(255,d[i+1] + n));
+                d[i+2] = Math.max(0,Math.min(255,d[i+2] + n));
+            }
+            ctx.putImageData(id, 0, 0);
+        }
+
+        /* ── Add recessed grout depth highlight ─────────────────── */
+        function addGroutDepth(ctx, SIZE, groutColor, tileWPx, tileHPx, groutPx, pose) {
+            if (pose === "hexagonal" || pose === "diagonal" || pose === "herringbone") return;
+            const [gr, gg, gb] = hexToRgb(groutColor);
+            // Midline highlight (center of each grout channel)
+            const hlR = Math.min(255, gr + 18), hlG = Math.min(255, gg + 18), hlB = Math.min(255, gb + 18);
+            ctx.strokeStyle = `rgba(${hlR},${hlG},${hlB},0.38)`;
+            ctx.lineWidth = 1;
+            const stepW = tileWPx + groutPx;
+            const stepH = tileHPx + groutPx;
+            // horizontal channels
+            for (let y = stepH - groutPx / 2; y < SIZE + stepH; y += stepH) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(SIZE, y); ctx.stroke();
+            }
+            // vertical channels (subway has offset — skip vertical midlines for subway)
+            if (pose !== "subway_offset") {
+                for (let x = stepW - groutPx / 2; x < SIZE + stepW; x += stepW) {
+                    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, SIZE); ctx.stroke();
+                }
+            }
+        }
+
+        /* ── Deterministic pseudo-RNG (mulberry32) ─────────────── */
+        function mulberry32(seed) {
+            let s = seed | 0;
+            return function() {
+                s = s + 0x6D2B79F5 | 0;
+                let t = Math.imul(s ^ s >>> 15, 1 | s);
+                t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+                return ((t ^ t >>> 14) >>> 0) / 4294967296;
+            };
+        }
+
+        /* ── Marble / stone slab surface (fbm turbulence + sin bands) ── */
+        // Professional procedural marble using:
+        //   1) Fractional Brownian Motion (fbm) precomputed on 128×128 grid
+        //   2) Bilinear interpolation at pixel level (fast)
+        //   3) sin(position + turbulence) → natural geological vein bands
+        //   4) 3-layer hierarchy: primary veins, secondary, micro hairlines
+        function drawMarbleSurface(ctx, W, H, baseHex, variant, finish) {
+            const [tr, tg, tb] = hexToRgb(baseHex);
+            const isStriped = variant === "marble_striped";
+            const lum = (tr * 0.299 + tg * 0.587 + tb * 0.114) / 255;
+
+            // ── Build value-noise grids (GS×GS, tiling) ──────────────
+            const GS = 48;
+            const rng1 = mulberry32(0xBEEFCAFE ^ (isStriped ? 0x5a5a : 0));
+            const rng2 = mulberry32(0xDEADF00D ^ (isStriped ? 0xa1b2 : 0));
+            const rng3 = mulberry32(0xC0FFEE42 ^ (isStriped ? 0xc3d4 : 0));
+            const G1 = new Float32Array((GS+1)*(GS+1));
+            const G2 = new Float32Array((GS+1)*(GS+1));
+            const G3 = new Float32Array((GS+1)*(GS+1));
+            for (let i = 0; i < (GS+1)*(GS+1); i++) { G1[i]=rng1(); G2[i]=rng2(); G3[i]=rng3(); }
+
+            function fade(t) { return t*t*(3-2*t); }
+            function vn(G, nx, ny) {
+                const ix=((Math.floor(nx)|0)%GS+GS)%GS, iy=((Math.floor(ny)|0)%GS+GS)%GS;
+                const fx=nx-Math.floor(nx), fy=ny-Math.floor(ny);
+                const tx=fade(fx), ty=fade(fy);
+                const a=G[iy*(GS+1)+ix], b=G[iy*(GS+1)+ix+1];
+                const c=G[(iy+1)*(GS+1)+ix], d=G[(iy+1)*(GS+1)+ix+1];
+                return a*(1-tx)*(1-ty)+b*tx*(1-ty)+c*(1-tx)*ty+d*tx*ty;
+            }
+            function fbm(G, nx, ny, oct) {
+                let v=0, a=0.5, f=1, s=0;
+                for (let o=0;o<oct;o++) { v+=vn(G,nx*f,ny*f)*a; s+=a; f*=2.1; a*=0.5; }
+                return v/s;
+            }
+
+            // ── Precompute 3 turbulence fields at 128×128 ─────────────
+            // This avoids per-pixel fbm (1M calls) — interpolate instead
+            const TW=128, TH=128, sc=GS*0.88;
+            const TB1=new Float32Array(TW*TH), TB2=new Float32Array(TW*TH);
+            const TB3=new Float32Array(TW*TH), TBC=new Float32Array(TW*TH);
+            for (let ty=0;ty<TH;ty++) for (let tx=0;tx<TW;tx++) {
+                const nx=tx/TW*sc, ny=ty/TH*sc;
+                TB1[ty*TW+tx] = fbm(G1, nx,        ny,        6)*2-1;
+                TB2[ty*TW+tx] = fbm(G2, nx+19.3,   ny+13.7,   5)*2-1;
+                TB3[ty*TW+tx] = fbm(G3, nx*3.1+5,  ny*3.1+7,  4)*2-1;
+                TBC[ty*TW+tx] = fbm(G1, nx*0.22,   ny*0.22,   4);
+            }
+
+            // Bilinear interpolation from 128×128 field at normalized [0,1] coords
+            function lerp(F, fx, fy) {
+                const gx=fx*(TW-1), gy=fy*(TH-1);
+                const ix=gx|0, iy=gy|0;
+                const ix1=Math.min(ix+1,TW-1), iy1=Math.min(iy+1,TH-1);
+                const txf=gx-ix, tyf=gy-iy;
+                const a=F[iy*TW+ix], b=F[iy*TW+ix1], c=F[iy1*TW+ix], d=F[iy1*TW+ix1];
+                return a+txf*(b-a)+tyf*(c-a)+txf*tyf*(a-b-c+d);
+            }
+
+            // ── Vein palette (driven by base luminosity) ──────────────
+            let v1r,v1g,v1b, v2r,v2g,v2b;
+            if (lum > 0.70) {
+                // White/cream marble (Calacatta, Carrara) → dark grey/charcoal veins
+                v1r=Math.max(0,tr-138); v1g=Math.max(0,tg-120); v1b=Math.max(0,tb-94);
+                v2r=Math.max(0,tr-72);  v2g=Math.max(0,tg-58);  v2b=Math.max(0,tb-40);
+            } else if (lum > 0.50) {
+                // Warm beige/travertine → brown/taupe veins
+                v1r=Math.max(0,tr-108); v1g=Math.max(0,tg-90);  v1b=Math.max(0,tb-64);
+                v2r=Math.min(255,tr+68); v2g=Math.min(255,tg+62); v2b=Math.min(255,tb+84);
+            } else if (lum > 0.28) {
+                // Mid grey marble → silver/light veins + darker accent
+                v1r=Math.min(255,tr+112); v1g=Math.min(255,tg+106); v1b=Math.min(255,tb+116);
+                v2r=Math.max(0,tr-50);    v2g=Math.max(0,tg-46);    v2b=Math.max(0,tb-38);
+            } else {
+                // Dark marble (noir, emeraude) → pale gold/silver veins
+                v1r=Math.min(255,tr+152); v1g=Math.min(255,tg+142); v1b=Math.min(255,tb+122);
+                v2r=Math.min(255,tr+74);  v2g=Math.min(255,tg+70);  v2b=Math.min(255,tb+90);
+            }
+
+            // ── Geological vein parameters ────────────────────────────
+            const va   = isStriped ? 0.32  : 0.58;   // vein angle (radians)
+            const vCos = Math.cos(va), vSin = Math.sin(va);
+            const ws1  = isStriped ? 0.26  : 0.38;   // primary turbulence warp
+            const ws2  = isStriped ? 0.17  : 0.24;   // secondary warp
+            const vf1  = isStriped ? 3.8   : 2.5;    // primary band frequency
+            const vf2  = isStriped ? 7.5   : 5.2;    // secondary frequency
+            const vw1  = isStriped ? 0.13  : 0.095;  // primary vein softness
+            const vw2  = isStriped ? 0.068 : 0.050;  // secondary softness
+
+            // ── Pixel pass ────────────────────────────────────────────
+            const imageData = ctx.createImageData(W, H);
+            const px = imageData.data;
+
+            for (let y=0; y<H; y++) {
+                const fy = y/H;
+                for (let x=0; x<W; x++) {
+                    const fx = x/W;
+                    const t1=lerp(TB1,fx,fy), t2=lerp(TB2,fx,fy);
+                    const t3=lerp(TB3,fx,fy), tc=lerp(TBC,fx,fy);
+
+                    // Cloud base mottling (low-frequency color variation)
+                    const co = (tc-0.5)*30;
+                    let pr=tr+co, pg=tg+co*0.80, pb=tb+co*0.64;
+
+                    // Primary veins: turbulence-warped sin bands along geological direction
+                    const p1  = fx*vCos + fy*vSin + t1*ws1;
+                    const s1  = Math.sin(p1 * Math.PI * vf1);
+                    const m1  = Math.min(1, Math.exp(-Math.abs(s1) / vw1 * 0.88));
+                    pr+=(v1r-pr)*m1; pg+=(v1g-pg)*m1; pb+=(v1b-pb)*m1;
+
+                    // Secondary veins: cross-direction, finer
+                    const p2  = fx*vSin - fy*vCos + t2*ws2;
+                    const s2  = Math.sin(p2 * Math.PI * vf2);
+                    const m2  = Math.min(1, Math.exp(-Math.abs(s2) / vw2 * 1.1)) * 0.56;
+                    pr+=(v2r-pr)*m2; pg+=(v2g-pg)*m2; pb+=(v2b-pb)*m2;
+
+                    // Micro hairline cracks (very fine, low opacity)
+                    const p3  = fx*(vCos*0.72+vSin*0.28) + fy*(vSin*0.72-vCos*0.28) + t3*0.11;
+                    const s3  = Math.sin(p3 * Math.PI * 14.5);
+                    const m3  = Math.min(1, Math.exp(-Math.abs(s3) / 0.027 * 1.5)) * 0.24;
+                    const hr  = m1>0.32 ? v2r : v1r;
+                    const hg  = m1>0.32 ? v2g : v1g;
+                    const hb  = m1>0.32 ? v2b : v1b;
+                    pr+=(hr-pr)*m3; pg+=(hg-pg)*m3; pb+=(hb-pb)*m3;
+
+                    const i4 = (y*W+x)*4;
+                    px[i4  ] = Math.round(Math.min(255,Math.max(0,pr)));
+                    px[i4+1] = Math.round(Math.min(255,Math.max(0,pg)));
+                    px[i4+2] = Math.round(Math.min(255,Math.max(0,pb)));
+                    px[i4+3] = 255;
+                }
+            }
+            ctx.putImageData(imageData, 0, 0);
+
+            // Polished sheen overlay
+            if (finish !== "mat") {
+                const gs = (finish==="lustré"||finish==="porcelaine") ? 0.15 : 0.06;
+                const sh = ctx.createLinearGradient(0, 0, W*0.76, H*0.52);
+                sh.addColorStop(0,   `rgba(255,255,255,${gs})`);
+                sh.addColorStop(0.4, `rgba(255,255,255,${gs*0.28})`);
+                sh.addColorStop(0.7, "rgba(0,0,0,0)");
+                sh.addColorStop(1,   `rgba(0,0,0,${gs*0.14})`);
+                ctx.fillStyle = sh;
+                ctx.fillRect(0, 0, W, H);
+                if (finish === "lustré" || finish === "porcelaine") {
+                    const sg = ctx.createRadialGradient(W*0.24, H*0.16, 0, W*0.24, H*0.16, W*0.40);
+                    sg.addColorStop(0,   "rgba(255,255,255,0.22)");
+                    sg.addColorStop(0.5, "rgba(255,255,255,0.07)");
+                    sg.addColorStop(1,   "rgba(255,255,255,0)");
+                    ctx.fillStyle = sg;
+                    ctx.fillRect(0, 0, W, H);
+                }
+            }
+        }
+
+        /* ── Main texture builder ────────────────────────────────── */
+        // tileWPx = canvas px per tile in the WIDTH (horizontal) axis — proportional to real width
+        // tileHPx = canvas px per tile in the HEIGHT (vertical) axis — proportional to real height
+        // Using density-based sizing (52 px/ft): pxW=52*ftW, pxH=52*ftH ensures correct aspect ratio
+        /* ── Solid paint wall texture ─────────────────────────────────── */
+        function drawPaintSurface(ctx, W, H, baseHex, finish) {
+            const [pr, pg, pb] = hexToRgb(baseHex);
+            ctx.fillStyle = rgbStr(pr, pg, pb);
+            ctx.fillRect(0, 0, W, H);
+            const li = finish === "lustré" ? 0.07 : finish === "satiné" ? 0.04 : 0.02;
+            const grad = ctx.createLinearGradient(0, 0, W, H);
+            grad.addColorStop(0, `rgba(255,255,255,${li})`);
+            grad.addColorStop(0.5, "rgba(255,255,255,0)");
+            grad.addColorStop(1, `rgba(0,0,0,${li * 0.7})`);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, W, H);
+        }
+
+        /* ── Hardwood plank floor texture ────────────────────────────── */
+        /* ── Hardwood plank floor texture ─────────────────────────────────
+           Canvas layout: planks run VERTICALLY (along Y).
+           • W  = total width  = N planks × (plankW + gap)
+           • H  = plank length segment (tiling repeats along Y)
+           Achieves realistic looking individual boards with:
+           - seeded per-plank colour variation (warm/cool tint)
+           - dense multi-layer grain (long parallel fibres + cross-figure)
+           - knot simulation (dark oval ring clusters)
+           - medullary-ray shimmer (radial light streaks)
+           - per-edge bevel shadows that clearly separate each plank
+           - horizontal end-joint at a randomised position                */
+        function drawWoodPlankSurface(ctx, W, H, baseHex, finish) {
+            const [br, bg, bb] = hexToRgb(baseHex);
+
+            // ── seeded LCG ──────────────────────────────────────────────
+            function lcg(s) { return ((s * 1664525 + 1013904223) >>> 0); }
+            function frand(s) { return (s >>> 0) / 4294967295; }
+
+            // ── 1-D value noise (tiled, period = sz) ───────────────────
+            function makeNoise1D(sz, seed0) {
+                const arr = new Float32Array(sz + 1);
+                let s = seed0 >>> 0;
+                for (let i = 0; i <= sz; i++) { s = lcg(s); arr[i] = frand(s) * 2 - 1; }
+                arr[sz] = arr[0]; // wrap
+                return (t) => { const i = (t * sz) | 0; const f = t * sz - i; return arr[i] + (arr[i + 1] - arr[i]) * f; };
+            }
+
+            // ── gap between planks (dark groove) ──────────────────────
+            const GAP = 2;
+            const NUM = 8;                          // planks across canvas width
+            const PLANK_W = Math.floor((W - GAP * NUM) / NUM);
+            const PERIOD  = PLANK_W + GAP;
+
+            // gap fill – deep groove
+            const gapR = Math.round(br * 0.30), gapG = Math.round(bg * 0.30), gapB = Math.round(bb * 0.30);
+            ctx.fillStyle = rgbStr(gapR, gapG, gapB);
+            ctx.fillRect(0, 0, W, H);
+
+            const li = finish === "lustré" ? 0.18 : finish === "satiné" ? 0.09 : 0.04;
+
+            for (let pi = 0; pi < NUM; pi++) {
+                const x0 = pi * PERIOD;
+                let seed = (pi * 2246822519 + 3266489917) >>> 0;
+
+                // ── per-plank base colour (warm/cool/dark variation) ───
+                seed = lcg(seed);
+                const bv  = frand(seed) * 26 - 13;   // luminance ±13
+                seed = lcg(seed);
+                const sat = frand(seed) * 14 - 7;    // saturation shift
+                seed = lcg(seed);
+                const hue = frand(seed) * 10 - 5;    // hue drift
+
+                const plankR = Math.round(br + bv + hue);
+                const plankG = Math.round(bg + bv * 0.78 + sat * 0.4);
+                const plankB = Math.round(bb + bv * 0.55 - sat * 0.6);
+
+                ctx.fillStyle = rgbStr(plankR, plankG, plankB);
+                ctx.fillRect(x0, 0, PLANK_W, H);
+
+                // ── LAYER 1: dense longitudinal grain fibres ───────────
+                seed = lcg(seed);
+                const n1 = makeNoise1D(64, seed);
+                const n2 = makeNoise1D(32, lcg(seed));
+                const nFibres = 28;
+                for (let fi = 0; fi < nFibres; fi++) {
+                    const frac  = (fi + 0.5) / nFibres;
+                    const gx0   = x0 + frac * PLANK_W;
+                    const aBase = 0.04 + frand(lcg(seed + fi * 7)) * 0.10;
+                    const dark  = frand(lcg(seed + fi * 3)) > 0.5;
+                    ctx.strokeStyle = dark
+                        ? `rgba(0,0,0,${aBase})`
+                        : `rgba(255,255,255,${aBase * 0.7})`;
+                    ctx.lineWidth = 0.5 + frand(lcg(seed + fi * 11)) * 0.9;
+                    ctx.beginPath();
+                    ctx.moveTo(gx0, 0);
+                    for (let y = 0; y <= H; y += 4) {
+                        const t = y / H;
+                        const ox = (n1(t) * 2.4 + n2(t * 1.7) * 1.0);
+                        ctx.lineTo(gx0 + ox, y);
+                    }
+                    ctx.stroke();
+                }
+
+                // ── LAYER 2: cross-figure (medullary rays, 45° diagonal) ─
+                seed = lcg(seed + 1);
+                const nRays = 4 + (seed & 3);
+                for (let ri = 0; ri < nRays; ri++) {
+                    seed = lcg(seed);
+                    const ryStart = frand(seed) * H;
+                    seed = lcg(seed);
+                    const rxFrac = frand(seed);
+                    const a = 0.06 + frand(lcg(seed)) * 0.10;
+                    ctx.strokeStyle = `rgba(255,245,220,${a})`;
+                    ctx.lineWidth   = 0.5 + frand(lcg(seed + 1)) * 1.2;
+                    ctx.beginPath();
+                    ctx.moveTo(x0, ryStart);
+                    ctx.lineTo(x0 + PLANK_W * rxFrac, ryStart - PLANK_W * rxFrac * 0.35);
+                    ctx.stroke();
+                }
+
+                // ── LAYER 3: knots ────────────────────────────────────
+                seed = lcg(seed + 2);
+                const nKnots = seed & 1; // 0 or 1 knot per plank
+                for (let ki = 0; ki < nKnots; ki++) {
+                    seed = lcg(seed);
+                    const kx = x0 + PLANK_W * 0.2 + frand(seed) * PLANK_W * 0.6;
+                    seed = lcg(seed);
+                    const ky = frand(seed) * H;
+                    const kr = 3 + frand(lcg(seed)) * 6;
+                    // concentric dark rings
+                    for (let ring = 3; ring >= 0; ring--) {
+                        const alpha = ring === 0 ? 0.55 : 0.14 - ring * 0.02;
+                        ctx.beginPath();
+                        ctx.ellipse(kx, ky, kr * (ring * 0.45 + 0.5), kr * (ring * 0.35 + 0.35) * 0.6, 0, 0, Math.PI * 2);
+                        ctx.strokeStyle = `rgba(0,0,0,${alpha})`;
+                        ctx.lineWidth = ring === 0 ? 1.5 : 1;
+                        ctx.stroke();
+                    }
+                    // grain curves that bend around knot
+                    const nGrainBend = 10;
+                    for (let gb = 0; gb < nGrainBend; gb++) {
+                        const gfrac = gb / nGrainBend;
+                        const gya   = ky + (gfrac - 0.5) * kr * 3.5;
+                        ctx.beginPath();
+                        ctx.moveTo(x0, gya);
+                        for (let sy = 0; sy <= PLANK_W; sy += 3) {
+                            const dx  = sy;
+                            const dy  = gya + Math.sin(dx / PLANK_W * Math.PI) * (kr * 1.2) * (gfrac < 0.5 ? 1 : -1);
+                            ctx.lineTo(x0 + dx, dy);
+                        }
+                        ctx.strokeStyle = `rgba(0,0,0,0.035)`;
+                        ctx.lineWidth = 0.5;
+                        ctx.stroke();
+                    }
+                }
+
+                // ── LAYER 4: directional light sheen ─────────────────
+                const sheen = ctx.createLinearGradient(x0, 0, x0 + PLANK_W, 0);
+                sheen.addColorStop(0,   `rgba(255,255,255,${li * 2.8})`);
+                sheen.addColorStop(0.08, `rgba(255,255,255,${li * 1.2})`);
+                sheen.addColorStop(0.5,  `rgba(255,255,255,0)`);
+                sheen.addColorStop(1,    `rgba(0,0,0,${li * 1.1})`);
+                ctx.fillStyle = sheen;
+                ctx.fillRect(x0, 0, PLANK_W, H);
+
+                // ── LAYER 5: edge bevels (left bright, right shadow) ──
+                const bevW = Math.max(2, Math.round(PLANK_W * 0.07));
+                // left edge: bright
+                const bLeft = ctx.createLinearGradient(x0, 0, x0 + bevW, 0);
+                bLeft.addColorStop(0, `rgba(255,255,255,${li * 3.5})`);
+                bLeft.addColorStop(1, `rgba(255,255,255,0)`);
+                ctx.fillStyle = bLeft;
+                ctx.fillRect(x0, 0, bevW, H);
+                // right edge: dark
+                const bRight = ctx.createLinearGradient(x0 + PLANK_W - bevW, 0, x0 + PLANK_W, 0);
+                bRight.addColorStop(0, `rgba(0,0,0,0)`);
+                bRight.addColorStop(1, `rgba(0,0,0,${0.22 + li * 0.5})`);
+                ctx.fillStyle = bRight;
+                ctx.fillRect(x0 + PLANK_W - bevW, 0, bevW, H);
+
+                // ── LAYER 6: end-joint (horizontal seam at random Y) ──
+                seed = lcg(seed + 3);
+                const jointY = Math.round(H * (0.3 + frand(seed) * 0.4));
+                // shadow above
+                const jShadow = ctx.createLinearGradient(0, jointY - 4, 0, jointY);
+                jShadow.addColorStop(0, "rgba(0,0,0,0)");
+                jShadow.addColorStop(1, "rgba(0,0,0,0.22)");
+                ctx.fillStyle = jShadow;
+                ctx.fillRect(x0, jointY - 4, PLANK_W, 4);
+                // dark groove line
+                ctx.fillStyle = rgbStr(gapR, gapG, gapB);
+                ctx.fillRect(x0, jointY, PLANK_W, GAP);
+                // highlight below joint
+                const jLight = ctx.createLinearGradient(0, jointY + GAP, 0, jointY + GAP + 4);
+                jLight.addColorStop(0, `rgba(255,255,255,${li * 2})`);
+                jLight.addColorStop(1, "rgba(255,255,255,0)");
+                ctx.fillStyle = jLight;
+                ctx.fillRect(x0, jointY + GAP, PLANK_W, 4);
+            }
+        }
+
+        function buildTexture(tileColor, groutColor, finish, pose, tileWPx, tileHPx, groutPx) {
+            const _tileHPx = tileHPx || tileWPx;
+            let SIZE_W, SIZE_H;
+            if (pose === "paint") {
+                SIZE_W = 128; SIZE_H = 128;
+            } else if (pose === "wood_plank") {
+                // 8 planks wide, long plank length in Y for visible grain
+                SIZE_W = 512; SIZE_H = 1024;
+            } else {
+                const minCols = Math.max(4, Math.ceil(512 / (tileWPx + 1)));
+                const minRows = Math.max(4, Math.ceil(512 / (_tileHPx + 1)));
+                SIZE_W = Math.min(2048, Math.pow(2, Math.ceil(Math.log2((tileWPx + 1) * minCols))));
+                SIZE_H = Math.min(2048, Math.pow(2, Math.ceil(Math.log2((_tileHPx + 1) * minRows))));
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = SIZE_W; canvas.height = SIZE_H;
+            const ctx = canvas.getContext("2d");
+
+            /* ── Marble / stone slab: no grout grid ────────────────── */
+            if (pose === "marble" || pose === "marble_striped") {
+                drawMarbleSurface(ctx, SIZE_W, SIZE_H, tileColor, pose, finish);
+                addSurfaceNoise(ctx, SIZE_W, SIZE_H, finish);
+                const mTex = new THREE.CanvasTexture(canvas);
+                mTex.wrapS = THREE.RepeatWrapping;
+                mTex.wrapT = THREE.RepeatWrapping;
+                mTex.anisotropy = rendererRef.current?.capabilities?.getMaxAnisotropy?.() || 16;
+                return mTex;
+            }
+
+            /* ── Paint: solid colour, no grid ───────────────────────── */
+            if (pose === "paint") {
+                drawPaintSurface(ctx, SIZE_W, SIZE_H, tileColor, finish);
+                addSurfaceNoise(ctx, SIZE_W, SIZE_H, finish);
+                const pTex = new THREE.CanvasTexture(canvas);
+                pTex.wrapS = THREE.RepeatWrapping;
+                pTex.wrapT = THREE.RepeatWrapping;
+                pTex.anisotropy = rendererRef.current?.capabilities?.getMaxAnisotropy?.() || 16;
+                return pTex;
+            }
+
+            /* ── Wood planks ─────────────────────────────────────────── */
+            if (pose === "wood_plank") {
+                drawWoodPlankSurface(ctx, SIZE_W, SIZE_H, tileColor, finish);
+                addSurfaceNoise(ctx, SIZE_W, SIZE_H, "satiné");
+                const wdTex = new THREE.CanvasTexture(canvas);
+                wdTex.wrapS = THREE.RepeatWrapping;
+                wdTex.wrapT = THREE.RepeatWrapping;
+                wdTex.anisotropy = rendererRef.current?.capabilities?.getMaxAnisotropy?.() || 16;
+                return wdTex;
+            }
+
+            // Grout background — slightly darker for recessed depth illusion
+            const [gr, gg, gb] = hexToRgb(groutColor);
+            ctx.fillStyle = rgbStr(gr - 14, gg - 14, gb - 14);
+            ctx.fillRect(0, 0, SIZE_W, SIZE_H);
+
+            let s = 0;
+            const g = groutPx;
+
+            if (pose === "straight") {
+                // Non-square tiles: tileWPx drives columns, _tileHPx drives rows
+                for (let row = -1; row <= Math.ceil(SIZE_H / _tileHPx) + 1; row++) {
+                    for (let col = -1; col <= Math.ceil(SIZE_W / tileWPx) + 1; col++) {
+                        drawTile(ctx, col * (tileWPx + g), row * (_tileHPx + g), tileWPx - g, _tileHPx - g, tileColor, finish, ++s);
+                    }
+                }
+
+            } else if (pose === "subway_offset") {
+                const bw = tileWPx, bh = _tileHPx;
+                for (let row = -1; row <= Math.ceil(SIZE_H / bh) + 2; row++) {
+                    const off = row % 2 === 0 ? 0 : (bw + g) / 2;
+                    for (let col = -1; col <= Math.ceil(SIZE_W / bw) + 2; col++) {
+                        drawTile(ctx, col * (bw + g) + off, row * (bh + g), bw - g, bh - g, tileColor, finish, ++s);
+                    }
+                }
+
+            } else if (pose === "herringbone") {
+                ctx.save();
+                ctx.translate(SIZE_W / 2, SIZE_H / 2);
+                ctx.rotate(Math.PI / 4);
+                const bw = tileWPx, bh = _tileHPx;
+                const ext = Math.ceil(Math.max(SIZE_W, SIZE_H) * 0.85);
+                for (let row = -Math.ceil(ext / bh) - 1; row <= Math.ceil(ext / bh) + 1; row++) {
+                    const off = row % 2 === 0 ? 0 : (bw + g) / 2;
+                    for (let col = -Math.ceil(ext / bw) - 1; col <= Math.ceil(ext / bw) + 1; col++) {
+                        drawTile(ctx, col * (bw + g) + off - ext / 2, row * (bh + g) - ext / 2, bw - g, bh - g, tileColor, finish, ++s);
+                    }
+                }
+                ctx.restore();
+
+            } else if (pose === "hexagonal") {
+                const r = tileWPx * 0.92;
+                const hexH = r * 2, hexW = Math.sqrt(3) * r;
+                for (let row = -2; row <= Math.ceil(SIZE_H / (hexH * 0.75)) + 2; row++) {
+                    for (let col = -2; col <= Math.ceil(SIZE_W / hexW) + 2; col++) {
+                        const cx = col * (hexW + g) + (row % 2 === 0 ? 0 : (hexW + g) / 2);
+                        const cy = row * (hexH * 0.75 + g * 0.5);
+                        drawHexTile(ctx, cx, cy, r - g / 2, tileColor, finish, ++s);
+                    }
+                }
+
+            } else if (pose === "diagonal") {
+                ctx.save();
+                ctx.translate(SIZE_W / 2, SIZE_H / 2);
+                ctx.rotate(Math.PI / 4);
+                const dt = tileWPx * 1.35;
+                const ext2 = Math.ceil(Math.max(SIZE_W, SIZE_H) * 0.82);
+                for (let row = -Math.ceil(ext2 / dt) - 1; row <= Math.ceil(ext2 / dt) + 1; row++) {
+                    for (let col = -Math.ceil(ext2 / dt) - 1; col <= Math.ceil(ext2 / dt) + 1; col++) {
+                        drawTile(ctx, col * (dt + g) - ext2 / 2, row * (dt + g) - ext2 / 2, dt - g, dt - g, tileColor, finish, ++s);
+                    }
+                }
+                ctx.restore();
+
+            } else if (pose === "mosaic") {
+                const mt = Math.round(tileWPx * 0.52);
+                for (let row = -1; row <= Math.ceil(SIZE_H / mt) + 1; row++) {
+                    for (let col = -1; col <= Math.ceil(SIZE_W / mt) + 1; col++) {
+                        drawTile(ctx, col * (mt + g), row * (mt + g), mt - g, mt - g, tileColor, finish, ++s);
+                    }
+                }
+            }
+
+            // Grout highlight depth lines
+            addGroutDepth(ctx, Math.max(SIZE_W, SIZE_H), groutColor, tileWPx, _tileHPx, groutPx, pose);
+
+            // Surface noise
+            addSurfaceNoise(ctx, SIZE_W, SIZE_H, finish);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.anisotropy = rendererRef.current?.capabilities?.getMaxAnisotropy?.() || 16;
+            return tex;
+        }
+
+        /* ── PBR material properties per finish ────────────────────── */
+        const FINISH = {
+            mat:        { roughness: 0.91, metalness: 0.01, clearcoat: 0.03, clearcoatRoughness: 0.80 },
+            satiné:     { roughness: 0.48, metalness: 0.03, clearcoat: 0.28, clearcoatRoughness: 0.26 },
+            lustré:     { roughness: 0.09, metalness: 0.06, clearcoat: 0.92, clearcoatRoughness: 0.04 },
+            porcelaine: { roughness: 0.04, metalness: 0.05, clearcoat: 0.98, clearcoatRoughness: 0.02 },
+            marbre:     { roughness: 0.06, metalness: 0.04, clearcoat: 0.90, clearcoatRoughness: 0.04 }
+        };
+
+        const layout = layoutRef.current;
+
+        /* ── Apply floor ────────────────────────────────────────────── */
+        /* Construction view leaves the raw subfloor/concrete look intact. */
+        /* User color overrides win over the construction (drywall) default.
+           Construction view is only a fallback look when nothing was picked. */
+        if (surfaceOverrides.floorColor && floorMaterial) {
+            const fTileWFt = surfaceOverrides.floorTileWFt || surfaceOverrides.floorTileFt || surfaceOverrides.tileFt || 1.0;
+            const fTileHFt = surfaceOverrides.floorTileHFt || fTileWFt;
+            const fTileWPx = surfaceOverrides.floorTileWPx || surfaceOverrides.floorTilePx || surfaceOverrides.tilePx || 52;
+            const fTileHPx = surfaceOverrides.floorTileHPx || fTileWPx;
+            const fGroutPx = surfaceOverrides.floorGroutPx || surfaceOverrides.groutPx || 1;
+            const fFinish  = surfaceOverrides.floorFinish  || surfaceOverrides.finish  || "mat";
+            const fPose    = surfaceOverrides.floorPose    || surfaceOverrides.pose    || "straight";
+            const fProps   = FINISH[fFinish] || FINISH.mat;
+            const roomW = layout?.widthFeet  || 12;
+            const roomD = layout?.depthFeet  || 12;
+
+            const oldTex = floorMaterial.map;
+            const tex = buildTexture(surfaceOverrides.floorColor, surfaceOverrides.floorGrout || "#999", fFinish, fPose, fTileWPx, fTileHPx, fGroutPx);
+            if (fPose === "marble" || fPose === "marble_striped") {
+                tex.repeat.set(1, 1);
+            } else if (fPose === "paint") {
+                tex.repeat.set(roomW / 2, roomD / 2);
+            } else if (fPose === "wood_plank") {
+                // 512×1024 canvas ≈ 2 ft wide (8 planks ~3″ each) × 4 ft long
+                tex.repeat.set(roomW / 2, roomD / 4);
+            } else {
+                // Correct repeat: tiles per axis = roomDim / tileFt; repeats = tilesOnSurface / tilesPerCanvas
+                tex.repeat.set(roomW * fTileWPx / (tex.image.width * fTileWFt), roomD * fTileHPx / (tex.image.height * fTileHFt));
+            }
+            floorMaterial.map = tex;
+            floorMaterial.color.set(0xffffff);
+            Object.assign(floorMaterial, fProps);
+            floorMaterial.needsUpdate = true;
+            if (oldTex && oldTex !== tex) oldTex.dispose();
+        }
+
+        /* ── Apply walls ─────────────────────────────────────────────── */
+        /* User color overrides win over the construction (drywall) default. */
+        if (surfaceOverrides.wallColor && wallMaterials.length > 0) {
+            const wTileWFt = surfaceOverrides.wallTileWFt || surfaceOverrides.wallTileFt || surfaceOverrides.tileFt || 0.5;
+            const wTileHFt = surfaceOverrides.wallTileHFt || wTileWFt;
+            const wTileWPx = surfaceOverrides.wallTileWPx || surfaceOverrides.wallTilePx || surfaceOverrides.tilePx || 44;
+            const wTileHPx = surfaceOverrides.wallTileHPx || wTileWPx;
+            const wGroutPx = surfaceOverrides.wallGroutPx || surfaceOverrides.groutPx || 1;
+            const wFinish  = surfaceOverrides.wallFinish  || surfaceOverrides.finish  || "satiné";
+            const wPose    = surfaceOverrides.wallPose    || surfaceOverrides.pose    || "subway_offset";
+            const wProps   = FINISH[wFinish] || FINISH.satiné;
+            const roomH    = layout?.heightFeet || 8;
+            const wTargets = surfaceOverrides.wallTargets;
+            const isMarble = wPose === "marble" || wPose === "marble_striped";
+
+            const wallTexBase = buildTexture(surfaceOverrides.wallColor, surfaceOverrides.wallGrout || "#aaa", wFinish, wPose, wTileWPx, wTileHPx, wGroutPx);
+
+            wallMaterials.forEach(({ material: mat, wallIndex, wallLength }) => {
+                const inTarget = !wTargets || wTargets === "all" || (Array.isArray(wTargets) && wTargets.includes(wallIndex));
+                const oldTex = mat.map;
+                if (inTarget) {
+                    const wTex = wallTexBase.clone();
+                    wTex.wrapS = THREE.RepeatWrapping;
+                    wTex.wrapT = THREE.RepeatWrapping;
+                    wTex.anisotropy = wallTexBase.anisotropy;
+                    if (isMarble) {
+                        wTex.repeat.set(1, 1);
+                    } else if (wPose === "paint") {
+                        const wLen = wallLength || 10;
+                        wTex.repeat.set(wLen / 2, roomH / 2);
+                    } else {
+                        const wLen = wallLength || 10;
+                        const cW = wallTexBase.image?.width  || wTileWPx * 8;
+                        const cH = wallTexBase.image?.height || wTileHPx * 8;
+                        wTex.repeat.set(
+                            wLen  * wTileWPx / (cW * wTileWFt),
+                            roomH * wTileHPx / (cH * wTileHFt)
+                        );
+                    }
+                    wTex.needsUpdate = true;
+                    mat.map = wTex;
+                    mat.color.set(0xffffff);
+                    Object.assign(mat, wProps);
+                    if (oldTex) oldTex.dispose();
+                } else {
+                    if (oldTex) { mat.map = null; oldTex.dispose(); }
+                    const paintCol = new THREE.Color(surfaceOverrides.wallColor || "#f0ece4");
+                    paintCol.lerp(new THREE.Color(0xffffff), 0.52);
+                    mat.color.copy(paintCol);
+                    mat.roughness = 0.82; mat.metalness = 0.0;
+                    mat.clearcoat = 0.04; mat.clearcoatRoughness = 0.80;
+                }
+                mat.needsUpdate = true;
+            });
+            wallTexBase.dispose();
+        }
+
+        renderRef.current?.();
+        };
+        applySurfaceOverridesRef.current = apply;
+        apply();
+    }, [surfaceOverrides, wallFinish]);
 
     useEffect(() => {
         const mountNode = mountRef.current;
@@ -5847,7 +7166,7 @@ function PlannerRoomScene3D({ className = "", plan, orbit, photoGuidance = null,
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = visualModeConfig.toneMappingExposure;
         renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFShadowMap;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
         mountNode.innerHTML = "";
         mountNode.appendChild(renderer.domElement);
@@ -5857,16 +7176,17 @@ function PlannerRoomScene3D({ className = "", plan, orbit, photoGuidance = null,
         rendererRef.current = renderer;
         fixtureMeshesRef.current = [];
         envelopeObjectsRef.current = { ceiling: null, walls: [] };
+        surfaceMaterialsRef.current = { floorMaterial: null, wallMaterials: [] };
 
-        scene.add(new THREE.HemisphereLight(0xffffff, 0xe2d6c6, 1.08));
-        scene.add(new THREE.AmbientLight(0xffffff, 0.24));
+        scene.add(new THREE.HemisphereLight(0xfff8f2, 0xc8bca8, 0.58));
+        scene.add(new THREE.AmbientLight(0xfff4ec, 0.11));
 
         const keyLight = new THREE.DirectionalLight(0xfffaf0, 2.05);
         keyLight.position.set(layout.maxSpan * 0.76, layout.heightFeet * 1.95, layout.maxSpan * 0.5);
         keyLight.castShadow = true;
-        keyLight.shadow.mapSize.set(1024, 1024);
-        keyLight.shadow.bias = -0.00016;
-        keyLight.shadow.normalBias = 0.05;
+        keyLight.shadow.mapSize.set(2048, 2048);
+        keyLight.shadow.bias = -0.00008;
+        keyLight.shadow.normalBias = 0.04;
         keyLight.shadow.camera.near = 0.5;
         keyLight.shadow.camera.far = Math.max(layout.maxSpan * 8, 36);
         keyLight.shadow.camera.left = -Math.max(layout.maxSpan * 1.4, 10);
@@ -5879,9 +7199,21 @@ function PlannerRoomScene3D({ className = "", plan, orbit, photoGuidance = null,
         skyFill.position.set(-layout.maxSpan * 0.8, layout.heightFeet * 1.1, -layout.maxSpan * 0.72);
         scene.add(skyFill);
 
-        const warmBounce = new THREE.DirectionalLight(0xf4e0ca, 0.34);
+        const warmBounce = new THREE.DirectionalLight(0xf4e0ca, 0.28);
         warmBounce.position.set(0, layout.heightFeet * 0.5, -layout.maxSpan * 0.36);
         scene.add(warmBounce);
+
+        // Simulated ceiling pot lights — warm pools of light like real interior photography
+        const _cx = layout.worldPoints.reduce((s, p) => s + p.x, 0) / layout.worldPoints.length;
+        const _cz = layout.worldPoints.reduce((s, p) => s + p.z, 0) / layout.worldPoints.length;
+        const _cY = layout.heightFeet * 0.97;
+        const _pr = Math.max(layout.maxSpan * 0.30, 1.6);
+        const _pd = Math.max(layout.maxSpan * 2.1, 11);
+        [[-_pr, -_pr], [_pr, _pr], [-_pr * 0.5, _pr * 0.85], [_pr * 0.7, -_pr * 0.6]].forEach(([ox, oz]) => {
+            const pl = new THREE.PointLight(0xfff6e8, 2.8, _pd, 1.6);
+            pl.position.set(_cx + ox, _cY, _cz + oz);
+            scene.add(pl);
+        });
 
         const grid = new THREE.GridHelper(Math.max(layout.maxSpan * 2.3, 18), Math.max(Math.round(layout.maxSpan * 4), 10), 0xb4c1c8, 0xdcd3c7);
         grid.position.y = 0.015;
@@ -5893,18 +7225,57 @@ function PlannerRoomScene3D({ className = "", plan, orbit, photoGuidance = null,
         grid.visible = visualModeConfig.showGrid;
         scene.add(grid);
 
-        const floorShape = new THREE.Shape(layout.worldPoints.map((point, index) => (
-            index === 0 ? new THREE.Vector2(point.x, point.z) : new THREE.Vector2(point.x, point.z)
-        )));
+        /* Le plancher remplit TOUJOURS l'intégralité de la pièce, sans
+           exception. On utilise le contour extérieur (worldPoints), qui
+           suit exactement la forme dessinée par l'utilisateur.
+
+           IMPORTANT — la Shape vit dans le plan local XY. Après
+           `rotateX(-π/2)`, le Y local devient -Z monde. Pour aligner le
+           plancher avec les murs (qui utilisent +Z directement), on doit
+           NÉGER la composante Z dans la Shape. Sans ça, un L (et toute
+           forme non-symétrique) se retrouve miroiré et dépasse les murs. */
+        const floorShape = new THREE.Shape(layout.worldPoints.map((point) => new THREE.Vector2(point.x, -point.z)));
         const floorGeometry = new THREE.ShapeGeometry(floorShape);
         floorGeometry.rotateX(-Math.PI / 2);
         const floorMesh = setMeshShadow(new THREE.Mesh(floorGeometry, createMaterial("floor")), { castShadow: false, receiveShadow: true });
+        if (wallFinish === "drywall") {
+            const subTex = getSubfloorTexture();
+            if (subTex && floorMesh.material) {
+                const localTex = subTex.clone();
+                localTex.needsUpdate = true;
+                const span = Math.max(layout.maxSpan || 12, 6);
+                /* OSB sheets are 4×8 ft. Repeat once per ~4 ft. */
+                localTex.repeat.set(Math.max(1, span / 4), Math.max(1, span / 4));
+                floorMesh.material.map = localTex;
+                floorMesh.material.color = new THREE.Color(0xffffff);
+                floorMesh.material.roughness = 0.95;
+                floorMesh.material.clearcoat = 0;
+                floorMesh.material.metalness = 0;
+                floorMesh.material.needsUpdate = true;
+            }
+        }
+        surfaceMaterialsRef.current.floorMaterial = floorMesh.material;
         scene.add(floorMesh);
         addEdges(scene, floorGeometry, visualModeConfig.floorEdgeColor, floorMesh.position, floorMesh.rotation.y, 0.14 * visualModeConfig.edgeOpacityMultiplier);
 
         const ceilingGeometry = new THREE.ShapeGeometry(floorShape);
         ceilingGeometry.rotateX(-Math.PI / 2);
         const ceilingMesh = setMeshShadow(new THREE.Mesh(ceilingGeometry, createMaterial("ceiling")), { castShadow: false, receiveShadow: true });
+        if (wallFinish === "drywall") {
+            const drywallTex = getDrywallTexture();
+            if (drywallTex && ceilingMesh.material) {
+                const localTex = drywallTex.clone();
+                localTex.needsUpdate = true;
+                /* Use the floor span as a rough proxy for ceiling area. */
+                const span = Math.max(layout.maxSpan || 12, 6);
+                localTex.repeat.set(Math.max(0.5, span / 8), Math.max(0.5, span / 8));
+                ceilingMesh.material.map = localTex;
+                ceilingMesh.material.color = new THREE.Color(0xffffff);
+                ceilingMesh.material.roughness = 0.98;
+                ceilingMesh.material.clearcoat = 0;
+                ceilingMesh.material.needsUpdate = true;
+            }
+        }
         ceilingMesh.position.y = layout.heightFeet;
         scene.add(ceilingMesh);
         const ceilingEdges = addEdges(scene, ceilingGeometry, visualModeConfig.ceilingEdgeColor, ceilingMesh.position, ceilingMesh.rotation.y, 0.08 * visualModeConfig.edgeOpacityMultiplier);
@@ -5916,8 +7287,33 @@ function PlannerRoomScene3D({ className = "", plan, orbit, photoGuidance = null,
         layout.walls.forEach((wall) => {
             const geometry = new THREE.BoxGeometry(wall.length, layout.heightFeet, shellStyle.wallThickness);
             const mesh = setMeshShadow(new THREE.Mesh(geometry, createMaterial("wall")), { castShadow: true, receiveShadow: true });
+
+            /* Construction-state finish: apply procedural drywall texture so
+               walls read as raw gypse with joint compound and screw heads. */
+            if (wallFinish === "drywall") {
+                const drywallTex = getDrywallTexture();
+                if (drywallTex && mesh.material) {
+                    const localTex = drywallTex.clone();
+                    localTex.needsUpdate = true;
+                    /* One canvas covers ~8×8 ft of wall so the panel seams don't
+                       look like a tight grid. Walls shorter than 8 ft show <1
+                       repeat, which keeps the surface clean. */
+                    const tileFeet = 8;
+                    localTex.repeat.set(Math.max(0.5, wall.length / tileFeet), Math.max(0.5, layout.heightFeet / tileFeet));
+                    mesh.material.map = localTex;
+                    mesh.material.color = new THREE.Color(0xffffff);
+                    mesh.material.roughness = 0.96;
+                    mesh.material.clearcoat = 0;
+                    mesh.material.metalness = 0;
+                    mesh.material.needsUpdate = true;
+                }
+            }
+
+            surfaceMaterialsRef.current.wallMaterials.push({ material: mesh.material, wallIndex: wall.index, wallLength: wall.length });
             mesh.position.set((wall.start.x + wall.end.x) / 2, layout.heightFeet / 2, (wall.start.z + wall.end.z) / 2);
             mesh.rotation.y = -wall.angle;
+            mesh.userData.isWallMesh = true;
+            mesh.userData.wallIndex = wall.index;
             scene.add(mesh);
 
             const wallEntry = {
@@ -5953,13 +7349,18 @@ function PlannerRoomScene3D({ className = "", plan, orbit, photoGuidance = null,
         });
 
         const hiddenSet = hiddenFixtureIds instanceof Set && hiddenFixtureIds.size > 0 ? hiddenFixtureIds : null;
+        const cabinetConfig = {
+            cabinetHandleStyle: surfaceOverrides?.cabinetHandleStyle || "bar",
+            cabinetDoorStyle:   surfaceOverrides?.cabinetDoorStyle   || "standard",
+            cabinetColor:       surfaceOverrides?.cabinetColor       || "#f5f2ec"
+        };
 
         layout.fixtures.forEach((fixture) => {
             if (hiddenSet && hiddenSet.has(fixture.id)) {
                 return;
             }
 
-            const entry = createFixtureEntry(scene, fixture);
+            const entry = createFixtureEntry(scene, fixture, cabinetConfig);
             entry.outlineMaterials.forEach((material) => {
                 material.opacity = clampNumber((material.opacity || 0.28) * visualModeConfig.fixtureEdgeOpacityMultiplier, 0.08, 0.5);
             });
@@ -5993,8 +7394,77 @@ function PlannerRoomScene3D({ className = "", plan, orbit, photoGuidance = null,
             if (rendererRef.current && sceneRef.current && cameraRef.current) {
                 rendererRef.current.render(sceneRef.current, cameraRef.current);
                 scheduleSnapshot();
+                /* Project selected fixture position to screen for the floating
+                   gizmo overlay rendered by the parent component. */
+                emitGizmoScreenPos();
             }
         };
+
+        const _gizmoProjectionVec = new THREE.Vector3();
+        const emitGizmoScreenPos = () => {
+            const callback = onGizmoScreenPosRef.current;
+            if (!callback) return;
+            const selectedId = selectedFixtureIdRef.current;
+            const camera = cameraRef.current;
+            const renderer = rendererRef.current;
+            if (!selectedId || !camera || !renderer) {
+                if (lastGizmoScreenRef.current.visible) {
+                    lastGizmoScreenRef.current = { x: -1, y: -1, visible: false };
+                    callback(null);
+                }
+                return;
+            }
+            const entry = fixtureMeshesRef.current.find((e) => e.id === selectedId);
+            const target = entry?.transformTarget;
+            if (!target) {
+                if (lastGizmoScreenRef.current.visible) {
+                    lastGizmoScreenRef.current = { x: -1, y: -1, visible: false };
+                    callback(null);
+                }
+                return;
+            }
+            target.updateWorldMatrix(true, false);
+            const halfHeight = (entry.baseHeight || 0) / 2;
+            const bounds = renderer.domElement.getBoundingClientRect();
+
+            /* Helper: project a world-Y offset from the fixture centre to screen. */
+            const projectYOffset = (yOff) => {
+                _gizmoProjectionVec.setFromMatrixPosition(target.matrixWorld);
+                _gizmoProjectionVec.y += yOff;
+                _gizmoProjectionVec.project(camera);
+                return {
+                    x: bounds.left + ((_gizmoProjectionVec.x + 1) / 2) * bounds.width,
+                    y: bounds.top  + ((1 - _gizmoProjectionVec.y) / 2) * bounds.height,
+                    z: _gizmoProjectionVec.z,
+                };
+            };
+
+            const gizmoPos   = projectYOffset(halfHeight + 0.25);  // floating gizmo strip above top
+            const topEdge    = projectYOffset(halfHeight);           // actual top edge of fixture
+            const bottomEdge = projectYOffset(-halfHeight);          // actual bottom edge of fixture
+
+            const screenX = gizmoPos.x;
+            const screenY = gizmoPos.y;
+            const visible = gizmoPos.z < 1 && gizmoPos.z > -1;
+            const pxPerFt = Math.abs(bottomEdge.y - topEdge.y) / Math.max(0.1, entry.baseHeight || 1);
+
+            const last = lastGizmoScreenRef.current;
+            if (visible !== last.visible || Math.abs(screenX - last.x) > 0.5 || Math.abs(screenY - last.y) > 0.5) {
+                lastGizmoScreenRef.current = { x: screenX, y: screenY, visible };
+                callback(visible ? {
+                    x: screenX, y: screenY,
+                    topEdgeX: topEdge.x, topEdgeY: topEdge.y,
+                    bottomX: bottomEdge.x, bottomY: bottomEdge.y,
+                    pxPerFt
+                } : null);
+            }
+        };
+
+        // Synchronously re-apply photo-derived textures onto the freshly
+        // created floor/wall materials. Without this, a rebuild momentarily
+        // resets the surfaces to their default colors before the next
+        // surfaceOverrides effect tick repaints them.
+        applySurfaceOverridesRef.current?.();
 
         resize();
 
@@ -6017,10 +7487,10 @@ function PlannerRoomScene3D({ className = "", plan, orbit, photoGuidance = null,
             return true;
         };
 
-        const DRAG_THRESHOLD_PX = 6;
+        const DRAG_THRESHOLD_PX = 3;
 
         const handlePointerDown = (event) => {
-            if (!placementModeEnabledRef.current || !cameraRef.current || !rendererRef.current) {
+            if (!cameraRef.current || !rendererRef.current) {
                 return;
             }
 
@@ -6028,17 +7498,40 @@ function PlannerRoomScene3D({ className = "", plan, orbit, photoGuidance = null,
                 return;
             }
             raycaster.setFromCamera(pointer, cameraRef.current);
-            const hitTargets = getHitTargets();
+            const hitTargets = placementModeEnabledRef.current ? getHitTargets() : [];
             const hit = hitTargets.length > 0 ? raycaster.intersectObjects(hitTargets, false)[0] : null;
 
             if (!hit?.object?.userData?.fixtureId) {
-                onSelectFixtureRef.current?.(null);
+                if (placementModeEnabledRef.current) {
+                    onSelectFixtureRef.current?.(null);
+                }
+
+                /* No fixture hit — try wall click for the contextual toolbar.
+                   Available regardless of placement mode so users can act on a
+                   wall (add window, fill cabinets, change paint) directly. */
+                if (onWallClickRef.current) {
+                    const wallMeshes = envelopeObjectsRef.current.walls
+                        .map((entry) => entry.mesh)
+                        .filter(Boolean);
+                    const wallHit = wallMeshes.length > 0 ? raycaster.intersectObjects(wallMeshes, false)[0] : null;
+                    if (wallHit?.object?.userData?.isWallMesh) {
+                        const wallIndex = wallHit.object.userData.wallIndex;
+                        onWallClickRef.current(wallIndex, {
+                            screenX: event.clientX,
+                            screenY: event.clientY,
+                            worldPoint: { x: wallHit.point.x, y: wallHit.point.y, z: wallHit.point.z }
+                        });
+                    } else {
+                        onWallClickRef.current(null, null);
+                    }
+                }
                 return;
             }
 
             event.preventDefault();
             event.stopPropagation();
             onSelectFixtureRef.current?.(hit.object.userData.fixtureId);
+            onWallClickRef.current?.(null, null);
 
             /* Use a floor-level drag plane (y=0) so that elevated wall-mounted
                objects track the cursor predictably instead of drifting due to
@@ -6354,7 +7847,7 @@ function PlannerRoomScene3D({ className = "", plan, orbit, photoGuidance = null,
             envelopeObjectsRef.current = { ceiling: null, walls: [] };
             mountNode.innerHTML = "";
         };
-    }, [plan, photoGuidance, additionalPlacementFixtures, hiddenFixtureIds, visualMode, overrideGeometryKey]);
+    }, [plan, photoGuidance, additionalPlacementFixtures, hiddenFixtureIds, visualMode, overrideGeometryKey, wallFinish, interiorView]);
 
     useEffect(() => {
         const fixtureEntries = fixtureMeshesRef.current;

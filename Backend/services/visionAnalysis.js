@@ -464,6 +464,8 @@ function buildStructuredMaterialBoardPrompt(payload) {
         "For Robinetterie, Poignées, and Éclairage, capture the exact visible finish family such as noir mat, chrome, nickel brossé, laiton, or inox, plus the visible silhouette like col de cygne, barre, applique, suspension, or encastré.",
         "For Meuble lavabo, Miroir, and Pharmacie, capture whether the piece is flottant, sur pattes, colonne, armoire miroir, rétro éclairé, framed, or halo-lit, and keep drawer or door count when visible.",
         "For Dosseret, Tuiles murales, and Plancher, preserve the visible tile unit shape, exact format when readable, tone family, finish sheen, and whether the surface reads as métro, hex, mosaïque, or grand format.",
+        "For Plancher specifically, you must explicitly identify the floor material family before anything else: bois massif, bois d'ingénierie, parquet, vinyle (LVP/LVT, lame vinyle imitation bois), stratifié / laminé, céramique / porcelaine (tuile), pierre naturelle, béton, ou marbre. Look at the plank length and seam pattern: long thin parallel boards with visible wood grain or a repeating wood-look pattern means bois, parquet, vinyle imitation bois, or stratifié — never céramique. Square or rectangular tiles with grout lines mean céramique, porcelaine, or pierre.",
+        "For Plancher color, when the floor reads as wood-look, name the actual tone: chêne clair, chêne gris, bois gris, bois patiné, chêne foncé, noyer, noyer foncé, brun, blanchi, etc. Never collapse a grey-toned wood floor into a generic 'beige' or 'gris' — say 'bois gris' or 'chêne gris' explicitly. The color field and the material field must agree (e.g. material 'vinyle imitation bois', color 'gris', pattern 'lames').",
         "For Robinetterie, if the faucet appears stainless, chrome, brushed nickel, or metallic silver, describe it as inox, chrome, or nickel brosse. Never label it noir mat unless the faucet body is clearly black.",
         "If an item is not clearly visible, either omit it or mark present false with low confidence."
     ].join(" ");
@@ -503,6 +505,7 @@ function buildStructuredComparisonPrompt(payload) {
         "For Robinetterie, Poignées, and Éclairage, capture the exact visible finish family such as noir mat, chrome, nickel brossé, laiton, or inox, plus the visible silhouette like col de cygne, barre, applique, suspension, or encastré.",
         "For Meuble lavabo, Miroir, and Pharmacie, capture whether the piece is flottant, sur pattes, colonne, armoire miroir, rétro éclairé, framed, or halo-lit, and keep drawer or door count when visible.",
         "For Dosseret, Tuiles murales, and Plancher, preserve the visible tile unit shape, exact format when readable, tone family, finish sheen, and whether the surface reads as métro, hex, mosaïque, or grand format.",
+        "For Plancher specifically, you must explicitly identify the floor material family: bois massif, bois d'ingénierie, parquet, vinyle (LVP/LVT, lame vinyle imitation bois), stratifié / laminé, céramique / porcelaine (tuile), pierre naturelle, béton, ou marbre. Long thin parallel boards with wood grain or a repeating wood-look pattern means bois, parquet, vinyle imitation bois, or stratifié — never céramique. For wood-look floors, write the actual tone: chêne clair, chêne gris, bois gris, bois patiné, chêne foncé, noyer, blanchi. Never collapse a grey-toned wood floor into a plain 'gris' — say 'bois gris' or 'chêne gris' explicitly.",
         "searchKeywords must stay short and directly reusable for merchant matching.",
         "openings.doors and openings.windows must list every clearly visible fixed opening with position or wall cues. Never omit a visible entry door or visible window."
     ].join(" ");
@@ -560,6 +563,70 @@ function buildStructuredPrecisionAuditPrompt(payload, priorResult = null) {
         "For each present critical element, provide a materially useful French description with visible material, color, finish, style, and count or dimensional cue when possible.",
         "If evidence is partial, keep the element present with medium confidence and write the uncertainty in warnings instead of dropping the element completely."
     ].filter(Boolean).join(" ");
+}
+
+function buildJointComparisonPrompt({ beforeInventory, afterInventory, roomKind }) {
+    const elementLabels = getRoomElementLabels(roomKind).join(", ");
+    return [
+        "Tu es un expert en rénovation résidentielle québécoise.",
+        "On te montre DEUX photos de la MÊME pièce: la première est la photo AVANT rénovation, la deuxième est la photo APRÈS rénovation.",
+        "Tu reçois aussi l'inventaire structuré de chaque photo produit par une analyse préalable.",
+        "",
+        "=== INVENTAIRE AVANT ===",
+        JSON.stringify(beforeInventory, null, 2),
+        "",
+        "=== INVENTAIRE APRÈS ===",
+        JSON.stringify(afterInventory, null, 2),
+        "",
+        "=== TA TÂCHE ===",
+        "En regardant les DEUX images côte à côte et en vérifiant les inventaires, détermine EXACTEMENT quels éléments de rénovation ont réellement changé.",
+        "Ne te fie pas uniquement aux descriptions textuelles — compare visuellement les éléments dans les deux photos.",
+        "Un élément est \"changé\" seulement si tu observes une différence réelle de matériau, couleur, finition, style, format, nombre, ou type de montage dans les images.",
+        "Si les deux inventaires décrivent le même élément avec des mots différents mais que les photos montrent le même élément, ce n'est PAS un changement.",
+        "",
+        `Éléments pertinents pour ce type de pièce: ${elementLabels}.`,
+        "",
+        "=== ANALYSE ARCHITECTURALE ===",
+        "Compare aussi ces aspects structurels entre les deux photos:",
+        "1. camera-viewpoint: Le point de vue de la caméra a-t-il changé? (angle, direction, hauteur)",
+        "2. framing: Le cadrage ou le zoom est-il différent?",
+        "3. room-shell: La coque de la pièce (murs, proportions, enveloppe) a-t-elle changé?",
+        "4. visible-doors: Les portes visibles sont-elles les mêmes? (nombre et position)",
+        "5. visible-windows: Les fenêtres visibles sont-elles les mêmes? (nombre et position)",
+        "",
+        "=== FORMAT DE RÉPONSE (JSON strict) ===",
+        JSON.stringify({
+            changedElements: ["Armoires", "Comptoirs"],
+            comparisons: [
+                { element: "Armoires", before: "armoires blanches mélamine", after: "armoires grises laquées shaker", changed: true, confidence: "high" },
+                { element: "Plancher", before: "tuiles céramiques beiges 12x24", after: "tuiles céramiques beiges 12x24", changed: false, confidence: "high" }
+            ],
+            architectureDrift: {
+                detected: false,
+                severity: "none",
+                score: 0,
+                retryRecommended: false,
+                changedSignals: [],
+                comparisons: [
+                    { signal: "camera-viewpoint", label: "Point de vue caméra", changed: false, severity: "high", observed: true },
+                    { signal: "framing", label: "Cadrage et zoom", changed: false, severity: "high", observed: true }
+                ],
+                summary: "Aucune dérive architecturale détectée."
+            }
+        }),
+        "",
+        "Règles strictes:",
+        "- changedElements ne contient QUE les labels des éléments réellement changés visuellement.",
+        "- comparisons doit inclure TOUS les éléments présents dans au moins une des deux photos.",
+        "- Pour architectureDrift.score: chaque signal changé de severity 'high' vaut 2 pts, 'low' vaut 1 pt.",
+        "- severity globale: score >= 4 → 'high', score >= 2 → 'medium', score > 0 → 'low', score == 0 → 'none'.",
+        "- retryRecommended = true si score >= 2.",
+        "- Si un élément est absent dans une photo et présent dans l'autre, c'est un changement.",
+        "- Un élément 'absent' avant et 'absent' après n'est PAS inclus dans comparisons.",
+        "- descriptions before/after doivent être en français, courtes et spécifiques aux matériaux/finitions visibles.",
+        "- confidence: 'high' si clairement visible, 'medium' si partiellement visible, 'low' si incertain.",
+        "Return valid JSON only."
+    ].join("\n");
 }
 
 function normalizeProductRoomTypeFit(value, fallbackRoomKind = "kitchen") {
@@ -3188,6 +3255,7 @@ function compareStructuredAnalyses(beforeResult, afterResult, roomKind) {
 module.exports = {
     ALL_ELEMENT_LABELS,
     applyBusinessValidationLayer,
+    buildJointComparisonPrompt,
     buildLegacyPhotoAnalysisText,
     buildMaterialBoardFromStructuredAnalysis,
     buildStructuredComparisonPrompt,

@@ -1,0 +1,460 @@
+{
+  "catalogVersion": 1,
+  "datasetLabel": "Wall framing and insulation rules — Canadian residential renovation 2025-2026",
+  "effectiveDate": "2026-01-01",
+  "sourceKind": "benchmark-blend-national",
+  "rightsStatus": "public-facts-only",
+  "notes": [
+    "This file encodes the rules and pricing benchmarks for wall framing (ossature bois) and insulation selection across Canadian provinces.",
+    "Pricing is in CAD per sqft of wall surface (both faces combined) unless noted as per-unit.",
+    "R-values refer to RSI/imperial R effective for the full wall assembly, not cavity only.",
+    "All prices are material only. Labor is billed separately via labor-rate-books."
+  ],
+
+  "provinceMinimumRValues": [
+    {
+      "provinceCode": "QC",
+      "provinceName": "Québec",
+      "climateZone": "Zone 6",
+      "hddReference": 4200,
+      "aboveGradeExteriorWallMin": {
+        "rValue": 20,
+        "rsi": 3.52,
+        "codeReference": "CNBC 2015 adopté QC — RSI 3.52 (R-20) murs hors-sol",
+        "practicalTarget": "R-22 avec pare-air et chevauchements",
+        "commonAssemblies": ["2x6 batte R-20 + pare-vapeur 6 mil", "2x4 batte R-14 + panneau rigide XPS 1 po (R-5) continu"],
+        "notes": "La plupart des rénovations profondes à Montréal utilisent une ossature 2x4 existante. Passer à 2x6 lors d'une reconstruction complète recommandé."
+      },
+      "basementWallMin": {
+        "rValue": 17,
+        "codeReference": "CNBC 2015 QC — RSI 2.99 (R-17) murs fondation",
+        "commonAssemblies": ["2x4 batte R-14 + panneau rigide EPS 1 po intérieur", "Mousse projetée cellules fermées 2 po (R-12.6) sur béton"]
+      }
+    },
+    {
+      "provinceCode": "ON",
+      "provinceName": "Ontario",
+      "climateZone": "Zone 6 (Toronto/Hamilton) — Zone 7a (Ottawa)",
+      "hddReference": 3800,
+      "aboveGradeExteriorWallMin": {
+        "rValue": 22,
+        "rsi": 3.87,
+        "codeReference": "OBC 2012/2017 SB-12 — R-22 effectif minimum",
+        "practicalTarget": "R-24 pour Step 2+ ou Ottawa Zone 7a",
+        "commonAssemblies": ["2x6 batte R-20 + 1 po XPS continu (R-5) = R-25 effectif", "2x4 batte R-14 + 2 po XPS (R-10) = R-24 effectif"],
+        "notes": "SB-12 prescriptif exige souvent une couche rigide continue pour atteindre le R effectif. Toronto est Zone 6, Ottawa Zone 7a nécessite R-24+."
+      },
+      "basementWallMin": {
+        "rValue": 17,
+        "codeReference": "OBC SB-12 — R-17 fondation minimum",
+        "commonAssemblies": ["2x4 batte R-14 + 1 po XPS", "Mousse cellules fermées 2 po sur béton"]
+      }
+    },
+    {
+      "provinceCode": "BC",
+      "provinceName": "Colombie-Britannique",
+      "climateZone": "Zone 4-5 (Metro Van) — Zone 6 (Interior)",
+      "hddReference": 2900,
+      "aboveGradeExteriorWallMin": {
+        "rValue": 21,
+        "rsi": 3.70,
+        "codeReference": "BC Step Code Step 1 — R-21 effectif minimum",
+        "practicalTarget": "R-28 à R-35 pour Step 3-5 (constructions neuves ou rénovations profondes certifiées)",
+        "commonAssemblies": [
+          "2x6 batte laine minérale R-21 + pare-pluie drainage (Step 1)",
+          "2x6 batte R-21 + panneau minéral Comfortboard 1.5 po continu (R-6) = R-27 (Step 3)",
+          "Double ossature 2x4 + batte R-28 (Step 4-5)"
+        ],
+        "notes": "BC Step Code encourage fortement la laine minérale (mineral wool) pour performance hygrique. Les maisons patrimoniales à Victoria requièrent attention aux détails de pare-pluie."
+      },
+      "basementWallMin": {
+        "rValue": 17,
+        "codeReference": "BC Building Code — R-17 fondation",
+        "commonAssemblies": ["2x4 batte R-14 + XPS 1 po", "Mousse cellules fermées 2 po sur béton"]
+      }
+    },
+    {
+      "provinceCode": "AB",
+      "provinceName": "Alberta",
+      "climateZone": "Zone 7a (Calgary) — Zone 7b (Edmonton et nord)",
+      "hddReference": 5200,
+      "aboveGradeExteriorWallMin": {
+        "rValue": 24,
+        "rsi": 4.23,
+        "codeReference": "ABC 2019 CNÉB — R-24 effectif Zone 7a, R-28 Zone 7b",
+        "practicalTarget": "R-24 à R-32 selon zone climatique et programme subvention",
+        "commonAssemblies": [
+          "2x6 batte R-20 + 1.5 po XPS continu (R-7.5) = R-27 (Zone 7a)",
+          "2x6 batte R-20 + 2 po XPS (R-10) = R-30 (Zone 7b Edmonton)",
+          "Mousse cellules fermées 3 po (R-19) + ossature métallique ou bois légère"
+        ],
+        "notes": "Alberta exige la performance hivernale la plus exigeante hors Labrador. Constructions nouvelles typiquement 2x6 + panneau rigide continu. Les caves/sous-sols exposés à -30°C et plus exigent traitement spécial."
+      },
+      "basementWallMin": {
+        "rValue": 21,
+        "codeReference": "ABC CNÉB Zone 7 — R-21 fondation",
+        "commonAssemblies": ["2x4 batte R-14 + 2 po XPS (R-10) sur béton intérieur", "Mousse cellules fermées 2.5 po directement sur béton"]
+      }
+    },
+    {
+      "provinceCode": "MB",
+      "provinceName": "Manitoba",
+      "climateZone": "Zone 7a (Winnipeg) — Zone 7b (nord MB)",
+      "hddReference": 5700,
+      "aboveGradeExteriorWallMin": {
+        "rValue": 24,
+        "rsi": 4.23,
+        "codeReference": "MBC (CNÉB 2015) — R-24 effectif Zone 7a",
+        "practicalTarget": "R-28 recommandé programme ManitobaHydro PowerSmart",
+        "commonAssemblies": ["2x6 batte R-20 + 1.5 po XPS = R-27", "2x6 batte laine minérale R-23 + pare-vapeur renforcé"],
+        "notes": "Winnipeg est l'une des villes canadiennes avec le plus de degrés-jours de chauffe. ManitobaHydro offre des subventions pour isolation ≥ R-28."
+      },
+      "basementWallMin": {
+        "rValue": 21,
+        "codeReference": "MBC — R-21 fondation Zone 7a",
+        "commonAssemblies": ["Mousse cellules fermées 2 po + batte R-14", "2x4 batte R-14 + 2 po XPS intérieur"]
+      }
+    },
+    {
+      "provinceCode": "SK",
+      "provinceName": "Saskatchewan",
+      "climateZone": "Zone 7a (Regina) — Zone 7b (Saskatoon et nord)",
+      "hddReference": 6000,
+      "aboveGradeExteriorWallMin": {
+        "rValue": 24,
+        "rsi": 4.23,
+        "codeReference": "SBC (CNÉB) — R-24 effectif minimum",
+        "practicalTarget": "R-28 fortement recommandé pour construction permanente",
+        "commonAssemblies": ["2x6 batte R-20 + 2 po XPS = R-30", "Double ossature 2x4 avec batte R-28 complète"],
+        "notes": "Saskatoon parmi les villes les plus froides (Hiver moyen -22°C). Humidité relative faible, moins de risque de condensation mais exigence thermique très élevée."
+      },
+      "basementWallMin": {
+        "rValue": 21,
+        "codeReference": "SBC — R-21 fondation",
+        "commonAssemblies": ["Mousse cellules fermées 2 po sur béton + 2x4 batte R-14"]
+      }
+    },
+    {
+      "provinceCode": "NS",
+      "provinceName": "Nouvelle-Écosse",
+      "climateZone": "Zone 6 (Halifax et côte)",
+      "hddReference": 3800,
+      "aboveGradeExteriorWallMin": {
+        "rValue": 20,
+        "rsi": 3.52,
+        "codeReference": "NBCC-NS — R-20 effectif minimum",
+        "practicalTarget": "R-22 avec programme EfficiencyNS",
+        "commonAssemblies": ["2x6 batte R-20 + pare-vapeur 6 mil", "2x4 batte R-14 + 1 po XPS continu"],
+        "notes": "Humidité maritime à Halifax. Importance des pare-pluie et détails d'étanchéité à l'air pour prévention moisissures."
+      },
+      "basementWallMin": {
+        "rValue": 17,
+        "codeReference": "NBCC-NS — R-17 fondation",
+        "commonAssemblies": ["2x4 batte R-14 + 1 po XPS", "Mousse cellules fermées 2 po"]
+      }
+    },
+    {
+      "provinceCode": "NB",
+      "provinceName": "Nouveau-Brunswick",
+      "climateZone": "Zone 6",
+      "hddReference": 4100,
+      "aboveGradeExteriorWallMin": {
+        "rValue": 20,
+        "rsi": 3.52,
+        "codeReference": "NBCC-NB — R-20 effectif minimum",
+        "practicalTarget": "R-22 recommandé programme Énergie NB",
+        "commonAssemblies": ["2x6 batte R-20", "2x4 batte R-14 + panneau XPS 1 po"],
+        "notes": "Moncton et Fredericton ont des hivers rigoureux. Les maisons patrimoniales du Vieux-Moncton bénéficient d'une isolation continue extérieure pour préserver les détails architecturaux."
+      },
+      "basementWallMin": {
+        "rValue": 17,
+        "codeReference": "NBCC-NB — R-17 fondation",
+        "commonAssemblies": ["2x4 batte R-14 + 1 po XPS"]
+      }
+    },
+    {
+      "provinceCode": "NL",
+      "provinceName": "Terre-Neuve-et-Labrador",
+      "climateZone": "Zone 6 (St. John's) — Zone 7-8 (Labrador)",
+      "hddReference": 4300,
+      "aboveGradeExteriorWallMin": {
+        "rValue": 20,
+        "rsi": 3.52,
+        "codeReference": "NBCC-NL — R-20 effectif minimum côte atlantique",
+        "practicalTarget": "R-28+ pour Labrador (Zone 7b-8)",
+        "commonAssemblies": ["2x6 batte R-20", "Mousse cellules fermées 2 po sur OSB extérieur"],
+        "notes": "St. John's: forte humidité et vents. Labrador: températures extrêmes (-40°C). Les matériaux d'isolation ont un surcoût fret insulaire de 15-25%."
+      },
+      "basementWallMin": {
+        "rValue": 17,
+        "codeReference": "NBCC-NL — R-17 fondation",
+        "commonAssemblies": ["Mousse cellules fermées 2 po + batte R-14"]
+      }
+    },
+    {
+      "provinceCode": "PE",
+      "provinceName": "Île-du-Prince-Édouard",
+      "climateZone": "Zone 6",
+      "hddReference": 3900,
+      "aboveGradeExteriorWallMin": {
+        "rValue": 20,
+        "rsi": 3.52,
+        "codeReference": "NBCC-PEI — R-20 effectif minimum",
+        "practicalTarget": "R-22 avec programme EfficiencyPEI",
+        "commonAssemblies": ["2x6 batte R-20", "2x4 batte R-14 + 1 po XPS"],
+        "notes": "Île accessible via Pont de la Confédération — matériaux plus disponibles qu'autrefois. Surcoût fret limité."
+      },
+      "basementWallMin": {
+        "rValue": 17,
+        "codeReference": "NBCC-PEI — R-17",
+        "commonAssemblies": ["2x4 batte R-14 + 1 po XPS"]
+      }
+    }
+  ],
+
+  "insulationTypeCatalog": [
+    {
+      "id": "batt-fiberglass-r14",
+      "label": "Batte fibre de verre R-14 (cavité 2x4 standard)",
+      "type": "batt",
+      "subType": "fiberglass",
+      "rValueNominal": 14,
+      "rValuePerInch": 3.7,
+      "thicknessIn": 3.5,
+      "wallType": "2x4-interior-partition",
+      "unitBasis": "sqft",
+      "pricePerSqFt": { "QC": { "low": 0.55, "high": 1.10 }, "ON": { "low": 0.58, "high": 1.15 }, "BC": { "low": 0.68, "high": 1.30 }, "AB": { "low": 0.60, "high": 1.20 }, "MB": { "low": 0.55, "high": 1.10 }, "SK": { "low": 0.55, "high": 1.10 }, "NS": { "low": 0.58, "high": 1.18 }, "NB": { "low": 0.55, "high": 1.10 }, "NL": { "low": 0.65, "high": 1.30 }, "PE": { "low": 0.60, "high": 1.20 } },
+      "bestUse": "Cloisons intérieures acoustiques, murs mitoyens non extérieurs",
+      "notes": "Ne pas utiliser seul sur mur extérieur au QC/ON+ (R-14 < R-20 minimum). Ajouter panneau rigide XPS si mur extérieur 2x4."
+    },
+    {
+      "id": "batt-fiberglass-r20",
+      "label": "Batte fibre de verre R-20 (cavité 2x6)",
+      "type": "batt",
+      "subType": "fiberglass",
+      "rValueNominal": 20,
+      "rValuePerInch": 3.6,
+      "thicknessIn": 5.5,
+      "wallType": "2x6-exterior",
+      "unitBasis": "sqft",
+      "pricePerSqFt": { "QC": { "low": 0.90, "high": 1.75 }, "ON": { "low": 0.95, "high": 1.85 }, "BC": { "low": 1.10, "high": 2.10 }, "AB": { "low": 0.95, "high": 1.85 }, "MB": { "low": 0.92, "high": 1.80 }, "SK": { "low": 0.90, "high": 1.75 }, "NS": { "low": 0.95, "high": 1.85 }, "NB": { "low": 0.90, "high": 1.80 }, "NL": { "low": 1.05, "high": 2.00 }, "PE": { "low": 0.95, "high": 1.88 } },
+      "bestUse": "Mur extérieur standard QC/ON/Atlantique (conforme R-20 minimum), ossature 2x6",
+      "notes": "Standard le plus commun pour rénos résidentielles profondes au Québec et Ontario. Toujours accompagner d'un pare-vapeur 6 mil côté chaud (intérieur)."
+    },
+    {
+      "id": "batt-mineral-wool-r21",
+      "label": "Batte laine minérale R-21/R-23 (cavité 2x6) — Rockwool/Comfortbatt",
+      "type": "batt",
+      "subType": "mineral-wool",
+      "rValueNominal": 21,
+      "rValuePerInch": 3.9,
+      "thicknessIn": 5.5,
+      "wallType": "2x6-exterior",
+      "unitBasis": "sqft",
+      "pricePerSqFt": { "QC": { "low": 1.20, "high": 2.40 }, "ON": { "low": 1.25, "high": 2.50 }, "BC": { "low": 1.35, "high": 2.70 }, "AB": { "low": 1.28, "high": 2.55 }, "MB": { "low": 1.22, "high": 2.42 }, "SK": { "low": 1.20, "high": 2.40 }, "NS": { "low": 1.25, "high": 2.50 }, "NB": { "low": 1.22, "high": 2.45 }, "NL": { "low": 1.38, "high": 2.75 }, "PE": { "low": 1.28, "high": 2.52 } },
+      "bestUse": "Mur extérieur 2x6 haute performance — recommandé BC Step Code. Meilleure performance hygrique, résistant au feu, acoustique supérieure.",
+      "notes": "Produit Rockwool ComfortBatt ou Safe'n'Sound. Non flammable, pas de pare-vapeur requis dans certains assemblages (vérifier code local). Préféré pour murs extérieurs BC."
+    },
+    {
+      "id": "batt-mineral-wool-r28",
+      "label": "Batte laine minérale R-28 (double cavité ou 2x8) — performance extrême froid",
+      "type": "batt",
+      "subType": "mineral-wool",
+      "rValueNominal": 28,
+      "thicknessIn": 7.25,
+      "wallType": "2x8-or-double-stud",
+      "unitBasis": "sqft",
+      "pricePerSqFt": { "QC": { "low": 1.60, "high": 3.20 }, "ON": { "low": 1.65, "high": 3.30 }, "BC": { "low": 1.80, "high": 3.60 }, "AB": { "low": 1.70, "high": 3.40 }, "MB": { "low": 1.62, "high": 3.25 }, "SK": { "low": 1.60, "high": 3.20 }, "NS": { "low": 1.65, "high": 3.30 }, "NB": { "low": 1.62, "high": 3.25 }, "NL": { "low": 1.85, "high": 3.70 }, "PE": { "low": 1.68, "high": 3.35 } },
+      "bestUse": "Zone climatique 7b (Edmonton nord, Saskatoon, Labrador). Projets nets-zéro ou certifications Novoclimat 2.0. Double ossature 2x4 ou 2x8.",
+      "notes": "Assemblage double ossature 2x4 avec espace de 1.5-2 po entre les deux cadres permet R-28 sans pont thermique. Norme visée pour Edmonton et Saskatoon nouvelle construction."
+    },
+    {
+      "id": "spray-foam-closed-cell-2in",
+      "label": "Mousse projetée polyuréthane cellules fermées 2 po (R-12.6)",
+      "type": "spray-foam",
+      "subType": "closed-cell",
+      "rValueNominal": 12.6,
+      "rValuePerInch": 6.3,
+      "thicknessIn": 2,
+      "unitBasis": "sqft",
+      "pricePerSqFt": { "QC": { "low": 3.50, "high": 5.50 }, "ON": { "low": 3.80, "high": 5.80 }, "BC": { "low": 4.20, "high": 6.50 }, "AB": { "low": 3.80, "high": 6.00 }, "MB": { "low": 3.60, "high": 5.60 }, "SK": { "low": 3.60, "high": 5.60 }, "NS": { "low": 3.70, "high": 5.80 }, "NB": { "low": 3.60, "high": 5.70 }, "NL": { "low": 4.20, "high": 6.80 }, "PE": { "low": 3.80, "high": 6.00 } },
+      "bestUse": "Murs fondation béton directement, vides sous-plancher, corrections locales d'enveloppe. Très bonne barrière vapeur intégrée.",
+      "notes": "Ne nécessite pas de pare-vapeur séparé (6.3 RSI/po = barrière intégrée). Application professionnelle obligatoire. Peut exiger revêtement ignifuge (gypse) selon Code du bâtiment local (ex: Partie 9 NBC). Combiné idéal: 2 po mousse sur béton + 2x4 batte R-14 en avant = R-26+"
+    },
+    {
+      "id": "spray-foam-closed-cell-3in",
+      "label": "Mousse projetée cellules fermées 3 po (R-19)",
+      "type": "spray-foam",
+      "subType": "closed-cell",
+      "rValueNominal": 19,
+      "rValuePerInch": 6.3,
+      "thicknessIn": 3,
+      "unitBasis": "sqft",
+      "pricePerSqFt": { "QC": { "low": 5.00, "high": 7.80 }, "ON": { "low": 5.40, "high": 8.20 }, "BC": { "low": 6.00, "high": 9.50 }, "AB": { "low": 5.50, "high": 8.50 }, "MB": { "low": 5.20, "high": 8.00 }, "SK": { "low": 5.20, "high": 8.00 }, "NS": { "low": 5.30, "high": 8.20 }, "NB": { "low": 5.20, "high": 8.00 }, "NL": { "low": 6.00, "high": 9.80 }, "PE": { "low": 5.50, "high": 8.50 } },
+      "bestUse": "Remplacement ossature extérieure sans ouverture de mur (côté intérieur). Sous-sols non finis exposés, murs pignons non accessibles.",
+      "notes": "3 po de mousse fermée seul peut suffire au code QC Zone 6 (R-19 < R-20). Recommander complément batte R-3 ou XPS 1 po pour atteindre R-22+ confortablement."
+    },
+    {
+      "id": "spray-foam-open-cell-3in",
+      "label": "Mousse projetée cellules ouvertes 3.5 po (R-13)",
+      "type": "spray-foam",
+      "subType": "open-cell",
+      "rValueNominal": 13,
+      "rValuePerInch": 3.7,
+      "thicknessIn": 3.5,
+      "unitBasis": "sqft",
+      "pricePerSqFt": { "QC": { "low": 1.80, "high": 3.20 }, "ON": { "low": 2.00, "high": 3.40 }, "BC": { "low": 2.30, "high": 3.80 }, "AB": { "low": 2.00, "high": 3.40 }, "MB": { "low": 1.90, "high": 3.30 }, "SK": { "low": 1.90, "high": 3.30 }, "NS": { "low": 2.00, "high": 3.40 }, "NB": { "low": 1.90, "high": 3.30 }, "NL": { "low": 2.20, "high": 3.80 }, "PE": { "low": 2.00, "high": 3.50 } },
+      "bestUse": "Combles et versants de toit (pas pour murs extérieurs hors QC-ceux-ci nécessitent barrière vapeur séparée). Excellent pour plafonds cathédrale.",
+      "notes": "Cellules ouvertes = permeable à la vapeur. Exige pare-vapeur côté chaud si utilisé sur mur extérieur. R-13 insuffisant seul pour la plupart des codes provinciaux — compléter."
+    },
+    {
+      "id": "rigid-xps-1in",
+      "label": "Panneau rigide XPS 1 po (R-5) — isolation continue",
+      "type": "rigid-board",
+      "subType": "xps",
+      "rValueNominal": 5,
+      "rValuePerInch": 5.0,
+      "thicknessIn": 1,
+      "unitBasis": "sqft",
+      "pricePerSqFt": { "QC": { "low": 0.85, "high": 1.50 }, "ON": { "low": 0.90, "high": 1.58 }, "BC": { "low": 1.05, "high": 1.80 }, "AB": { "low": 0.90, "high": 1.58 }, "MB": { "low": 0.88, "high": 1.55 }, "SK": { "low": 0.88, "high": 1.55 }, "NS": { "low": 0.90, "high": 1.58 }, "NB": { "low": 0.88, "high": 1.56 }, "NL": { "low": 1.00, "high": 1.80 }, "PE": { "low": 0.92, "high": 1.60 } },
+      "bestUse": "Couche continue extérieure sur mur 2x4 pour atteindre R-19 (R-14 + R-5). Brise les ponts thermiques de l'ossature.",
+      "notes": "Produits typiques: Owens Corning FOAMULAR, Styrofoam. Couper aisément. Doit être recouvert (protection UV/feu). Combinaison courante: 2x4 R-14 batte + 1 po XPS = R-19 effectif total."
+    },
+    {
+      "id": "rigid-xps-2in",
+      "label": "Panneau rigide XPS 2 po (R-10) — isolation continue renforcée",
+      "type": "rigid-board",
+      "subType": "xps",
+      "rValueNominal": 10,
+      "rValuePerInch": 5.0,
+      "thicknessIn": 2,
+      "unitBasis": "sqft",
+      "pricePerSqFt": { "QC": { "low": 1.50, "high": 2.80 }, "ON": { "low": 1.60, "high": 2.95 }, "BC": { "low": 1.85, "high": 3.40 }, "AB": { "low": 1.65, "high": 3.00 }, "MB": { "low": 1.55, "high": 2.85 }, "SK": { "low": 1.55, "high": 2.85 }, "NS": { "low": 1.60, "high": 2.95 }, "NB": { "low": 1.55, "high": 2.88 }, "NL": { "low": 1.80, "high": 3.30 }, "PE": { "low": 1.65, "high": 3.00 } },
+      "bestUse": "Zone 7 (AB/MB/SK): 2x4 R-14 batte + 2 po XPS (R-10) = R-24 effectif conforme Zone 7a. Ou murs fondation intérieur.",
+      "notes": "Idéal pour atteindre R-24 avec ossature 2x4 existante dans les provinces des prairies. Méthode économique pour se conformer au code AB/MB/SK sans reconstruire en 2x6."
+    },
+    {
+      "id": "rigid-mineral-wool-board-1p5in",
+      "label": "Panneau laine minérale rigide 1.5 po (R-6) — Rockwool Comfortboard",
+      "type": "rigid-board",
+      "subType": "mineral-wool-board",
+      "rValueNominal": 6,
+      "rValuePerInch": 4.2,
+      "thicknessIn": 1.5,
+      "unitBasis": "sqft",
+      "pricePerSqFt": { "QC": { "low": 1.80, "high": 3.50 }, "ON": { "low": 1.90, "high": 3.65 }, "BC": { "low": 2.10, "high": 4.00 }, "AB": { "low": 1.95, "high": 3.75 }, "MB": { "low": 1.85, "high": 3.55 }, "SK": { "low": 1.85, "high": 3.55 }, "NS": { "low": 1.90, "high": 3.65 }, "NB": { "low": 1.88, "high": 3.60 }, "NL": { "low": 2.10, "high": 4.10 }, "PE": { "low": 1.95, "high": 3.75 } },
+      "bestUse": "BC Step Code couche continue extérieure (résistant eau, vapeur semi-perméable). Combinaison: 2x6 R-21 batte + Comfortboard 1.5 po = R-27 Step 3 BC.",
+      "notes": "Produit Rockwool Comfortboard 80/110. Résistant feu, semi-perméable (pas de pare-pluie supplémentaire nécessaire dans assemblages certains). Coût plus élevé que XPS mais performance hygrique supérieure."
+    }
+  ],
+
+  "wallFramingMaterialCatalog": [
+    {
+      "id": "framing-2x4-stud-wall",
+      "label": "Ossature 2x4 — cloison intérieure ou mur reconstruit (matériaux seulement)",
+      "framingDepthIn": 3.5,
+      "studSpacingIn": 16,
+      "description": "Colombages 2x4 x 92-5/8 po à 16 po centre-à-centre, semelles haute et basse, blocages mi-hauteur. Par pi² de surface murale (une face).",
+      "unitBasis": "sqft-wall-surface",
+      "pricePerSqFt": {
+        "QC": { "low": 2.20, "high": 4.80, "notes": "2x4 SPF ~$4.80-7.20 chacun. Semelles, clous, blocs inclus." },
+        "ON": { "low": 2.40, "high": 5.20, "notes": "GTA légèrement au-dessus QC pour la quincaillerie." },
+        "BC": { "low": 3.20, "high": 6.20, "notes": "Lumber BC: côte moins chère mais transport Vancouver élevé." },
+        "AB": { "low": 2.50, "high": 5.20, "notes": "Lumber Alberta: bon approvisionnement régional." },
+        "MB": { "low": 2.30, "high": 5.00 },
+        "SK": { "low": 2.30, "high": 5.00 },
+        "NS": { "low": 2.40, "high": 5.20, "notes": "Bois local Maritime, prix comparables QC." },
+        "NB": { "low": 2.30, "high": 5.00 },
+        "NL": { "low": 2.80, "high": 6.00, "notes": "Surcoût fret insulaire 15-20% sur le bois." },
+        "PE": { "low": 2.50, "high": 5.40, "notes": "Pont de la Confédération réduit l'impact fret." }
+      },
+      "includedItems": ["Colombages 2x4 SPF à 16 po c.c.", "Semelle basse simple", "Semelle haute double (mur porteur) ou simple (non porteur)", "Blocages mi-hauteur (fire blocking)", "Clous et visserie mécanique"],
+      "excludedItems": ["Isolation", "Gypse", "Pare-vapeur", "Linteaux d'ouvertures (portes/fenêtres) — tarif séparé"]
+    },
+    {
+      "id": "framing-2x6-exterior-wall",
+      "label": "Ossature 2x6 — mur extérieur porteur (matériaux seulement)",
+      "framingDepthIn": 5.5,
+      "studSpacingIn": 16,
+      "description": "Colombages 2x6 x 92-5/8 po à 16 po c.c., semelle basse (traitée si contact dalle), double semelle haute, linteaux préfabriqués, blocages.",
+      "unitBasis": "sqft-wall-surface",
+      "pricePerSqFt": {
+        "QC": { "low": 3.50, "high": 7.00, "notes": "2x6 SPF ~$7.20-10.50 chacun." },
+        "ON": { "low": 3.80, "high": 7.50 },
+        "BC": { "low": 4.80, "high": 9.20, "notes": "Osature 2x6 souvent Douglas Fir en BC." },
+        "AB": { "low": 3.80, "high": 7.60 },
+        "MB": { "low": 3.60, "high": 7.20 },
+        "SK": { "low": 3.60, "high": 7.20 },
+        "NS": { "low": 3.80, "high": 7.50 },
+        "NB": { "low": 3.60, "high": 7.20 },
+        "NL": { "low": 4.20, "high": 8.50, "notes": "Surcoût fret insulaire." },
+        "PE": { "low": 3.80, "high": 7.60 }
+      },
+      "includedItems": ["Colombages 2x6 SPF ou Douglas Fir à 16 po c.c.", "Semelle basse traitée ACQ si dalle de béton", "Double semelle haute", "Linteaux LVL ou solives doubles pour ouvertures", "Blocages et pontages", "Clous et connecteurs Simpson"],
+      "excludedItems": ["Isolation", "Gypse", "Pare-vapeur", "OSB ou revêtement structural (tarif séparé)", "Fenêtres et portes"]
+    },
+    {
+      "id": "framing-wall-opening-header",
+      "label": "Linteau de porte ou fenêtre — LVL ou bois massif lamellé",
+      "description": "Coût par ouverture. Inclut LVL 1.75 po x 11.25 po (portée standard 3-6 pi) ou LVL 14 po (grande portée 6-12 pi), blocs de remplissage et quincaillerie.",
+      "unitBasis": "per-opening",
+      "pricePerOpening": {
+        "standardDoor36in": { "QC": { "low": 85, "high": 180 }, "ON": { "low": 90, "high": 200 }, "BC": { "low": 120, "high": 250 }, "AB": { "low": 95, "high": 210 }, "national": { "low": 85, "high": 250 } },
+        "windowOrWide48in": { "QC": { "low": 130, "high": 280 }, "ON": { "low": 140, "high": 300 }, "BC": { "low": 180, "high": 380 }, "AB": { "low": 145, "high": 310 }, "national": { "low": 130, "high": 380 } },
+        "largeBeam8ft": { "QC": { "low": 280, "high": 620 }, "ON": { "low": 300, "high": 660 }, "BC": { "low": 380, "high": 820 }, "AB": { "low": 310, "high": 680 }, "national": { "low": 280, "high": 820 } }
+      }
+    }
+  ],
+
+  "wallReconstructionTriggerRules": [
+    {
+      "id": "full-gut-reno-trigger",
+      "label": "Rénovation de fond — dépose complète du gypse",
+      "triggerConditions": ["Dépose complète du gypse", "Remplacement électrique complet", "Remplacement plomberie derrière mur", "Détection moisissure ou pourriture structurale"],
+      "recommendation": "Lors d'une dépose complète du gypse, inspecter et potentiellement remplacer l'ossature endommagée, améliorer l'isolation thermique et acoustique, et vérifier l'état du pare-vapeur. C'est la meilleure occasion d'upgrader l'isolation.",
+      "estimateTrigger": "Prévoir budget ossature: 10-30% de la surface murale à remplacer en réno profonde standard"
+    },
+    {
+      "id": "exterior-wall-open-trigger",
+      "label": "Mur extérieur ouvert — opportunité isolation",
+      "triggerConditions": ["Mur extérieur dénudé côté intérieur", "Remplacement fenêtres ou portes", "Correction infiltration d'air", "Détection isolation manquante ou inadéquate aux rayons infrarouges"],
+      "recommendation": "Chaque fois qu'un mur extérieur est ouvert, recommander la mise à niveau de l'isolation au minimum requis par le code provincial actuel. Coût marginal faible vs bénéfice énergétique élevé.",
+      "estimateTrigger": "Ajouter ligne poste isolation si surface murale extérieure > 20 pi² exposée"
+    },
+    {
+      "id": "basement-finish-trigger",
+      "label": "Finition sous-sol — ossature et isolation complètes",
+      "triggerConditions": ["Finition sous-sol non fini", "Ajout chambre ou pièce habitable au sous-sol"],
+      "recommendation": "Toujours inclure une ligne ossature 2x4 (périmètre + divisions) et isolation (mousse cellules fermées 2 po sur béton + batte R-14 en avant, ou panneaux rigides XPS si budget réduit). Pare-vapeur obligatoire.",
+      "estimateTrigger": "Périmètre mur fondation × hauteur sous-plafond = surface à isoler. Prévoir 15-20% waste ossature."
+    },
+    {
+      "id": "bathroom-gut-trigger",
+      "label": "Salle de bain — reconstruction murs humides",
+      "triggerConditions": ["Dépose douche ou bain complet", "Remplacement plomberie dans murs", "Moisissure derrière carreaux"],
+      "recommendation": "Reconstruire avec panneaux cimentaires Durock ou HardieBacker sur murs douche/bain. Ossature 2x4 standard. Isolation acoustique recommandée sur cloisons mitoyennes (batte R-14 Safe'n'Sound).",
+      "estimateTrigger": "Prévoir panneau cimentaire + ossature si scope de reconstruction de douche complet"
+    }
+  ],
+
+  "vaporBarrierRules": [
+    {
+      "id": "polyethylene-6mil-interior",
+      "label": "Pare-vapeur polyéthylène 6 mil — installation côté chaud (intérieur)",
+      "applicableProvinces": ["QC", "ON", "MB", "SK", "AB", "NB", "NS", "NL", "PE"],
+      "requiredFor": "Murs extérieurs et murs fondation avec batte isolante",
+      "unitBasis": "sqft",
+      "pricePerSqFt": { "low": 0.08, "high": 0.22, "notes": "Rouleau 6 mil: ~$0.06-0.15/pi² + ruban acoustique ~$0.03-0.08/joint. Prix installation inclus dans taux main-d'oeuvre isolation." },
+      "notes": "Obligatoire côté chaud (intérieur) avec batte en Zone 6-8. BC Step Code favorise contrôle vapeur intelligent (MemBrain) plutôt que 6 mil rigide dans certains assemblages."
+    },
+    {
+      "id": "smart-vapor-control",
+      "label": "Contrôle vapeur intelligent — MemBrain ou Intello (assemblages haute performance)",
+      "applicableProvinces": ["BC", "ON", "QC"],
+      "requiredFor": "Assemblages haute performance BC Step Code, certifications LEED ou Passivhaus",
+      "unitBasis": "sqft",
+      "pricePerSqFt": { "low": 0.45, "high": 1.20 },
+      "notes": "Permet la séchage bidirectionnel — préférable dans les assemblages à haute accumulation d'humidité (BC côtière) ou certifications supérieures."
+    }
+  ]
+}

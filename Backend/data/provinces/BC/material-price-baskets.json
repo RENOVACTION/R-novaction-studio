@@ -1,0 +1,48 @@
+{
+  "catalogVersion": 1,
+  "datasetLabel": "BC material price baskets — residential renovation 2025-2026",
+  "activeBasketId": "metro-vancouver-2025-2026-default",
+  "baskets": [
+    {
+      "id": "metro-vancouver-2025-2026-default",
+      "label": "Metro Vancouver 2025-2026 Default",
+      "region": "Metro Vancouver",
+      "currency": "CAD",
+      "effectiveDate": "2025-01-01",
+      "validThrough": "2026-06-30",
+      "sourceLabel": "Residential benchmarks Metro Vancouver 2025-2026",
+      "rightsStatus": "internal-use",
+      "reviewStatus": "approved",
+      "items": [
+        { "id": "bc-mat-stock-cabinet-lf", "label": "Stock cabinets (per linear foot installed)", "unit": "lf", "lowPrice": 220, "midPrice": 380, "highPrice": 600, "roomKinds": ["kitchen"], "notes": "Metro Vancouver stock cabinet pricing." },
+        { "id": "bc-mat-semi-custom-cabinet-lf", "label": "Semi-custom cabinets (per linear foot)", "unit": "lf", "lowPrice": 500, "midPrice": 750, "highPrice": 1200, "roomKinds": ["kitchen"], "notes": "Semi-custom cabinets in Metro Vancouver." },
+        { "id": "bc-mat-custom-cabinet-lf", "label": "Custom cabinets (per linear foot)", "unit": "lf", "lowPrice": 1000, "midPrice": 1500, "highPrice": 2400, "roomKinds": ["kitchen"], "notes": "Custom cabinet shops in Metro Vancouver." },
+        { "id": "bc-mat-quartz-countertop-sf", "label": "Quartz countertop (per sq ft installed)", "unit": "sqft", "lowPrice": 70, "midPrice": 95, "highPrice": 150, "roomKinds": ["kitchen", "bathroom"], "notes": "Metro Vancouver quartz countertop market." },
+        { "id": "bc-mat-granite-countertop-sf", "label": "Granite countertop (per sq ft installed)", "unit": "sqft", "lowPrice": 60, "midPrice": 85, "highPrice": 135, "roomKinds": ["kitchen", "bathroom"] },
+        { "id": "bc-mat-porcelain-tile-sf", "label": "Porcelain floor tile (per sq ft)", "unit": "sqft", "lowPrice": 3.50, "midPrice": 8, "highPrice": 18, "roomKinds": ["kitchen", "bathroom", "laundry"] },
+        { "id": "bc-mat-subway-tile-sf", "label": "Subway tile (per sq ft)", "unit": "sqft", "lowPrice": 2.50, "midPrice": 5.50, "highPrice": 14, "roomKinds": ["kitchen", "bathroom"] },
+        { "id": "bc-mat-hardwood-floor-sf", "label": "Engineered hardwood flooring (per sq ft)", "unit": "sqft", "lowPrice": 5.50, "midPrice": 10, "highPrice": 18, "roomKinds": ["kitchen", "bedroom", "living-room"], "notes": "Metro Vancouver engineered hardwood. Wide plank oak most popular." },
+        { "id": "bc-mat-lvp-floor-sf", "label": "Luxury vinyl plank (per sq ft)", "unit": "sqft", "lowPrice": 3.50, "midPrice": 6, "highPrice": 10, "roomKinds": ["kitchen", "bathroom", "laundry", "basement", "bedroom", "living-room"] },
+        { "id": "bc-mat-kitchen-faucet", "label": "Kitchen faucet", "unit": "each", "lowPrice": 160, "midPrice": 380, "highPrice": 850, "roomKinds": ["kitchen"] },
+        { "id": "bc-mat-kitchen-sink", "label": "Kitchen sink (undermount stainless)", "unit": "each", "lowPrice": 220, "midPrice": 420, "highPrice": 850, "roomKinds": ["kitchen"] },
+        { "id": "bc-mat-toilet", "label": "Toilet (standard)", "unit": "each", "lowPrice": 220, "midPrice": 420, "highPrice": 850, "roomKinds": ["bathroom"] },
+        { "id": "bc-mat-bathroom-vanity", "label": "Bathroom vanity (30-60 inch)", "unit": "each", "lowPrice": 350, "midPrice": 900, "highPrice": 2800, "roomKinds": ["bathroom"] },
+        { "id": "bc-mat-shower-system", "label": "Shower system (valve + head + trim)", "unit": "each", "lowPrice": 280, "midPrice": 650, "highPrice": 1600, "roomKinds": ["bathroom"] },
+        { "id": "bc-mat-bathtub-alcove", "label": "Bathtub (alcove, acrylic)", "unit": "each", "lowPrice": 280, "midPrice": 550, "highPrice": 1300, "roomKinds": ["bathroom"] },
+        { "id": "bc-mat-glass-shower-door", "label": "Glass shower door/enclosure", "unit": "each", "lowPrice": 700, "midPrice": 1500, "highPrice": 3800, "roomKinds": ["bathroom"] },
+        { "id": "bc-mat-paint-gallon", "label": "Interior paint (per gallon)", "unit": "gallon", "lowPrice": 38, "midPrice": 58, "highPrice": 90, "roomKinds": ["kitchen", "bathroom", "bedroom", "living-room", "office"] },
+        { "id": "bc-mat-drywall-sheet", "label": "Drywall sheet (4x8, 1/2 inch)", "unit": "sheet", "lowPrice": 15, "midPrice": 20, "highPrice": 28, "roomKinds": ["kitchen", "bathroom", "basement", "bedroom", "living-room"] },
+        { "id": "bc-mat-recessed-light", "label": "Recessed LED light (4-6 inch)", "unit": "each", "lowPrice": 28, "midPrice": 55, "highPrice": 110, "roomKinds": ["kitchen", "bathroom", "basement", "bedroom", "living-room"] },
+        { "id": "bc-mat-disposal-bin-day", "label": "Waste disposal bin (per day)", "unit": "day", "lowPrice": 350, "midPrice": 500, "highPrice": 700, "roomKinds": ["kitchen", "bathroom", "basement"], "notes": "Metro Vancouver disposal costs are above national average." },
+        { "id": "bc-mat-2x4-stud", "label": "2x4 SPF stud 92-5/8 in (each)", "unit": "each", "lowPrice": 5.50, "midPrice": 7.20, "highPrice": 9.50, "roomKinds": ["kitchen", "bathroom", "basement", "bedroom", "living-room"], "notes": "BC lumber market: abundant supply but Metro Vancouver markup significant. Douglas Fir available at slight premium." },
+        { "id": "bc-mat-2x6-stud", "label": "2x6 SPF or Doug Fir stud 92-5/8 in (each)", "unit": "each", "lowPrice": 8.50, "midPrice": 11.20, "highPrice": 15.00, "roomKinds": ["basement", "bedroom", "living-room"], "notes": "2x6 standard for exterior walls in BC Step Code Step 1+. Douglas Fir preferred for structural exterior walls." },
+        { "id": "bc-mat-wall-framing-sqft", "label": "Wall framing assembly 2x4 (per sqft of wall)", "unit": "sqft", "lowPrice": 3.20, "midPrice": 4.80, "highPrice": 6.20, "roomKinds": ["kitchen", "bathroom", "basement", "bedroom", "living-room"], "notes": "Metro Vancouver pricing includes higher labour zone. Heritage homes in Victoria may require sistering or partial replacement — add 20-40%." },
+        { "id": "bc-mat-batt-mineral-wool-r21", "label": "Mineral wool batt R-21 (2x6 cavity) per sqft — BC Step Code Step 1", "unit": "sqft", "lowPrice": 1.35, "midPrice": 1.90, "highPrice": 2.70, "roomKinds": ["basement", "bedroom", "living-room", "kitchen"], "notes": "Rockwool ComfortBatt R-21. BC Step Code Step 1 minimum. Semi-permeable — no poly vapor barrier needed in many assemblies. Fire-resistant and moisture-resilient for coastal humid climate." },
+        { "id": "bc-mat-mineral-wool-board-1p5in", "label": "Mineral wool rigid board 1.5 in (R-6) continuous per sqft — BC Step Code Step 3", "unit": "sqft", "lowPrice": 2.10, "midPrice": 3.00, "highPrice": 4.00, "roomKinds": ["basement", "bedroom", "living-room"], "notes": "Rockwool Comfortboard 80 or 110. 2x6 R-21 batt + Comfortboard 1.5 in = R-27 Step 3 BC. Best hygric performance for Metro Van rain screen assemblies. Required for EnergyStep Code Step 3+." },
+        { "id": "bc-mat-rigid-xps-2in", "label": "Rigid XPS board 2 in (R-10) continuous per sqft", "unit": "sqft", "lowPrice": 1.85, "midPrice": 2.60, "highPrice": 3.40, "roomKinds": ["basement", "bedroom", "living-room"], "notes": "Alternative to mineral wool board where budget is constrained. Less preferred in BC due to lower hygric performance. Not recommended on exterior face of rain screen — use interior side or foundation only." },
+        { "id": "bc-mat-spray-foam-closed-cell-2in", "label": "Closed-cell spray foam 2 in (R-12.6) per sqft", "unit": "sqft", "lowPrice": 4.20, "midPrice": 5.80, "highPrice": 6.50, "roomKinds": ["basement", "bedroom", "living-room"], "notes": "Premium pricing in Metro Vancouver. CleanBC incentives may partially offset cost for high-R retrofit projects. Ideal for exposed concrete foundations and crawlspaces. Must be covered with thermal barrier per BCBC." },
+        { "id": "bc-mat-vapour-barrier-6mil", "label": "Polyethylene vapor barrier 6 mil per sqft", "unit": "sqft", "lowPrice": 0.08, "midPrice": 0.16, "highPrice": 0.28, "roomKinds": ["basement", "bedroom", "living-room", "kitchen"], "notes": "Required on warm side (interior) with batt insulation in exterior walls. BC Step Code Step 3+ may accept smart vapor control (MemBrain) instead. Include acoustic tape for seams." }
+      ]
+    }
+  ]
+}

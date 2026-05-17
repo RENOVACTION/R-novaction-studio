@@ -1,0 +1,13 @@
+{
+  "catalogVersion": 1, "activeBookId": "charlottetown-2025-2026-default",
+  "books": [{ "id": "charlottetown-2025-2026-default", "label": "Charlottetown 2025-2026 Default", "region": "Charlottetown", "currency": "CAD", "tradeRates": [
+    { "id": "pe-demolition-2025", "tradeId": "demolition", "level": "standard", "grossHourlyWage": 22, "payrollBurdenRate": 0.20, "vehicleToolBurdenPerHour": 7, "adminOverheadPerHour": 8, "loadedHourlyCost": 41.40, "billedHourlyRateRange": { "low": 48, "high": 68 } },
+    { "id": "pe-rough-carpentry-2025", "tradeId": "rough-carpentry", "level": "standard", "grossHourlyWage": 28, "payrollBurdenRate": 0.22, "vehicleToolBurdenPerHour": 9, "adminOverheadPerHour": 9, "loadedHourlyCost": 52.16, "billedHourlyRateRange": { "low": 62, "high": 88 } },
+    { "id": "pe-plumbing-2025", "tradeId": "plumbing", "level": "standard", "grossHourlyWage": 36, "payrollBurdenRate": 0.23, "vehicleToolBurdenPerHour": 11, "adminOverheadPerHour": 10, "loadedHourlyCost": 65.28, "billedHourlyRateRange": { "low": 78, "high": 110 } },
+    { "id": "pe-electrical-2025", "tradeId": "electrical", "level": "standard", "grossHourlyWage": 34, "payrollBurdenRate": 0.23, "vehicleToolBurdenPerHour": 10, "adminOverheadPerHour": 10, "loadedHourlyCost": 61.82, "billedHourlyRateRange": { "low": 72, "high": 105 } },
+    { "id": "pe-tiling-2025", "tradeId": "tiling", "level": "standard", "grossHourlyWage": 26, "payrollBurdenRate": 0.22, "vehicleToolBurdenPerHour": 8, "adminOverheadPerHour": 8, "loadedHourlyCost": 47.72, "billedHourlyRateRange": { "low": 55, "high": 80 } },
+    { "id": "pe-painting-2025", "tradeId": "painting", "level": "standard", "grossHourlyWage": 21, "payrollBurdenRate": 0.20, "vehicleToolBurdenPerHour": 6, "adminOverheadPerHour": 7, "loadedHourlyCost": 38.20, "billedHourlyRateRange": { "low": 43, "high": 60 } },
+    { "id": "pe-hvac-2025", "tradeId": "hvac", "level": "standard", "grossHourlyWage": 38, "payrollBurdenRate": 0.23, "vehicleToolBurdenPerHour": 12, "adminOverheadPerHour": 11, "loadedHourlyCost": 69.74, "billedHourlyRateRange": { "low": 82, "high": 118 } },
+    { "id": "pe-general-labor-2025", "tradeId": "general-labor", "level": "standard", "grossHourlyWage": 16, "payrollBurdenRate": 0.18, "vehicleToolBurdenPerHour": 5, "adminOverheadPerHour": 6, "loadedHourlyCost": 29.88, "billedHourlyRateRange": { "low": 34, "high": 48 } }
+  ]}]
+}

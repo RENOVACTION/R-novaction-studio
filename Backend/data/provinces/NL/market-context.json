@@ -1,0 +1,107 @@
+{
+  "catalogVersion": 1, "province": "NL", "entries": [
+    { "id": "nl-macro-2025", "entryKind": "macro", "label": "NL — Provincial renovation market overview 2025", "summary": "NL's renovation market is concentrated in St. John's metro with 60%+ of provincial population. Aging housing stock, harsh climate (wind, moisture, freeze-thaw), and oil heating dependency are key factors. Highest OHPA relevance in Canada. Costs are moderate but material shipping adds premium.", "regions": ["St. John's", "Corner Brook", "Labrador"], "marketTempo": "moderate", "laborPressure": "moderate-to-low", "materialPressure": "elevated", "dominantCostDrivers": ["Shipping/logistics costs", "Oil heating displacement", "Harsh climate (wind, freeze-thaw)", "Aging housing stock"], "confidenceLabel": "high" },
+    { "id": "nl-st-johns-2025", "entryKind": "regional", "label": "St. John's renovation market profile", "summary": "St. John's is NL's largest city and primary market. Average kitchen: $25,000-42,000. Average bathroom: $11,000-25,000. Heritage row houses in downtown add complexity. Weather delays are common.", "regions": ["St. John's"], "cities": ["St. John's", "Mount Pearl", "Paradise", "Conception Bay South"], "marketTempo": "moderate", "laborPressure": "moderate", "dominantCostDrivers": ["Heritage row houses", "Weather delays", "Material shipping from mainland"], "confidenceLabel": "high" },
+    { "id": "nl-corner-brook-2025", "entryKind": "regional", "label": "Corner Brook renovation market profile", "summary": "Corner Brook serves western NL. Smaller contractor pool. Materials often shipped from St. John's or mainland. Lower costs but longer timelines.", "regions": ["Corner Brook"], "cities": ["Corner Brook", "Stephenville"], "marketTempo": "moderate-to-low", "laborPressure": "low", "dominantCostDrivers": ["Limited contractor pool", "Material shipping delays", "Seasonal work window"], "confidenceLabel": "medium" }
+  ],
+  "renovationCostRanges": {
+    "dataLabel": "Newfoundland & Labrador renovation cost ranges 2025-2026 — all-in project totals, CAD, taxes excluded",
+    "rightsStatus": "internal-use",
+    "reviewStatus": "approved",
+    "notes": "St. John's as primary reference. Corner Brook ~12-15% lower. Remote NL ~25-35% higher due to logistics. Island freight adds 5-8% to materials. HST 15%.",
+    "roomKinds": {
+      "kitchen": {
+        "description": "Full kitchen renovation including all trades.",
+        "tiers": {
+          "budget": { "low": 15000, "high": 26000, "sqftLow": 65, "sqftHigh": 113, "assumptions": "Cosmetic update: stock cabinets, laminate countertop, LVP flooring, paint, fixtures. No layout changes. Material shipping premium applies." },
+          "standard": { "low": 28000, "high": 48000, "sqftLow": 122, "sqftHigh": 209, "assumptions": "Full gut: semi-custom cabinets, quartz countertop, tile backsplash, LVP or hardwood flooring. Licensed trades." },
+          "premium": { "low": 50000, "high": 80000, "sqftLow": 217, "sqftHigh": 348, "assumptions": "High-end: custom cabinetry, stone countertops, premium appliances, hardwood flooring, pot lighting." },
+          "luxury": { "low": 88000, "high": 155000, "sqftLow": 383, "sqftHigh": 674, "assumptions": "Luxury: bespoke cabinetry, natural stone, high-end appliances, custom lighting. Lead times for specialty items may be extended." }
+        }
+      },
+      "bathroom": {
+        "description": "Bathroom renovation — standard 5×8 to 8×10 ft full bath.",
+        "tiers": {
+          "budget": { "low": 7000, "high": 13000, "sqftLow": 88, "sqftHigh": 163, "assumptions": "Cosmetic refresh: new toilet/vanity/faucets, paint, LVP flooring. No tile demo." },
+          "standard": { "low": 15000, "high": 28000, "sqftLow": 188, "sqftHigh": 350, "assumptions": "Full gut: tile shower, new fixtures, porcelain tile floor, recessed lighting. Licensed plumbing/electrical." },
+          "premium": { "low": 30000, "high": 55000, "sqftLow": 375, "sqftHigh": 688, "assumptions": "Premium: walk-in shower with glass, heated floor, custom vanity, soaker tub. Some items may need to be ordered from mainland." },
+          "luxury": { "low": 60000, "high": 110000, "sqftLow": 750, "sqftHigh": 1375, "assumptions": "Spa bathroom: steam shower, freestanding tub, radiant floor, custom millwork." }
+        }
+      },
+      "basement": {
+        "description": "Basement development — where applicable in NL (many older homes have partial basements or crawl spaces).",
+        "tiers": {
+          "budget": { "low": 22000, "high": 38000, "sqftLow": 22, "sqftHigh": 38, "assumptions": "Basic rec room: framing, drywall, LVP flooring, paint, pot lighting. No bathroom." },
+          "standard": { "low": 38000, "high": 65000, "sqftLow": 38, "sqftHigh": 65, "assumptions": "Full development with bathroom: bedroom, full tile bathroom, rec area. Licensed all trades." },
+          "premium": { "low": 65000, "high": 100000, "sqftLow": 65, "sqftHigh": 100, "assumptions": "Secondary suite or high-spec basement with full kitchen and separate entrance." }
+        }
+      },
+      "bedroom": {
+        "description": "Bedroom renovation.",
+        "tiers": {
+          "budget": { "low": 4500, "high": 9000, "sqftLow": 35, "sqftHigh": 70, "assumptions": "Paint, flooring, trim, closet organizers, lighting." },
+          "standard": { "low": 11000, "high": 22000, "sqftLow": 86, "sqftHigh": 172, "assumptions": "Full reno: LVP or hardwood, custom closet, pot lighting, new doors and trim." },
+          "premium": { "low": 26000, "high": 46000, "sqftLow": 203, "sqftHigh": 359, "assumptions": "Primary suite: built-in wardrobes, designer lighting, premium flooring, ensuite connection." }
+        }
+      },
+      "living-room": {
+        "description": "Living room renovation.",
+        "tiers": {
+          "budget": { "low": 4500, "high": 9000, "sqftLow": 14, "sqftHigh": 28, "assumptions": "Paint, flooring, trim refresh, new lighting." },
+          "standard": { "low": 11000, "high": 22000, "sqftLow": 34, "sqftHigh": 69, "assumptions": "Full: hardwood or LVP flooring, pot lighting, feature wall, built-ins, millwork." },
+          "premium": { "low": 26000, "high": 46000, "sqftLow": 81, "sqftHigh": 144, "assumptions": "Premium: custom built-ins, designer lighting, architectural trim, statement fireplace." }
+        }
+      }
+    }
+  },
+  "renovationCostRanges": {
+    "dataLabel": "Newfoundland & Labrador renovation cost ranges 2025-2026 — all-in project totals, CAD, taxes excluded",
+    "rightsStatus": "internal-use",
+    "reviewStatus": "approved",
+    "notes": "St. John's as primary reference. Corner Brook ~12-15% lower. Remote NL ~25-35% higher due to logistics. Island freight adds 5-8% to materials. HST 15%.",
+    "roomKinds": {
+      "kitchen": {
+        "description": "Full kitchen renovation including all trades.",
+        "tiers": {
+          "budget": { "low": 15000, "high": 26000, "sqftLow": 65, "sqftHigh": 113, "assumptions": "Cosmetic update: stock cabinets, laminate countertop, LVP flooring, paint, fixtures. No layout changes. Material shipping premium applies." },
+          "standard": { "low": 28000, "high": 48000, "sqftLow": 122, "sqftHigh": 209, "assumptions": "Full gut: semi-custom cabinets, quartz countertop, tile backsplash, LVP or hardwood flooring. Licensed trades." },
+          "premium": { "low": 50000, "high": 80000, "sqftLow": 217, "sqftHigh": 348, "assumptions": "High-end: custom cabinetry, stone countertops, premium appliances, hardwood flooring, pot lighting." },
+          "luxury": { "low": 88000, "high": 155000, "sqftLow": 383, "sqftHigh": 674, "assumptions": "Luxury: bespoke cabinetry, natural stone, high-end appliances, custom lighting. Lead times for specialty items may be extended." }
+        }
+      },
+      "bathroom": {
+        "description": "Bathroom renovation — standard 5×8 to 8×10 ft full bath.",
+        "tiers": {
+          "budget": { "low": 7000, "high": 13000, "sqftLow": 88, "sqftHigh": 163, "assumptions": "Cosmetic refresh: new toilet/vanity/faucets, paint, LVP flooring. No tile demo." },
+          "standard": { "low": 15000, "high": 28000, "sqftLow": 188, "sqftHigh": 350, "assumptions": "Full gut: tile shower, new fixtures, porcelain tile floor, recessed lighting. Licensed plumbing/electrical." },
+          "premium": { "low": 30000, "high": 55000, "sqftLow": 375, "sqftHigh": 688, "assumptions": "Premium: walk-in shower with glass, heated floor, custom vanity, soaker tub. Some items may need to be ordered from mainland." },
+          "luxury": { "low": 60000, "high": 110000, "sqftLow": 750, "sqftHigh": 1375, "assumptions": "Spa bathroom: steam shower, freestanding tub, radiant floor, custom millwork." }
+        }
+      },
+      "basement": {
+        "description": "Basement development — where applicable in NL (many older homes have partial basements or crawl spaces).",
+        "tiers": {
+          "budget": { "low": 22000, "high": 38000, "sqftLow": 22, "sqftHigh": 38, "assumptions": "Basic rec room: framing, drywall, LVP flooring, paint, pot lighting. No bathroom." },
+          "standard": { "low": 38000, "high": 65000, "sqftLow": 38, "sqftHigh": 65, "assumptions": "Full development with bathroom: bedroom, full tile bathroom, rec area. Licensed all trades." },
+          "premium": { "low": 65000, "high": 100000, "sqftLow": 65, "sqftHigh": 100, "assumptions": "Secondary suite or high-spec basement with full kitchen and separate entrance." }
+        }
+      },
+      "bedroom": {
+        "description": "Bedroom renovation.",
+        "tiers": {
+          "budget": { "low": 4500, "high": 9000, "sqftLow": 35, "sqftHigh": 70, "assumptions": "Paint, flooring, trim, closet organizers, lighting." },
+          "standard": { "low": 11000, "high": 22000, "sqftLow": 86, "sqftHigh": 172, "assumptions": "Full reno: LVP or hardwood, custom closet, pot lighting, new doors and trim." },
+          "premium": { "low": 26000, "high": 46000, "sqftLow": 203, "sqftHigh": 359, "assumptions": "Primary suite: built-in wardrobes, designer lighting, premium flooring, ensuite connection." }
+        }
+      },
+      "living-room": {
+        "description": "Living room renovation.",
+        "tiers": {
+          "budget": { "low": 4500, "high": 9000, "sqftLow": 14, "sqftHigh": 28, "assumptions": "Paint, flooring, trim refresh, new lighting." },
+          "standard": { "low": 11000, "high": 22000, "sqftLow": 34, "sqftHigh": 69, "assumptions": "Full: hardwood or LVP flooring, pot lighting, feature wall, built-ins, millwork." },
+          "premium": { "low": 26000, "high": 46000, "sqftLow": 81, "sqftHigh": 144, "assumptions": "Premium: custom built-ins, designer lighting, architectural trim, statement fireplace." }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "catalogVersion": 1,
+  "datasetLabel": "New Brunswick material price baskets — residential renovation 2025-2026",
+  "activeBasketId": "moncton-2025-2026-default",
+  "baskets": [{ "id": "moncton-2025-2026-default", "label": "Moncton 2025-2026 Default", "region": "Moncton", "currency": "CAD", "effectiveDate": "2025-01-01", "validThrough": "2026-06-30", "sourceLabel": "Residential benchmarks Moncton/NB 2025-2026", "rightsStatus": "internal-use", "reviewStatus": "approved", "items": [
+    { "id": "nb-mat-stock-cabinet-lf", "label": "Stock cabinets (per linear foot installed)", "unit": "lf", "lowPrice": 155, "midPrice": 275, "highPrice": 450, "roomKinds": ["kitchen"], "notes": "Moncton stock cabinet market. Some items ordered from Halifax or Fredericton." },
+    { "id": "nb-mat-semi-custom-cabinet-lf", "label": "Semi-custom cabinets (per linear foot)", "unit": "lf", "lowPrice": 340, "midPrice": 560, "highPrice": 890, "roomKinds": ["kitchen"] },
+    { "id": "nb-mat-custom-cabinet-lf", "label": "Custom cabinets (per linear foot)", "unit": "lf", "lowPrice": 680, "midPrice": 1100, "highPrice": 1750, "roomKinds": ["kitchen"] },
+    { "id": "nb-mat-quartz-countertop-sf", "label": "Quartz countertop (per sq ft installed)", "unit": "sqft", "lowPrice": 50, "midPrice": 75, "highPrice": 118, "roomKinds": ["kitchen", "bathroom"] },
+    { "id": "nb-mat-granite-countertop-sf", "label": "Granite countertop (per sq ft installed)", "unit": "sqft", "lowPrice": 44, "midPrice": 68, "highPrice": 108, "roomKinds": ["kitchen", "bathroom"] },
+    { "id": "nb-mat-porcelain-tile-sf", "label": "Porcelain floor tile (per sq ft)", "unit": "sqft", "lowPrice": 3, "midPrice": 5.50, "highPrice": 13, "roomKinds": ["kitchen", "bathroom", "laundry"] },
+    { "id": "nb-mat-subway-tile-sf", "label": "Subway tile (per sq ft)", "unit": "sqft", "lowPrice": 2, "midPrice": 4.75, "highPrice": 11, "roomKinds": ["kitchen", "bathroom"] },
+    { "id": "nb-mat-lvp-floor-sf", "label": "Luxury vinyl plank (per sq ft)", "unit": "sqft", "lowPrice": 2.50, "midPrice": 4.25, "highPrice": 7.50, "roomKinds": ["kitchen", "bathroom", "laundry", "basement", "bedroom", "living-room"] },
+    { "id": "nb-mat-hardwood-floor-sf", "label": "Engineered hardwood flooring (per sq ft)", "unit": "sqft", "lowPrice": 3.75, "midPrice": 7, "highPrice": 12, "roomKinds": ["kitchen", "bedroom", "living-room"] },
+    { "id": "nb-mat-kitchen-faucet", "label": "Kitchen faucet", "unit": "each", "lowPrice": 120, "midPrice": 275, "highPrice": 640, "roomKinds": ["kitchen"] },
+    { "id": "nb-mat-kitchen-sink", "label": "Kitchen sink (undermount stainless)", "unit": "each", "lowPrice": 160, "midPrice": 330, "highPrice": 640, "roomKinds": ["kitchen"] },
+    { "id": "nb-mat-toilet", "label": "Toilet (standard)", "unit": "each", "lowPrice": 160, "midPrice": 330, "highPrice": 660, "roomKinds": ["bathroom"] },
+    { "id": "nb-mat-bathroom-vanity", "label": "Bathroom vanity (30-60 inch)", "unit": "each", "lowPrice": 230, "midPrice": 600, "highPrice": 1750, "roomKinds": ["bathroom"] },
+    { "id": "nb-mat-shower-system", "label": "Shower system (valve + head + trim)", "unit": "each", "lowPrice": 200, "midPrice": 450, "highPrice": 1150, "roomKinds": ["bathroom"] },
+    { "id": "nb-mat-bathtub-alcove", "label": "Bathtub (alcove, acrylic)", "unit": "each", "lowPrice": 210, "midPrice": 440, "highPrice": 980, "roomKinds": ["bathroom"] },
+    { "id": "nb-mat-glass-shower-door", "label": "Glass shower door/enclosure", "unit": "each", "lowPrice": 500, "midPrice": 1150, "highPrice": 2700, "roomKinds": ["bathroom"] },
+    { "id": "nb-mat-paint-gallon", "label": "Interior paint (per gallon)", "unit": "gallon", "lowPrice": 31, "midPrice": 48, "highPrice": 78, "roomKinds": ["kitchen", "bathroom", "bedroom", "living-room"] },
+    { "id": "nb-mat-drywall-sheet", "label": "Drywall sheet (4x8, 1/2 inch)", "unit": "sheet", "lowPrice": 12, "midPrice": 16, "highPrice": 22, "roomKinds": ["kitchen", "bathroom", "basement", "bedroom", "living-room"] },
+    { "id": "nb-mat-recessed-light", "label": "Recessed LED light (4-6 inch)", "unit": "each", "lowPrice": 20, "midPrice": 42, "highPrice": 85, "roomKinds": ["kitchen", "bathroom", "basement", "bedroom", "living-room"] },
+    { "id": "nb-mat-disposal-bin-day", "label": "Waste disposal bin (per day)", "unit": "day", "lowPrice": 240, "midPrice": 360, "highPrice": 530, "roomKinds": ["kitchen", "bathroom", "basement"] }
+  ]}]
+}

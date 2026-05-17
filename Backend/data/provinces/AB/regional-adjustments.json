@@ -1,0 +1,12 @@
+{
+  "catalogVersion": 1,
+  "profiles": [
+    { "id": "calgary-default", "region": "Calgary", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 1, "materialMultiplier": 1, "logisticsRisk": "standard", "notes": ["Baseline residential profile for Calgary."] },
+    { "id": "calgary-condo-occupied", "region": "Calgary", "propertyType": "condo", "occupancyState": "occupied", "laborMultiplier": 1.08, "materialMultiplier": 1.02, "logisticsRisk": "elevated", "notes": ["Calgary condo renovation: building management rules, elevator booking, floor protection."] },
+    { "id": "calgary-house-vacant", "region": "Calgary", "propertyType": "house", "occupancyState": "vacant", "laborMultiplier": 0.95, "materialMultiplier": 1, "logisticsRisk": "reduced" },
+    { "id": "edmonton-default", "region": "Edmonton", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 0.95, "materialMultiplier": 0.98, "logisticsRisk": "standard", "notes": ["Edmonton rates are 3-7% below Calgary."] },
+    { "id": "edmonton-condo-occupied", "region": "Edmonton", "propertyType": "condo", "occupancyState": "occupied", "laborMultiplier": 1.04, "materialMultiplier": 0.99, "logisticsRisk": "elevated" },
+    { "id": "central-alberta-default", "region": "Central Alberta", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 0.85, "materialMultiplier": 0.96, "logisticsRisk": "standard", "notes": ["Red Deer, Lethbridge: 12-18% below Calgary."] },
+    { "id": "northern-alberta-default", "region": "Northern Alberta", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 1.10, "materialMultiplier": 1.12, "logisticsRisk": "elevated", "notes": ["Fort McMurray, Grande Prairie: labor and materials both elevated due to oil sands competition and transport costs."] }
+  ]
+}

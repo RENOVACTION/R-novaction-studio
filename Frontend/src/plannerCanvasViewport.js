@@ -24,7 +24,13 @@ export function computePlannerCanvasViewport(
         canvasHeight = 600,
         paddingX = 88,
         paddingY = 74,
-        minScale = 0.85,
+        // Allow the auto-fit to zoom much further out so large rooms
+        // (sous-sols, lofts, plans complets jusqu'à 100×100 pi) restent
+        // visibles dans la planche 2D au lieu d'être coupés. Un mur de
+        // 42 pi à 20 px/pi = 840 px de monde — il faut pouvoir descendre
+        // bien en dessous de 1.0 pour que la planche 800×600 l'affiche
+        // au complet.
+        minScale = 0.18,
         maxScale = 2.4
     } = {}
 ) {

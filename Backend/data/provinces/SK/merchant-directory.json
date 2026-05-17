@@ -1,0 +1,11 @@
+{
+  "catalogVersion": 1, "province": "SK",
+  "merchants": [
+    { "id": "sk-home-depot", "name": "Home Depot", "category": "big-box", "websiteUrl": "https://www.homedepot.ca/", "productStrengths": ["cabinets", "flooring", "appliances", "paint", "hardware"] },
+    { "id": "sk-lowes", "name": "Lowe's", "category": "big-box", "websiteUrl": "https://www.lowes.ca/", "productStrengths": ["cabinets", "flooring", "appliances"] },
+    { "id": "sk-rona", "name": "RONA", "category": "big-box", "websiteUrl": "https://www.rona.ca/", "productStrengths": ["cabinets", "flooring", "plumbing", "paint"] },
+    { "id": "sk-home-hardware", "name": "Home Hardware", "category": "big-box", "websiteUrl": "https://www.homehardware.ca/", "productStrengths": ["hardware", "paint", "plumbing", "tools"] },
+    { "id": "sk-federated-coop", "name": "Federated Co-op / Co-op Home Centre", "category": "regional", "provinces": ["SK", "AB", "MB"], "websiteUrl": "https://www.coopconnection.ca/", "productStrengths": ["lumber", "building-materials", "hardware"], "notes": "Strong co-op network across SK — competitive pricing." },
+    { "id": "sk-benjamin-moore", "name": "Benjamin Moore (local dealers)", "category": "specialty-paint", "websiteUrl": "https://www.benjaminmoore.com/en-ca", "productStrengths": ["premium-paint", "stain"] }
+  ]
+}

@@ -5,17 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <title>Rénovaction Studio — DesIAgn | Assistant intelligent de rénovation au Québec</title>
     <meta name="description" content="Rénovaction Studio aide les propriétaires et entrepreneurs québécois à planifier leurs rénovations : génération d'idées IA, plan 3D, analyse avant-après, recherche de matériaux comparables chez les marchands, liste des travaux avec budget indicatif à resserrer avec un entrepreneur, PDF professionnel, subventions et clauses. Cuisine, salle de bain et plus.">
-    <meta name="keywords" content="rénovation, Québec, cuisine, salle de bain, assistant, IA, design intérieur, subvention, RBQ, planification, matériaux, idées, plan 3D">
+    <meta name="keywords" content="rénovation, Québec, cuisine, salle de bain, assistant, IA, design intérieur, subvention, RBQ, planification, matériaux, idées, plan 3D, renovation, Quebec, kitchen, bathroom, AI, interior design, rebate, planning, materials, ideas, 3D plan">
     <meta name="author" content="Rénovaction Studio">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://renovaction.studio">
+    <link rel="alternate" hreflang="fr" href="https://renovaction.studio">
+    <link rel="alternate" hreflang="en" href="https://renovaction.studio">
+    <link rel="alternate" hreflang="x-default" href="https://renovaction.studio">
     <meta property="og:type" content="website">
     <meta property="og:title" content="Rénovaction Studio — Assistant intelligent de rénovation">
     <meta property="og:description" content="Visualisez vos idées de rénovation, comparez les matériaux chez les marchands, obtenez une liste des travaux avec budget indicatif, générez un dossier PDF professionnel avec subventions et clauses. Conçu pour le Québec.">
     <meta property="og:locale" content="fr_CA">
+    <meta property="og:locale:alternate" content="en_CA">
     <meta property="og:site_name" content="Rénovaction Studio">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Rénovaction Studio — DesIAgn">
@@ -44,6 +48,42 @@
 </head>
 <body>
     <div id="root"></div>
+    <script>
+    // One-shot recovery: seed localStorage from /marg-draft-extract.json so the
+    // submission editor finds the latest cloud snapshot under the exact
+    // project/room key it builds from `currentProjectName::targetRoomKind`.
+    // We write *synchronously* via XHR so React reads the seeded data on first
+    // render. Self-disables after one successful run.
+    (function () {
+        var FLAG = "desiagn-marg-restore-2026-05-04-v3";
+        if (window.localStorage.getItem(FLAG)) return;
+        try {
+            var xhr = new XMLHttpRequest();
+            xhr.open("GET", "/marg-draft-extract.json?ts=" + Date.now(), false);
+            xhr.send(null);
+            if (xhr.status !== 200) return;
+            var draft = JSON.parse(xhr.responseText);
+            if (!draft || !draft.lines) return;
+            var value = JSON.stringify(draft);
+            // Exact key the SubmissionSection builds — `Marg salle de bain` is the
+            // project's currentProjectName and `bathroom` is targetRoomKind.
+            var keys = [
+                "desiagn-submission-draft::Marg salle de bain::bathroom",
+                "desiagn-submission-draft::Marg salle de bain::all",
+                "desiagn-submission-draft::Marg salle de bain ::bathroom",
+                "desiagn-submission-draft::marg-salle-de-bain::bathroom"
+            ];
+            var written = 0;
+            for (var i = 0; i < keys.length; i++) {
+                try { window.localStorage.setItem(keys[i], value); written++; } catch (e) {}
+            }
+            window.localStorage.setItem(FLAG, new Date().toISOString());
+            console.log("[Marg restore] Seeded", written, "keys with", value.length, "bytes");
+        } catch (e) {
+            console.warn("[Marg restore] failed:", e && e.message);
+        }
+    })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

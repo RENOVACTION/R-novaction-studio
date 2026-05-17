@@ -1,0 +1,107 @@
+{
+  "catalogVersion": 1, "province": "NB", "entries": [
+    { "id": "nb-macro-2025", "entryKind": "macro", "label": "New Brunswick — Provincial renovation market overview 2025", "summary": "NB's renovation market is centered on Moncton, Saint John, and Fredericton. Bilingual province (English/French) with a mix of older housing stock. Oil-to-heat-pump transition is a major driver. Lower costs than national average.", "regions": ["Moncton", "Saint John", "Fredericton", "Northern NB"], "marketTempo": "moderate", "laborPressure": "moderate", "materialPressure": "moderate", "dominantCostDrivers": ["Aging housing stock", "Oil heating displacement", "Bilingual market (English/French)", "Lower cost of living"], "confidenceLabel": "high" },
+    { "id": "nb-moncton-2025", "entryKind": "regional", "label": "Moncton renovation market profile", "summary": "Moncton is NB's fastest-growing city. Average kitchen: $25,000-45,000. Average bathroom: $12,000-28,000. Growing population and real estate market driving renovation demand.", "regions": ["Moncton"], "cities": ["Moncton", "Dieppe", "Riverview"], "marketTempo": "moderate-to-strong", "laborPressure": "moderate", "dominantCostDrivers": ["Population growth", "Bilingual workforce", "Lower cost base"], "confidenceLabel": "high" },
+    { "id": "nb-saint-john-2025", "entryKind": "regional", "label": "Saint John renovation market profile", "summary": "Saint John has significant older housing stock requiring renovation. Heritage homes in uptown Saint John. Lower costs than Moncton.", "regions": ["Saint John"], "cities": ["Saint John"], "marketTempo": "moderate", "laborPressure": "moderate", "dominantCostDrivers": ["Aging housing stock", "Heritage home renovation", "Port city economics"], "confidenceLabel": "medium" }
+  ],
+  "renovationCostRanges": {
+    "dataLabel": "New Brunswick renovation cost ranges 2025-2026 — all-in project totals, CAD, taxes excluded",
+    "rightsStatus": "internal-use",
+    "reviewStatus": "approved",
+    "notes": "Moncton as primary reference. Fredericton/Saint John ~3-5% lower. Northern NB ~15% lower. Among Canada's most affordable markets. HST 15%.",
+    "roomKinds": {
+      "kitchen": {
+        "description": "Full kitchen renovation including all trades.",
+        "tiers": {
+          "budget": { "low": 14000, "high": 24000, "sqftLow": 60, "sqftHigh": 105, "assumptions": "Cosmetic update: stock cabinets, laminate countertop, LVP flooring, paint, fixtures. No layout changes." },
+          "standard": { "low": 26000, "high": 44000, "sqftLow": 113, "sqftHigh": 191, "assumptions": "Full gut: semi-custom cabinets, quartz countertop, tile backsplash, LVP or hardwood flooring. Licensed trades." },
+          "premium": { "low": 46000, "high": 75000, "sqftLow": 200, "sqftHigh": 326, "assumptions": "High-end: custom cabinetry, stone countertops, premium appliances, hardwood flooring, pot lighting." },
+          "luxury": { "low": 82000, "high": 145000, "sqftLow": 357, "sqftHigh": 630, "assumptions": "Luxury: bespoke cabinetry, natural stone, high-end appliances, custom lighting, structural changes." }
+        }
+      },
+      "bathroom": {
+        "description": "Bathroom renovation — standard 5×8 to 8×10 ft full bath.",
+        "tiers": {
+          "budget": { "low": 6000, "high": 12000, "sqftLow": 75, "sqftHigh": 150, "assumptions": "Cosmetic refresh: new toilet/vanity/faucets, paint, LVP flooring. No tile demo." },
+          "standard": { "low": 13000, "high": 25000, "sqftLow": 163, "sqftHigh": 313, "assumptions": "Full gut: tile shower, new fixtures, porcelain tile floor, recessed lighting. Licensed plumbing/electrical." },
+          "premium": { "low": 28000, "high": 50000, "sqftLow": 350, "sqftHigh": 625, "assumptions": "Premium: walk-in shower with glass, heated floor, custom vanity, soaker tub." },
+          "luxury": { "low": 55000, "high": 100000, "sqftLow": 688, "sqftHigh": 1250, "assumptions": "Spa bathroom: steam shower, freestanding tub, radiant floor, custom millwork." }
+        }
+      },
+      "basement": {
+        "description": "Basement development — unfinished to finished (~1,000 sqft).",
+        "tiers": {
+          "budget": { "low": 20000, "high": 34000, "sqftLow": 20, "sqftHigh": 34, "assumptions": "Basic rec room: framing, drywall, LVP flooring, paint, pot lighting. No bathroom." },
+          "standard": { "low": 35000, "high": 58000, "sqftLow": 35, "sqftHigh": 58, "assumptions": "Full development with bathroom: bedroom, full tile bathroom, rec area, HVAC extension. Licensed all trades." },
+          "premium": { "low": 62000, "high": 95000, "sqftLow": 62, "sqftHigh": 95, "assumptions": "Legal secondary suite or high-spec basement with separate entrance, fire separation." }
+        }
+      },
+      "bedroom": {
+        "description": "Bedroom renovation.",
+        "tiers": {
+          "budget": { "low": 4000, "high": 8000, "sqftLow": 31, "sqftHigh": 63, "assumptions": "Paint, flooring, trim, closet organizers, lighting." },
+          "standard": { "low": 10000, "high": 20000, "sqftLow": 78, "sqftHigh": 156, "assumptions": "Full reno: LVP or hardwood, custom closet, pot lighting, new doors and trim." },
+          "premium": { "low": 24000, "high": 42000, "sqftLow": 188, "sqftHigh": 328, "assumptions": "Primary suite: built-in wardrobes, designer lighting, premium flooring, ensuite connection." }
+        }
+      },
+      "living-room": {
+        "description": "Living room renovation.",
+        "tiers": {
+          "budget": { "low": 4000, "high": 8000, "sqftLow": 13, "sqftHigh": 25, "assumptions": "Paint, flooring, trim refresh, new lighting." },
+          "standard": { "low": 10000, "high": 20000, "sqftLow": 31, "sqftHigh": 63, "assumptions": "Full: hardwood or LVP flooring, pot lighting, feature wall, built-ins, millwork." },
+          "premium": { "low": 24000, "high": 42000, "sqftLow": 75, "sqftHigh": 131, "assumptions": "Premium: custom built-ins, designer lighting, architectural trim, statement fireplace." }
+        }
+      }
+    }
+  },
+  "renovationCostRanges": {
+    "dataLabel": "New Brunswick renovation cost ranges 2025-2026 — all-in project totals, CAD, taxes excluded",
+    "rightsStatus": "internal-use",
+    "reviewStatus": "approved",
+    "notes": "Moncton as primary reference. Fredericton/Saint John ~3-5% lower. Northern NB ~15% lower. Among Canada's most affordable markets. HST 15%.",
+    "roomKinds": {
+      "kitchen": {
+        "description": "Full kitchen renovation including all trades.",
+        "tiers": {
+          "budget": { "low": 14000, "high": 24000, "sqftLow": 60, "sqftHigh": 105, "assumptions": "Cosmetic update: stock cabinets, laminate countertop, LVP flooring, paint, fixtures. No layout changes." },
+          "standard": { "low": 26000, "high": 44000, "sqftLow": 113, "sqftHigh": 191, "assumptions": "Full gut: semi-custom cabinets, quartz countertop, tile backsplash, LVP or hardwood flooring. Licensed trades." },
+          "premium": { "low": 46000, "high": 75000, "sqftLow": 200, "sqftHigh": 326, "assumptions": "High-end: custom cabinetry, stone countertops, premium appliances, hardwood flooring, pot lighting." },
+          "luxury": { "low": 82000, "high": 145000, "sqftLow": 357, "sqftHigh": 630, "assumptions": "Luxury: bespoke cabinetry, natural stone, high-end appliances, custom lighting, structural changes." }
+        }
+      },
+      "bathroom": {
+        "description": "Bathroom renovation — standard 5×8 to 8×10 ft full bath.",
+        "tiers": {
+          "budget": { "low": 6000, "high": 12000, "sqftLow": 75, "sqftHigh": 150, "assumptions": "Cosmetic refresh: new toilet/vanity/faucets, paint, LVP flooring. No tile demo." },
+          "standard": { "low": 13000, "high": 25000, "sqftLow": 163, "sqftHigh": 313, "assumptions": "Full gut: tile shower, new fixtures, porcelain tile floor, recessed lighting. Licensed plumbing/electrical." },
+          "premium": { "low": 28000, "high": 50000, "sqftLow": 350, "sqftHigh": 625, "assumptions": "Premium: walk-in shower with glass, heated floor, custom vanity, soaker tub." },
+          "luxury": { "low": 55000, "high": 100000, "sqftLow": 688, "sqftHigh": 1250, "assumptions": "Spa bathroom: steam shower, freestanding tub, radiant floor, custom millwork." }
+        }
+      },
+      "basement": {
+        "description": "Basement development — unfinished to finished (~1,000 sqft).",
+        "tiers": {
+          "budget": { "low": 20000, "high": 34000, "sqftLow": 20, "sqftHigh": 34, "assumptions": "Basic rec room: framing, drywall, LVP flooring, paint, pot lighting. No bathroom." },
+          "standard": { "low": 35000, "high": 58000, "sqftLow": 35, "sqftHigh": 58, "assumptions": "Full development with bathroom: bedroom, full tile bathroom, rec area, HVAC extension. Licensed all trades." },
+          "premium": { "low": 62000, "high": 95000, "sqftLow": 62, "sqftHigh": 95, "assumptions": "Legal secondary suite or high-spec basement with separate entrance, fire separation." }
+        }
+      },
+      "bedroom": {
+        "description": "Bedroom renovation.",
+        "tiers": {
+          "budget": { "low": 4000, "high": 8000, "sqftLow": 31, "sqftHigh": 63, "assumptions": "Paint, flooring, trim, closet organizers, lighting." },
+          "standard": { "low": 10000, "high": 20000, "sqftLow": 78, "sqftHigh": 156, "assumptions": "Full reno: LVP or hardwood, custom closet, pot lighting, new doors and trim." },
+          "premium": { "low": 24000, "high": 42000, "sqftLow": 188, "sqftHigh": 328, "assumptions": "Primary suite: built-in wardrobes, designer lighting, premium flooring, ensuite connection." }
+        }
+      },
+      "living-room": {
+        "description": "Living room renovation.",
+        "tiers": {
+          "budget": { "low": 4000, "high": 8000, "sqftLow": 13, "sqftHigh": 25, "assumptions": "Paint, flooring, trim refresh, new lighting." },
+          "standard": { "low": 10000, "high": 20000, "sqftLow": 31, "sqftHigh": 63, "assumptions": "Full: hardwood or LVP flooring, pot lighting, feature wall, built-ins, millwork." },
+          "premium": { "low": 24000, "high": 42000, "sqftLow": 75, "sqftHigh": 131, "assumptions": "Premium: custom built-ins, designer lighting, architectural trim, statement fireplace." }
+        }
+      }
+    }
+  }
+}

@@ -2,18 +2,24 @@ const axios = require("axios");
 
 const SUPABASE_URL = process.env.SUPABASE_URL || "";
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+const REQUIRE_AUTH = String(process.env.REQUIRE_AUTH || "").toLowerCase() !== "false";
 
 async function requireAuth(req, res, next) {
+    // Local / offline mode — explicitly opt-out via REQUIRE_AUTH=false
+    if (!REQUIRE_AUTH) {
+        return next();
+    }
+
     const authHeader = req.headers.authorization || "";
     const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-
-    if (!token) {
-        return res.status(401).json({ error: "Authentification requise." });
-    }
 
     if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
         console.warn("requireAuth: Supabase credentials not configured — skipping verification.");
         return next();
+    }
+
+    if (!token) {
+        return res.status(401).json({ error: "Authentification requise." });
     }
 
     try {

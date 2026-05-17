@@ -98,6 +98,72 @@
       "minimumRange": { "low": 85, "high": 260 },
       "appliesToRoomKinds": ["kitchen"],
       "appliesToElements": ["Hotte", "Cuisinière / Plaque", "Éclairage", "Armoires"]
+    },
+    {
+      "id": "wall-framing-2x4-studs-material",
+      "label": "Ossature 2x4 — colombages, semelles et blocages",
+      "materialLabel": "Ossature bois 2x4 - matériaux",
+      "unitType": "sqft",
+      "wasteFactor": 1.10,
+      "observedUnitCostRange": { "low": 2.20, "high": 4.80 },
+      "minimumRange": { "low": 140, "high": 360 },
+      "appliesToRoomKinds": ["kitchen", "bathroom", "basement", "bedroom", "living-room"],
+      "appliesToElements": ["Murs", "Reconstruction murs", "Cloisons", "Ossature"]
+    },
+    {
+      "id": "wall-framing-2x6-exterior-material",
+      "label": "Ossature 2x6 extérieure — colombages et semelles mur porteur",
+      "materialLabel": "Ossature bois 2x6 - matériaux",
+      "unitType": "sqft",
+      "wasteFactor": 1.10,
+      "observedUnitCostRange": { "low": 3.50, "high": 7.00 },
+      "minimumRange": { "low": 180, "high": 480 },
+      "appliesToRoomKinds": ["kitchen", "bathroom", "basement", "bedroom", "living-room"],
+      "appliesToElements": ["Murs extérieurs", "Reconstruction murs extérieurs"]
+    },
+    {
+      "id": "wall-batt-insulation-r14",
+      "label": "Isolant en batte R-14 (cavité 2x4 — cloison acoustique)",
+      "materialLabel": "Isolation - batte R-14",
+      "unitType": "sqft",
+      "wasteFactor": 1.05,
+      "observedUnitCostRange": { "low": 0.55, "high": 1.10 },
+      "minimumRange": { "low": 55, "high": 140 },
+      "appliesToRoomKinds": ["basement", "bedroom", "living-room", "kitchen", "bathroom"],
+      "appliesToElements": ["Isolation acoustique", "Cloisons", "Murs mitoyens"]
+    },
+    {
+      "id": "wall-batt-insulation-r20",
+      "label": "Isolant en batte R-20 (cavité 2x6 — mur extérieur standard)",
+      "materialLabel": "Isolation - batte R-20",
+      "unitType": "sqft",
+      "wasteFactor": 1.05,
+      "observedUnitCostRange": { "low": 0.90, "high": 1.75 },
+      "minimumRange": { "low": 75, "high": 200 },
+      "appliesToRoomKinds": ["basement", "bedroom", "living-room", "kitchen", "bathroom"],
+      "appliesToElements": ["Isolation", "Murs extérieurs"]
+    },
+    {
+      "id": "wall-spray-foam-closed-cell-2in",
+      "label": "Mousse projetée cellules fermées 2 po (R-12.6) — mur ou fondation",
+      "materialLabel": "Isolation - mousse projetée cellules fermées",
+      "unitType": "sqft",
+      "wasteFactor": 1.08,
+      "observedUnitCostRange": { "low": 3.50, "high": 5.50 },
+      "minimumRange": { "low": 280, "high": 580 },
+      "appliesToRoomKinds": ["basement", "bedroom", "living-room", "kitchen"],
+      "appliesToElements": ["Isolation", "Murs extérieurs", "Murs fondation"]
+    },
+    {
+      "id": "wall-rigid-xps-board-2in",
+      "label": "Panneau rigide XPS 2 po (R-10) — isolation continue",
+      "materialLabel": "Isolation - panneau rigide XPS",
+      "unitType": "sqft",
+      "wasteFactor": 1.06,
+      "observedUnitCostRange": { "low": 1.50, "high": 2.80 },
+      "minimumRange": { "low": 85, "high": 210 },
+      "appliesToRoomKinds": ["basement", "bedroom", "living-room"],
+      "appliesToElements": ["Isolation continue", "Murs extérieurs", "Murs fondation"]
     }
   ]
 }

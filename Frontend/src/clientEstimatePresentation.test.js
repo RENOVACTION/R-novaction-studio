@@ -570,7 +570,7 @@ describe("buildClientEstimatePresentation", () => {
         });
         expect(presentation.sections[3]).toEqual({
             kind: "assumptions",
-            title: "Hypothèses de l'estimation",
+            title: "Hypothèses du chiffrage",
             items: ["Les raccordements principaux demeurent dans leur zone actuelle."]
         });
         expect(presentation.sections[4]).toEqual({
@@ -943,7 +943,7 @@ describe("buildClientEstimatePresentation", () => {
             cards: [
                 {
                     kind: "confidence",
-                    label: "Confiance estimate",
+                    label: "Confiance chiffrage",
                     value: "Confiance prudente",
                     detail: "Le chiffrage est lisible, mais quelques validations restent ouvertes."
                 },
@@ -1018,7 +1018,7 @@ describe("buildClientEstimatePresentation", () => {
         expect(presentation.sections).toEqual([
             {
                 kind: "comparables",
-                title: "Repères de soumission",
+                title: "Repères comparables",
                 items: [
                     "Cuisine 12 x 14 avec armoires neuves en melamine et ilot simple. • 168 pi² • total illustratif 18600 CAD",
                     "Cuisine polyester et quartz avec ilot. • 192 pi² • total illustratif 27300 CAD",
@@ -1027,14 +1027,14 @@ describe("buildClientEstimatePresentation", () => {
             },
             {
                 kind: "quote-skeleton",
-                title: "Squelette de soumission",
+                title: "Squelette de devis",
                 items: [
                     "Armoires melamine (ligne droite + ilot simple) • repère illustratif 9500–13500 CAD",
                     "Comptoir stratifie • repère illustratif 2200–5800 CAD",
                     "Electricite (encastres, suspension ilot, circuits) • repère illustratif 2400–2800 CAD",
                     "Dosseret ceramique • repère illustratif 1600–1900 CAD",
                     "Plomberie (evier, lave-vaisselle, frigo avec eau) • repère illustratif 1400–1700 CAD",
-                    "À utiliser comme squelette de soumission brouillon seulement; garder le prix final sur l'estimation révisée et la lane de jobs réels."
+                    "À utiliser comme squelette de devis brouillon seulement; garder le prix final sur le chiffrage révisé et les dossiers réels."
                 ]
             }
         ]);
@@ -1351,7 +1351,7 @@ describe("buildClientEstimatePresentation", () => {
                 title: "Dossiers réels révisés",
                 items: [
                     "Soumission approuvée conversion salle de bain vers cuisinette • 44 pi² • devis révisé 12710 CAD • source Devis entrepreneur fourni par client",
-                    "Ces ancrages proviennent de dossiers réels approuvés et restent distincts des exemples de soumission illustratifs."
+                    "Ces ancrages proviennent de dossiers réels approuvés et restent distincts des exemples illustratifs."
                 ]
             }
         ]);
@@ -1423,8 +1423,8 @@ describe("buildClientEstimatePresentation", () => {
 
         expect(presentation.trustSummary.nextActions).toEqual([
             "Ajouter la base de mesure avant de verrouiller le budget partagé.",
-            "Confirmer au moins un choix matériau ou appareil au lieu de laisser l'estimation entièrement déduite.",
-            "Définir les modalités de paiement avant de transformer ce budget en soumission client.",
+            "Confirmer au moins un choix matériau ou appareil au lieu de laisser le chiffrage entièrement déduit.",
+            "Définir les modalités de paiement avant de transformer ce budget en dossier client.",
             "Fixer la durée de validité du devis avant partage du cadre prix."
         ]);
     });
@@ -1456,7 +1456,7 @@ describe("buildClientEstimatePresentation", () => {
             cards: [
                 {
                     kind: "confidence",
-                    label: "Confiance estimate",
+                    label: "Confiance chiffrage",
                     value: "Confiance prudente",
                     detail: "Le chiffrage reste lisible, mais l'ancrage visuel doit etre renforce."
                 },
@@ -1470,7 +1470,7 @@ describe("buildClientEstimatePresentation", () => {
                     kind: "inferred-inputs",
                     label: "Entrées déduites",
                     value: "0",
-                    detail: "Peu d'éléments restent déduits dans l'estimation courante."
+                    detail: "Peu d'éléments restent déduits dans le chiffrage courant."
                 },
                 {
                     kind: "photo-evidence",

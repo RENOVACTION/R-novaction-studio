@@ -53,6 +53,7 @@ const {
 } = require("../utils/estimateRoomKind");
 const {
     applyBusinessValidationLayer,
+    buildJointComparisonPrompt,
     buildLegacyPhotoAnalysisText,
     buildMaterialBoardFromStructuredAnalysis,
     buildStructuredComparisonPrompt,
@@ -68,14 +69,35 @@ const {
     parseJsonObjectFromText
 } = require("./visionAnalysis");
 
-const DEFAULT_REPLICATE_MIN_REQUEST_INTERVAL_MS = 1000;
+const DEFAULT_REPLICATE_MIN_REQUEST_INTERVAL_MS = 250;
 const DEFAULT_REPLICATE_MAX_429_RETRIES = 2;
-const DEFAULT_REPLICATE_REQUEST_TIMEOUT_MS = 90000;
+const DEFAULT_REPLICATE_REQUEST_TIMEOUT_MS = 150000;
 const FLUX_ASPECT_RATIOS = ["21:9", "16:9", "3:2", "4:3", "5:4", "1:1", "4:5", "3:4", "2:3", "9:16"];
 const LITERAL_SURFACE_GUIDE_TARGETS = new Set(["dosseret", "tuiles murales", "shower wall", "vanity zone", "rangement", "murs", "fenetres", "fenêtres"]);
 
 let replicatePredictionQueue = Promise.resolve();
 let lastReplicatePredictionRequestAt = 0;
+
+// ── Gemini concurrency gate: serialize requests to avoid 429 bursts ──
+const GEMINI_MAX_CONCURRENT = 2;
+let _geminiActiveCount = 0;
+const _geminiWaitQueue = [];
+
+function acquireGeminiSlot() {
+    if (_geminiActiveCount < GEMINI_MAX_CONCURRENT) {
+        _geminiActiveCount++;
+        return Promise.resolve();
+    }
+    return new Promise((resolve) => _geminiWaitQueue.push(resolve));
+}
+
+function releaseGeminiSlot() {
+    _geminiActiveCount--;
+    if (_geminiWaitQueue.length > 0 && _geminiActiveCount < GEMINI_MAX_CONCURRENT) {
+        _geminiActiveCount++;
+        _geminiWaitQueue.shift()();
+    }
+}
 
 function getInpaintReferenceImageFieldName(modelIdentifier = "") {
     const configuredFieldName = String(process.env.REPLICATE_INPAINT_REFERENCE_IMAGE_FIELD || "").trim();
@@ -264,6 +286,30 @@ async function normalizeEditedImageToSource(imageUrl, sourceImage) {
 
     const targetFormat = normalizeEditableOutputFormat(sourceMetadata.format, sourceMimeType);
     const targetMimeType = getMimeTypeForEditableOutputFormat(targetFormat);
+
+    // Fast path: if generated image already matches source dims and format, skip
+    // the expensive resize+composite roundtrip (saves 2-5s on every edit).
+    try {
+        const generatedMetadata = await sharp(generatedBuffer, { failOn: "none" }).metadata();
+        if (
+            Number(generatedMetadata.width || 0) === targetWidth
+            && Number(generatedMetadata.height || 0) === targetHeight
+            && generatedMetadata.format === targetFormat
+        ) {
+            return {
+                imageUrl: resolvedGeneratedSource,
+                normalized: false,
+                width: targetWidth,
+                height: targetHeight,
+                type: targetMimeType,
+                format: targetFormat,
+                reason: "dimensions-match"
+            };
+        }
+    } catch {
+        // fall through to full normalization
+    }
+
     const containedGeneratedBuffer = await sharp(generatedBuffer, { failOn: "none" })
         .rotate()
         .resize(targetWidth, targetHeight, {
@@ -823,19 +869,23 @@ function extractImgTagCandidates(html) {
 function extractRawImageUrlCandidates(html) {
     const sourceHtml = String(html || "");
     const imageCandidates = [];
-    const absoluteImagePattern = /https?:\/\/[^\s"'<>]+?\.(?:avif|bmp|gif|jpe?g|png|svg|webp)(?:\?[^\s"'<>]*)?/gi;
-    const relativeImagePattern = /\/(?:[^\s"'<>]+\/)*[^\s"'<>]+\.(?:avif|bmp|gif|jpe?g|png|svg|webp)(?:\?[^\s"'<>]*)?/gi;
-    let match;
+    const imageExtPattern = /\.(?:avif|bmp|gif|jpe?g|png|svg|webp)(?:[?#][^\s"'<>]*)?/gi;
+    let extMatch;
 
-    while ((match = absoluteImagePattern.exec(sourceHtml)) !== null) {
-        if (match[0]) {
-            imageCandidates.push(decodeHtmlEntities(match[0]));
+    while ((extMatch = imageExtPattern.exec(sourceHtml)) !== null) {
+        const endPos = extMatch.index + extMatch[0].length;
+        const startSearch = Math.max(0, extMatch.index - 600);
+        const prefix = sourceHtml.slice(startSearch, extMatch.index);
+
+        const absMatch = prefix.match(/https?:\/\/[^\s"'<>]+$/);
+        if (absMatch) {
+            imageCandidates.push(decodeHtmlEntities(absMatch[0] + extMatch[0]));
+            continue;
         }
-    }
 
-    while ((match = relativeImagePattern.exec(sourceHtml)) !== null) {
-        if (match[0]) {
-            imageCandidates.push(decodeHtmlEntities(match[0]));
+        const relMatch = prefix.match(/\/[^\s"'<>]+$/);
+        if (relMatch) {
+            imageCandidates.push(decodeHtmlEntities(relMatch[0] + extMatch[0]));
         }
     }
 
@@ -922,11 +972,15 @@ function normalizeJsonLdImageValue(value) {
 
 function extractJsonLdBlocks(html) {
     const blocks = [];
-    const pattern = /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
-    let match = pattern.exec(String(html || ""));
+    const sourceHtml = String(html || "");
+    const openTag = /(<script[^>]*type=["']application\/ld\+json["'][^>]*>)/gi;
+    let openMatch;
 
-    while (match) {
-        const rawBlock = String(match[1] || "").trim();
+    while ((openMatch = openTag.exec(sourceHtml)) !== null) {
+        const contentStart = openMatch.index + openMatch[0].length;
+        const closeIndex = sourceHtml.indexOf("</script>", contentStart);
+        if (closeIndex === -1) continue;
+        const rawBlock = sourceHtml.slice(contentStart, closeIndex).trim();
 
         if (rawBlock) {
             try {
@@ -941,8 +995,6 @@ function extractJsonLdBlocks(html) {
                 // Ignore malformed JSON-LD blocks.
             }
         }
-
-        match = pattern.exec(String(html || ""));
     }
 
     return blocks;
@@ -1456,13 +1508,20 @@ function normalizeCurrencyCode(value) {
 }
 
 function stripHtmlToVisibleText(html) {
-    return decodeHtmlEntities(
-        String(html || "")
-            .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
-            .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
-            .replace(/<[^>]+>/g, " ")
-            .replace(/\s+/g, " ")
-    ).trim();
+    let text = String(html || "");
+    // Remove script/style blocks using indexOf instead of backtracking regex
+    let idx;
+    while ((idx = text.toLowerCase().indexOf("<script")) !== -1) {
+        const end = text.toLowerCase().indexOf("</script>", idx);
+        text = text.slice(0, idx) + " " + (end !== -1 ? text.slice(end + 9) : "");
+    }
+    while ((idx = text.toLowerCase().indexOf("<style")) !== -1) {
+        const end = text.toLowerCase().indexOf("</style>", idx);
+        text = text.slice(0, idx) + " " + (end !== -1 ? text.slice(end + 8) : "");
+    }
+    // Strip remaining tags and collapse whitespace
+    text = text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    return decodeHtmlEntities(text).trim();
 }
 
 function extractTilePackagePricingSignals(text, fallbackPrice = "", fallbackCurrency = "") {
@@ -1658,6 +1717,7 @@ async function fetchProductReferencePageMetadata(productUrl, options = {}) {
         response = await axios.get(safeUrl, {
             timeout: requestTimeoutMs,
             maxRedirects: 5,
+            maxContentLength: 512 * 1024,
             headers: {
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
                 Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
@@ -1702,7 +1762,8 @@ async function fetchProductReferencePageMetadata(productUrl, options = {}) {
         };
     }
 
-    const html = String(response.data || "");
+    const rawHtml = String(response.data || "");
+    const html = rawHtml.length > 128 * 1024 ? rawHtml.slice(0, 128 * 1024) : rawHtml;
     const resolvedPageUrl = response.request?.res?.responseUrl || safeUrl;
     const jsonLdBlocks = extractJsonLdBlocks(html);
     const productJsonLd = jsonLdBlocks.find((entry) => {
@@ -1712,7 +1773,7 @@ async function fetchProductReferencePageMetadata(productUrl, options = {}) {
     const pinterestOEmbed = isPinterestUrl ? await fetchPinterestOEmbedMetadata(resolvedPageUrl) : null;
     const imageCandidates = prioritizeProductImageCandidates([
         ...(pinterestOEmbed?.imageSource ? [pinterestOEmbed.imageSource] : []),
-        ...collectHtmlImageCandidates(html, resolvedPageUrl),
+        ...collectHtmlImageCandidates(html.slice(0, 80000), resolvedPageUrl),
         normalizeJsonLdImageValue(productJsonLd?.image)
     ]
         .filter(Boolean));
@@ -1729,7 +1790,7 @@ async function fetchProductReferencePageMetadata(productUrl, options = {}) {
     const brandName = String(productJsonLd?.brand?.name || productJsonLd?.brand || "").trim();
     const productImages = Array.from(new Set(imageCandidates));
     const pricingSignals = extractTilePackagePricingSignals(
-        [pageTitle, description, stripHtmlToVisibleText(html).slice(0, 20000)].filter(Boolean).join(" • "),
+        [pageTitle, description, stripHtmlToVisibleText(html.slice(0, 50000)).slice(0, 20000)].filter(Boolean).join(" • "),
         offerMetadata.price,
         offerMetadata.priceCurrency
     );
@@ -1739,7 +1800,7 @@ async function fetchProductReferencePageMetadata(productUrl, options = {}) {
     const metaTagPriceCurrency = metaTagPrice
         ? (extractMetaTagValue(html, ["product:price:currency", "og:price:currency"]) || "").trim()
         : "";
-    const resolvedPrice = offerMetadata.price || metaTagPrice || extractFallbackVisiblePrice(html);
+    const resolvedPrice = offerMetadata.price || metaTagPrice || extractFallbackVisiblePrice(html.slice(0, 50000));
 
     return {
         sourceUrl: resolvedPageUrl,
@@ -1825,7 +1886,7 @@ function getAIConfigurationSummary() {
 }
 
 function isSeedreamModel(modelIdentifier) {
-    return typeof modelIdentifier === "string" && modelIdentifier.includes("seedream-4.5");
+    return typeof modelIdentifier === "string" && /seedream-(4\.5|5-lite|5)/.test(modelIdentifier);
 }
 
 function isFluxDevModel(modelIdentifier) {
@@ -2187,10 +2248,16 @@ function buildModelInput(modelIdentifier, prompt, imageSize, referenceImageInput
 
     if (isFlux2ProModel(modelIdentifier)) {
         const hasMultipleImages = conditioningImages.length > 1;
+        const hasSingleImage = conditioningImages.length === 1;
         const isRoomEditTask = hasMultipleImages && /(?:Pass \d|inspiration|renovation|rénovation|fixture|finish|cuisine|kitchen|salle de bain|bathroom|transform|renovate|rénover)/i.test(prompt);
-        const flux2Prompt = isRoomEditTask
-            ? `Edit image 1 to match the design style, cabinet shapes, materials, finishes, fixtures, and aesthetic of image 2. Preserve the room architecture, layout, camera angle, and dimensions of image 1 exactly. ${prompt}`
-            : prompt;
+        let flux2Prompt;
+        if (isRoomEditTask) {
+            flux2Prompt = `Edit image 1 to match the design style, cabinet shapes, materials, finishes, fixtures, and aesthetic of image 2. Preserve the room architecture, layout, camera angle, and dimensions of image 1 exactly. ${prompt}`;
+        } else if (hasSingleImage) {
+            flux2Prompt = `EDIT MODE: The attached image is the source room to modify. Preserve the exact room architecture, walls, ceiling, floor layout, window and door positions, camera angle, focal length, and overall composition. Apply only the requested change below — do not redesign the room, do not regenerate it from scratch, do not change the camera viewpoint. ${prompt}`;
+        } else {
+            flux2Prompt = prompt;
+        }
         const input = {
             prompt: flux2Prompt,
             output_format: "png",
@@ -2387,6 +2454,21 @@ function buildInpaintInput(modelIdentifier, payload) {
         return attachOptionalInpaintReferenceImage(input, modelIdentifier, payload);
     }
 
+    // Flux-Fill-Pro / Flux-Fill-Dev (Black Forest Labs) only accept prompt + image + mask
+    // (plus optional steps, guidance, output_format). Width/height are derived
+    // from the input image automatically. Passing extra params can confuse the
+    // schema so we keep the input minimal.
+    const lowerModelId = String(modelIdentifier || "").toLowerCase();
+    if (lowerModelId.includes("flux-fill")) {
+        input.steps = 40;
+        input.guidance = 30;
+        input.output_format = "png";
+        input.safety_tolerance = 5;
+        input.prompt_upsampling = false;
+
+        return attachOptionalInpaintReferenceImage(input, modelIdentifier, payload);
+    }
+
     input.width = normalizeInpaintDimension(width, 1024);
     input.height = normalizeInpaintDimension(height, 1024);
     input.guidance_scale = 7.5;
@@ -2419,6 +2501,16 @@ function buildInpaintReferenceRefinementPrompt(payload, options = {}) {
 }
 
 function shouldRunInpaintReferenceRefinement(payload, referenceImageApplied = false) {
+    /* The reference-refinement pass is a second AI render (nano-banana)
+       that runs after every inpaint to "polish" textures using the
+       reference image. In practice it noticeably changes the finish,
+       sharpness and overall look of every edit — users perceive it as
+       the photo becoming a different image with each retouche.
+       Disabled by default. Re-enable with INPAINT_REFERENCE_REFINEMENT_ENABLED=true. */
+    if (String(process.env.INPAINT_REFERENCE_REFINEMENT_ENABLED || "").trim().toLowerCase() !== "true") {
+        return false;
+    }
+
     const hasReferenceImage = Boolean(payload?.referenceImage?.source);
 
     if (!hasReferenceImage) {
@@ -2745,6 +2837,10 @@ async function runInpaintAcrossModels(replicate, modelIdentifiers, payload) {
 }
 
 async function runReplicateModel(replicate, modelIdentifier, input) {
+    if (process.env.REPLICATE_DISABLED === "true") {
+        throw createHttpError(503, "Replicate calls are disabled (REPLICATE_DISABLED=true).");
+    }
+
     return enqueueReplicatePrediction(async () => {
         let attempt = 0;
         const maxRetries = getReplicateMax429Retries();
@@ -2976,6 +3072,322 @@ async function callAnthropicVisionJson({ modelIdentifier, prompt, imageSource })
     return String(response.data?.content?.map((item) => item?.text || "").join("") || "").trim();
 }
 
+function buildAIPricingContext(estimateDecisionContext, changedElements, materialBoard, roomKind) {
+    const ctx = estimateDecisionContext || {};
+    const propertyCtx = ctx.propertyContext || {};
+    const signalCtx = ctx.analysisSignals || {};
+    const microScopes = (ctx.matchedMicroScopes || []).map((s) => ({
+        label: s.label,
+        elements: s.requiredElements,
+        labor: s.laborRange,
+        material: s.materialRange,
+        duration: s.durationDays
+    }));
+    const supplierBenchmarks = (ctx.supplierBenchmarks || []).slice(0, 12).map((b) => ({
+        element: b.appliesToElements?.join(", ") || b.label,
+        tier: b.qualityTier,
+        range: b.observedPriceRange,
+        unit: b.unitBasis
+    }));
+    const laborRates = (ctx.laborRateReference?.tradeRates || []).slice(0, 10).map((r) => ({
+        trade: r.tradeId,
+        hourly: r.billedHourlyRateRange,
+        gross: r.grossHourlyWage
+    }));
+    const materialBaskets = (ctx.materialPriceBaskets || []).slice(0, 10).map((b) => ({
+        elements: b.appliesToElements?.join(", "),
+        tier: b.qualityTier,
+        range: b.observedPriceRange,
+        unit: b.unitBasis
+    }));
+    const contractorActuals = (ctx.contractorActualBenchmarks || []).slice(0, 8).map((a) => ({
+        scope: a.scopeKey,
+        estimated: a.estimatedRange,
+        contracted: a.contractedAmount,
+        invoiced: a.finalInvoiceAmount,
+        region: a.region
+    }));
+    const realJobs = (ctx.approvedRealJobComparables || []).slice(0, 5).map((j) => ({
+        label: j.label || j.scopeKey,
+        elements: j.changedElements || j.requiredElements,
+        totalRange: j.totalRange || j.estimatedRange,
+        region: j.region
+    }));
+    const hiddenWork = (ctx.hiddenWorkTriggers || []).map((h) => ({
+        risk: h.riskLabel,
+        probability: h.probability,
+        impact: h.impactRange
+    }));
+    const regional = ctx.regionalAdjustmentProfile ? {
+        id: ctx.regionalAdjustmentProfile.id,
+        notes: (ctx.regionalAdjustmentProfile.notes || []).slice(0, 3)
+    } : null;
+    const permits = (ctx.permitAndLogisticsRules || []).slice(0, 5).map((p) => ({
+        label: p.label || p.ruleLabel,
+        impact: p.costImpactRange || p.impactRange
+    }));
+    const materials = (materialBoard || []).slice(0, 12).map((m) => ({
+        element: m.element,
+        material: m.material || m.description,
+        confidence: m.confidence
+    }));
+    const scenario = ctx.pricingScenario ? {
+        key: ctx.pricingScenario.key,
+        label: ctx.pricingScenario.label,
+        summary: ctx.pricingScenario.summary
+    } : null;
+
+    return {
+        roomKind,
+        changedElements,
+        scenario,
+        region: String(propertyCtx.region || propertyCtx.city || ctx.regionalAdjustmentProfile?.region || "").trim() || null,
+        resolvedRegion: ctx.pricingLocation?.resolvedRegion || String(propertyCtx.region || "").trim() || null,
+        detectedMaterials: materials,
+        plumbingScope: propertyCtx.plumbingScope || signalCtx.plumbingScope || "auto",
+        electricalScope: propertyCtx.electricalScope || signalCtx.electricalScope || "auto",
+        microScopes,
+        supplierBenchmarks,
+        laborRates,
+        materialBaskets,
+        contractorActuals,
+        realJobs,
+        hiddenWork,
+        regional,
+        permits
+    };
+}
+
+function buildAIPricingPrompt(pricingContext) {
+    // Determine which Canadian market we're estimating for
+    const resolvedRegion = String(pricingContext.resolvedRegion || pricingContext.region || "").trim();
+    const isQuebec = !resolvedRegion
+        || /québec|quebec|montreal|montréal|laval|longueuil|gatineau|sherbrooke|saguenay|mauricie|outaouais|bas.saint.laurent|capitale.nationale/i.test(resolvedRegion);
+    const marketLabel = resolvedRegion
+        ? resolvedRegion
+        : "Québec";
+    const expertiseIntro = isQuebec
+        ? "Tu es un estimateur de rénovation résidentielle expert au Québec."
+        : `Tu es un estimateur de rénovation résidentielle expert au Canada, spécialisé dans le marché de ${marketLabel}.`;
+
+    return [
+        expertiseIntro,
+        "On te fournit le contexte complet d'un projet de rénovation avec les éléments changés, les matériaux détectés visuellement, et des données de référence réelles (prix fournisseurs, taux de main-d'oeuvre, projets comparables, factures réelles).",
+        "",
+        "=== CONTEXTE DU PROJET ===",
+        JSON.stringify(pricingContext, null, 2),
+        "",
+        "=== PORTÉE MÉCANIQUE ===",
+        pricingContext.plumbingScope && pricingContext.plumbingScope !== "auto"
+            ? `Plomberie spécifiée par le client: ${pricingContext.plumbingScope} (none=aucun travail, fixtures-only=appareils seulement, partial-relocation=déplacement partiel, full-relocation=refaire au complet avec déplacement).`
+            : "Plomberie: auto (estimer selon les éléments changés détectés).",
+        pricingContext.electricalScope && pricingContext.electricalScope !== "auto"
+            ? `Électricité spécifiée par le client: ${pricingContext.electricalScope} (none=aucun travail, fixtures-only=luminaires/prises seulement, partial-relocation=ajout circuits/déplacements, full-relocation=refaire au complet panneau+circuits).`
+            : "Électricité: auto (estimer selon les éléments changés détectés).",
+        "IMPORTANT: quand plumbingScope ou electricalScope est spécifié (pas 'auto'), ajuste les lignes plomberie/électricité en conséquence. full-relocation implique un coût significativement plus élevé que fixtures-only.",
+        "",
+        "=== TA TÂCHE ===",
+        "Produis une estimation détaillée ligne par ligne pour CE projet spécifique.",
+        "Utilise les données de référence pour calibrer tes prix — ne devine pas.",
+        "Si un micro-scope correspond exactement, utilise ses fourchettes comme ancrage.",
+        "Si des factures réelles (contractorActuals) existent pour cette portée, pèse-les fortement.",
+        "Si des prix fournisseurs (supplierBenchmarks) existent pour les matériaux détectés, utilise-les.",
+        `Ajuste selon le marché régional ${marketLabel} si des données régionales sont fournies.`,
+        "",
+        "=== RÈGLES DE PRÉCISION ===",
+        "- Chaque fourchette {low, high} doit être serrée: le ratio high/low ne doit pas dépasser 1.6.",
+        "- Les montants sont en CAD, taxes exclues.",
+        "- Sépare matériaux et main-d'oeuvre.",
+        "- Pour chaque ligne, indique une courte justification basée sur les données fournies.",
+        "- Si tu n'as pas assez de données pour un élément, élargis la fourchette mais indique-le dans la justification.",
+        "- Inclus une provision pour travaux cachés si des risques sont identifiés.",
+        "",
+        "=== FORMAT DE RÉPONSE (JSON strict) ===",
+        JSON.stringify({
+            materialItems: [
+                { label: "Armoires — mélamine shaker blanc", low: 8500, high: 12000, note: "Basé sur panier fournisseur économie + détection visuelle mélamine" }
+            ],
+            laborItems: [
+                { label: "Installation armoires", low: 2800, high: 3600, note: "Taux horaire ébéniste 42-55$/h × 60-70h estimées" }
+            ],
+            hiddenWorkAllowance: { low: 400, high: 1200, note: "Valve d'arrêt + risque plomberie selon profil" },
+            totalRange: { low: 11700, high: 16800 },
+            confidence: "medium",
+            confidenceNote: "Calibré sur 3 projets comparables et 2 factures réelles",
+            methodology: "Ancré sur micro-portées catalogue + ajustement matériaux détectés visuellement"
+        }),
+        "",
+        "Return valid JSON only."
+    ].join("\n");
+}
+
+function validateAIPricingEstimate(aiEstimate, estimateDecisionContext) {
+    if (!aiEstimate || !Array.isArray(aiEstimate.materialItems) || !Array.isArray(aiEstimate.laborItems)) {
+        return null;
+    }
+
+    const materialTotal = aiEstimate.materialItems.reduce((sum, item) => sum + ((item.low || 0) + (item.high || 0)) / 2, 0);
+    const laborTotal = aiEstimate.laborItems.reduce((sum, item) => sum + ((item.low || 0) + (item.high || 0)) / 2, 0);
+    const aiMid = materialTotal + laborTotal + ((aiEstimate.hiddenWorkAllowance?.low || 0) + (aiEstimate.hiddenWorkAllowance?.high || 0)) / 2;
+
+    if (aiMid <= 0 || aiMid > 500000) {
+        return null;
+    }
+
+    const microScopes = estimateDecisionContext?.matchedMicroScopes || [];
+    if (microScopes.length > 0) {
+        const microScopeTotalLow = microScopes.reduce((sum, s) => sum + (s.laborRange?.low || 0) + (s.materialRange?.low || 0), 0);
+        const microScopeTotalHigh = microScopes.reduce((sum, s) => sum + (s.laborRange?.high || 0) + (s.materialRange?.high || 0), 0);
+
+        if (microScopeTotalLow > 0 && microScopeTotalHigh > 0) {
+            const lowerBound = microScopeTotalLow * 0.4;
+            const upperBound = microScopeTotalHigh * 3.0;
+
+            if (aiMid < lowerBound || aiMid > upperBound) {
+                console.warn(`AI pricing estimate mid ($${aiMid.toFixed(0)}) outside micro-scope bounds ($${lowerBound.toFixed(0)}-$${upperBound.toFixed(0)}), rejecting`);
+                return null;
+            }
+        }
+    }
+
+    const validatedItems = (items) => items
+        .filter((item) => typeof item.low === "number" && typeof item.high === "number" && item.low >= 0 && item.high >= item.low)
+        .map((item) => ({
+            label: String(item.label || "").slice(0, 120),
+            low: Math.round(item.low),
+            high: Math.round(item.high),
+            note: String(item.note || "").slice(0, 200)
+        }));
+
+    return {
+        materialItems: validatedItems(aiEstimate.materialItems),
+        laborItems: validatedItems(aiEstimate.laborItems),
+        hiddenWorkAllowance: aiEstimate.hiddenWorkAllowance && typeof aiEstimate.hiddenWorkAllowance.low === "number"
+            ? { low: Math.round(aiEstimate.hiddenWorkAllowance.low), high: Math.round(aiEstimate.hiddenWorkAllowance.high), note: String(aiEstimate.hiddenWorkAllowance.note || "").slice(0, 200) }
+            : null,
+        totalRange: aiEstimate.totalRange && typeof aiEstimate.totalRange.low === "number"
+            ? { low: Math.round(aiEstimate.totalRange.low), high: Math.round(aiEstimate.totalRange.high) }
+            : { low: Math.round(materialTotal + laborTotal), high: Math.round((materialTotal + laborTotal) * 1.15) },
+        confidence: ["high", "medium", "low"].includes(aiEstimate.confidence) ? aiEstimate.confidence : "medium",
+        confidenceNote: String(aiEstimate.confidenceNote || "").slice(0, 300),
+        methodology: String(aiEstimate.methodology || "").slice(0, 300),
+        provider: "anthropic",
+        modelIdentifier: getAnthropicVisionModelIdentifier()
+    };
+}
+
+async function generateAIPricingEstimate({ estimateDecisionContext, changedElements, materialBoard, roomKind }) {
+    if (!process.env.ANTHROPIC_API_KEY) {
+        return null;
+    }
+
+    const pricingContext = buildAIPricingContext(estimateDecisionContext, changedElements, materialBoard, roomKind);
+    const prompt = buildAIPricingPrompt(pricingContext);
+    const modelIdentifier = getAnthropicVisionModelIdentifier();
+
+    const response = await axios.post("https://api.anthropic.com/v1/messages", {
+        model: modelIdentifier,
+        max_tokens: 4096,
+        temperature: 0.15,
+        messages: [
+            {
+                role: "user",
+                content: prompt
+            }
+        ]
+    }, {
+        headers: {
+            "x-api-key": process.env.ANTHROPIC_API_KEY,
+            "anthropic-version": "2023-06-01",
+            "Content-Type": "application/json"
+        },
+        timeout: 120000
+    });
+
+    const rawText = String(response.data?.content?.map((item) => item?.text || "").join("") || "").trim();
+    const parsed = parseJsonObjectFromText(rawText);
+
+    return validateAIPricingEstimate(parsed, estimateDecisionContext);
+}
+
+async function callClaudeJointComparison({ beforeImage, afterImage, beforeInventory, afterInventory, roomKind }) {
+    const modelIdentifier = getAnthropicVisionModelIdentifier();
+    const prompt = buildJointComparisonPrompt({ beforeInventory, afterInventory, roomKind });
+    const beforeSource = beforeImage && typeof beforeImage === "object" ? beforeImage.source : beforeImage;
+    const afterSource = afterImage && typeof afterImage === "object" ? afterImage.source : afterImage;
+    const [beforeBase64, afterBase64] = await Promise.all([
+        fetchImageAsBase64(beforeSource),
+        fetchImageAsBase64(afterSource)
+    ]);
+
+    const response = await axios.post("https://api.anthropic.com/v1/messages", {
+        model: modelIdentifier,
+        max_tokens: 4096,
+        temperature: 0.1,
+        messages: [
+            {
+                role: "user",
+                content: [
+                    {
+                        type: "image",
+                        source: {
+                            type: "base64",
+                            media_type: beforeBase64.mediaType,
+                            data: beforeBase64.data
+                        }
+                    },
+                    {
+                        type: "image",
+                        source: {
+                            type: "base64",
+                            media_type: afterBase64.mediaType,
+                            data: afterBase64.data
+                        }
+                    },
+                    {
+                        type: "text",
+                        text: prompt
+                    }
+                ]
+            }
+        ]
+    }, {
+        headers: {
+            "x-api-key": process.env.ANTHROPIC_API_KEY,
+            "anthropic-version": "2023-06-01",
+            "Content-Type": "application/json"
+        },
+        timeout: 180000
+    });
+
+    const rawText = String(response.data?.content?.map((item) => item?.text || "").join("") || "").trim();
+    const parsed = parseJsonObjectFromText(rawText);
+
+    if (!parsed || !Array.isArray(parsed.comparisons)) {
+        throw new Error("Claude joint comparison returned invalid JSON structure");
+    }
+
+    if (!parsed.architectureDrift) {
+        parsed.architectureDrift = {
+            detected: false,
+            severity: "none",
+            score: 0,
+            retryRecommended: false,
+            changedSignals: [],
+            comparisons: [],
+            summary: "Aucune dérive architecturale détectée."
+        };
+    }
+
+    if (!Array.isArray(parsed.changedElements)) {
+        parsed.changedElements = parsed.comparisons
+            .filter((entry) => entry.changed)
+            .map((entry) => entry.element);
+    }
+
+    return parsed;
+}
+
 async function callReplicateVisionJson({ replicate, modelIdentifier, prompt, imageSource }) {
     const output = await runReplicateModel(replicate, modelIdentifier, {
         image: imageSource,
@@ -2994,36 +3406,56 @@ async function requestVisionJsonAcrossProviders({ payload, prompt, taskKind = "d
 
     for (const provider of providerCandidates) {
         const modelIdentifier = getVisionAnalysisModelIdentifier(provider);
+        const MAX_RETRIES = 2;
 
-        try {
-            let rawText = "";
+        for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+            const needsGeminiSlot = provider === "gemini";
+            if (needsGeminiSlot) await acquireGeminiSlot();
 
-            if (provider === "openai") {
-                rawText = await callOpenAIVisionJson({ modelIdentifier, prompt, imageSource: payload.image.source });
-            } else if (provider === "gemini") {
-                rawText = await callGeminiVisionJson({ modelIdentifier, prompt, imageSource: payload.image.source });
-            } else if (provider === "anthropic") {
-                rawText = await callAnthropicVisionJson({ modelIdentifier, prompt, imageSource: payload.image.source });
-            } else {
-                if (!replicate) {
-                    replicate = await createReplicateClient();
+            try {
+                let rawText = "";
+
+                if (provider === "openai") {
+                    rawText = await callOpenAIVisionJson({ modelIdentifier, prompt, imageSource: payload.image.source });
+                } else if (provider === "gemini") {
+                    rawText = await callGeminiVisionJson({ modelIdentifier, prompt, imageSource: payload.image.source });
+                } else if (provider === "anthropic") {
+                    rawText = await callAnthropicVisionJson({ modelIdentifier, prompt, imageSource: payload.image.source });
+                } else {
+                    if (!replicate) {
+                        replicate = await createReplicateClient();
+                    }
+
+                    rawText = await callReplicateVisionJson({ replicate, modelIdentifier, prompt, imageSource: payload.image.source });
                 }
 
-                rawText = await callReplicateVisionJson({ replicate, modelIdentifier, prompt, imageSource: payload.image.source });
-            }
+                return {
+                    provider,
+                    modelIdentifier,
+                    rawText,
+                    rawJson: parseJsonObjectFromText(rawText)
+                };
+            } catch (error) {
+                lastError = error;
+                const retryableStatus = error?.status || error?.statusCode || 0;
+                const isRetryable = retryableStatus === 429 || retryableStatus === 503
+                    || (typeof error?.message === "string" && (error.message.includes("429") || error.message.includes("503")));
 
-            return {
-                provider,
-                modelIdentifier,
-                rawText,
-                rawJson: parseJsonObjectFromText(rawText)
-            };
-        } catch (error) {
-            lastError = error;
+                if (isRetryable && attempt < MAX_RETRIES) {
+                    const backoffMs = (attempt + 1) * 3000 + Math.random() * 1000;
+                    console.warn(`Vision provider ${provider} returned ${retryableStatus || "error"}, retrying in ${Math.round(backoffMs)}ms (attempt ${attempt + 1}/${MAX_RETRIES})...`);
+                    await new Promise((resolve) => setTimeout(resolve, backoffMs));
+                    continue;
+                }
 
-            if (provider !== providerCandidates[providerCandidates.length - 1]) {
-                console.warn(`Vision provider ${provider} failed, trying next provider:`, error?.message || error);
+                break;
+            } finally {
+                if (needsGeminiSlot) releaseGeminiSlot();
             }
+        }
+
+        if (providerCandidates.indexOf(provider) !== providerCandidates.length - 1) {
+            console.warn(`Vision provider ${provider} failed, trying next provider:`, lastError?.message || lastError);
         }
     }
 
@@ -6300,7 +6732,8 @@ async function generateInteriorDesign(prompt, image, options = {}) {
     const modelSelection = getGenerationModelSelection({
         modelProfile: options.modelProfile,
         hasReferenceImage: hasConditioningImage,
-        preferInteriorModel: true
+        preferInteriorModel: true,
+        qualityTier: options.qualityTier
     });
     const conditioningImages = buildEditConditioningImages(
         downsampledImage,
@@ -6382,28 +6815,22 @@ async function generateInteriorDesign(prompt, image, options = {}) {
         }
 
         if (typeof imageDifferenceScore === "number" && imageDifferenceScore <= getInpaintNoOpDifferenceThreshold()) {
+            // To stay within the 10-40s target wall clock, we only retry once
+            // on the same primary model with a stronger recovery prompt rather
+            // than looping through the full fallback chain.
             const recoveryPrompt = buildNoOpRecoveryEditPrompt(prompt);
             let recoveredOutput = null;
             let recoveredModelIdentifier = resolvedModelIdentifier;
             let recoveredError = null;
-            const recoveryModelIdentifiers = Array.from(new Set([
-                resolvedModelIdentifier,
-                ...fallbackModelIdentifiers
-            ].filter(Boolean)));
 
-            for (const recoveryModelIdentifier of recoveryModelIdentifiers) {
-                try {
-                    recoveredOutput = await runReplicateModel(
-                        replicate,
-                        recoveryModelIdentifier,
-                        buildModelInput(recoveryModelIdentifier, recoveryPrompt, editImageSize, hasConditioningImage ? conditioningImages : null)
-                    );
-                    recoveredModelIdentifier = recoveryModelIdentifier;
-                    recoveredError = null;
-                    break;
-                } catch (error) {
-                    recoveredError = error;
-                }
+            try {
+                recoveredOutput = await runReplicateModel(
+                    replicate,
+                    resolvedModelIdentifier,
+                    buildModelInput(resolvedModelIdentifier, recoveryPrompt, editImageSize, hasConditioningImage ? conditioningImages : null)
+                );
+            } catch (error) {
+                recoveredError = error;
             }
 
             if (recoveredError) {
@@ -6450,6 +6877,8 @@ async function generateInteriorDesign(prompt, image, options = {}) {
         imageUrl = normalizedOutput.imageUrl;
     }
 
+    imageUrl = await upscaleGeneratedImage(imageUrl, options.qualityTier);
+
     return {
         imageUrl,
         output,
@@ -6465,6 +6894,54 @@ async function generateInteriorDesign(prompt, image, options = {}) {
     };
 }
 
+async function upscaleGeneratedImage(imageUrl, qualityTier) {
+    // The finish-pass upscaler sharpens textures (wood grain, quartz, tile
+    // joints) after a retouche/inpaint. To keep latency under 40s, it now
+    // only runs when the user explicitly opts into Superior quality, OR when
+    // an env override forces it on. Defaults to Clarity Upscaler unless
+    // explicitly disabled. Two override paths are supported:
+    //   - REPLICATE_UPSCALER_MODEL / REPLICATE_UPSCALER_ENABLED (legacy)
+    //   - REPLICATE_FINISH_UPSCALE_MODEL / REPLICATE_FINISH_UPSCALE_ENABLED (new)
+    const legacyDisabled = process.env.REPLICATE_UPSCALER_ENABLED === "false";
+    const newDisabled = process.env.REPLICATE_FINISH_UPSCALE_ENABLED === "false";
+
+    if (legacyDisabled || newDisabled) {
+        return imageUrl;
+    }
+
+    const isSuperior = String(qualityTier || "").trim().toLowerCase() === "superior";
+
+    if (!isSuperior) {
+        return imageUrl;
+    }
+
+    const upscalerModel = (
+        process.env.REPLICATE_UPSCALER_MODEL
+        || process.env.REPLICATE_FINISH_UPSCALE_MODEL
+        || "philz1337x/clarity-upscaler"
+    ).trim();
+
+    if (!upscalerModel) {
+        return imageUrl;
+    }
+
+    try {
+        const replicate = await createReplicateClient();
+        const scale = Math.max(2, Math.min(4, Number(process.env.REPLICATE_UPSCALER_SCALE) || 2));
+        const output = await runReplicateModel(replicate, upscalerModel, { image: imageUrl, scale });
+        const upscaledUrl = await verifyImageUrl(await extractImageUrl(output));
+
+        if (upscaledUrl) {
+            console.log("[upscaleGeneratedImage] success model=%s scale=%dx", upscalerModel, scale);
+            return upscaledUrl;
+        }
+    } catch (err) {
+        console.warn("[upscaleGeneratedImage] skipped — upscaler failed:", err?.message?.slice(0, 200));
+    }
+
+    return imageUrl;
+}
+
 async function generateImage(payload) {
     const replicate = await createReplicateClient();
     const prompt = buildPromptFromPayload(payload);
@@ -6472,7 +6949,8 @@ async function generateImage(payload) {
     const modelSelection = getGenerationModelSelection({
         modelProfile: payload.modelProfile,
         hasReferenceImage,
-        preferInteriorModel: false
+        preferInteriorModel: false,
+        qualityTier: payload.qualityTier
     });
     const modelIdentifier = modelSelection.primaryModelIdentifier;
     const fallbackModelIdentifiers = modelSelection.fallbackModelIdentifiers;
@@ -6522,10 +7000,12 @@ async function generateImage(payload) {
         throw createHttpError(502, "Replicate n'a pas retourne d'URL d'image exploitable.", output);
     }
 
+    const finalImageUrl = await upscaleGeneratedImage(imageUrl);
+
     return {
         prompt,
         output,
-        imageUrl,
+        imageUrl: finalImageUrl,
         modelIdentifier: resolvedModelIdentifier,
         provider: "replicate",
         modelProfile: modelSelection.modelProfile
@@ -6544,6 +7024,19 @@ async function inpaintImage(payload) {
         primaryModelIdentifier,
         ...fallbackModelIdentifiers.filter((candidate) => candidate !== primaryModelIdentifier)
     ]));
+
+    try {
+        console.log(
+            "[inpaint-debug] target=%s model=%s hasImage=%s hasMask=%s promptHead=%s",
+            payload?.targetElement || "?",
+            primaryModelIdentifier,
+            Boolean(payload?.image?.source),
+            Boolean(payload?.mask?.source),
+            String(payload?.prompt || "").slice(0, 220).replace(/\s+/g, " ")
+        );
+    } catch (logError) {
+        // best-effort logging only
+    }
     let modelIdentifier = primaryModelIdentifier;
     let output;
     let referenceImageApplied = false;
@@ -6741,6 +7234,7 @@ const {
     getVisionAnalysisModelIdentifier,
     getVisionRoutingSummary,
     getVisionModelIdentifier,
+    areVisionFallbacksEnabled,
     isAbsentElementDescription,
     mergeStructuredVisionResults,
     normalizeRoomType,
@@ -6818,6 +7312,175 @@ async function estimatePhotoDepth(payload) {
     };
 }
 
+async function renderPlan3D(payload) {
+    const planImageSource = payload?.planImage?.source;
+
+    if (!planImageSource) {
+        throw createHttpError(400, "L'image du plan 3D est requise.");
+    }
+
+    // Accept both legacy `materialPhoto` and explicit `afterPhoto`.
+    const afterPhotoSource = payload?.afterPhoto?.source || payload?.materialPhoto?.source || null;
+    const providedMaterialBoard = Array.isArray(payload?.materialBoard) ? payload.materialBoard : [];
+    const providedAnalyzedBoard = Array.isArray(payload?.analyzedMaterialBoard) ? payload.analyzedMaterialBoard : [];
+
+    // Step 1: Build a rich material description.
+    // Priority: caller-provided board (already analyzed) > on-the-fly extraction from afterPhoto.
+    let materialDescription = "";
+    const combinedBoard = [...providedAnalyzedBoard, ...providedMaterialBoard]
+        .filter((entry) => entry && entry.categoryName && entry.value);
+
+    if (combinedBoard.length > 0) {
+        const seen = new Set();
+        const lines = [];
+        for (const entry of combinedBoard) {
+            const key = String(entry.categoryName).trim().toLowerCase();
+            if (seen.has(key)) continue;
+            seen.add(key);
+            const detailParts = [
+                entry.material,
+                entry.color,
+                entry.finish,
+                entry.format,
+                entry.pattern,
+                entry.style
+            ].filter(Boolean).join(" ");
+            const valueText = String(entry.value || "").trim();
+            const fragment = detailParts && !valueText.toLowerCase().includes(detailParts.split(" ")[0]?.toLowerCase() || "")
+                ? `${entry.categoryName}: ${valueText} (${detailParts})`
+                : `${entry.categoryName}: ${valueText}`;
+            lines.push(fragment);
+        }
+        materialDescription = lines.join("; ");
+    } else if (afterPhotoSource) {
+        try {
+            const visionProvider = process.env.VISION_ANALYSIS_PROVIDER || "gemini";
+            const modelIdentifier = visionProvider === "gemini"
+                ? (process.env.GEMINI_VISION_MODEL || "gemini-2.0-flash")
+                : (process.env.ANTHROPIC_VISION_MODEL || "claude-3-5-haiku-20241022");
+
+            const extractionPrompt = `Analyze this interior photo and describe the materials visible on the walls, floor, and ceiling. Be concise and specific. Return a JSON object with keys: "wallMaterial" (e.g. "12x24 gray matte ceramic tile"), "floorMaterial" (e.g. "natural oak hardwood"), "ceilingMaterial" (e.g. "white smooth plaster"), and "accentNotes" (any notable feature like a kitchen backsplash or accent wall). Keep each value under 20 words.`;
+
+            const rawText = visionProvider === "gemini"
+                ? await callGeminiVisionJson({ modelIdentifier, prompt: extractionPrompt, imageSource: afterPhotoSource })
+                : null;
+
+            if (rawText) {
+                const parsed = JSON.parse(rawText);
+                const parts = [
+                    parsed.wallMaterial && `walls: ${parsed.wallMaterial}`,
+                    parsed.floorMaterial && `floor: ${parsed.floorMaterial}`,
+                    parsed.ceilingMaterial && `ceiling: ${parsed.ceilingMaterial}`,
+                    parsed.accentNotes && `accents: ${parsed.accentNotes}`
+                ].filter(Boolean);
+                materialDescription = parts.join(", ");
+            }
+        } catch (_err) {
+            console.warn("[renderPlan3D] material extraction failed, using generic prompt");
+        }
+    }
+
+    // Step 2: Build prompt. When an afterPhoto is provided, frame it as the
+    // exact style/material reference; the plan stays as the geometry anchor.
+    const roomKind = typeof payload.roomKind === "string" && payload.roomKind.trim() ? payload.roomKind.trim() : "interior room";
+    const materialClause = materialDescription
+        ? `Apply these exact materials and finishes from the renovation analysis: ${materialDescription}.`
+        : "Use modern neutral materials: light wood floor, white walls, soft daylight.";
+
+    const renderPrompt = afterPhotoSource
+        ? `Photorealistic interior render of a ${roomKind}. Image 1 is the planner 3D snapshot — preserve its geometry exactly: walls, openings, fixture positions, camera angle, vanishing points and proportions must stay identical. Image 2 is the renovation reference photo — copy its colours, materials, finishes, lighting mood, and atmosphere onto image 1's geometry. ${materialClause} Natural daylight, soft shadows, 35mm lens, magazine-quality interior photography, no people, clean composition. The result must look like image 1's exact floor plan rendered in image 2's style.`
+        : `Photorealistic architectural interior render of a ${roomKind}. ${materialClause} Natural daylight from windows, soft shadows, 35mm lens, high-end real estate photography, no people, clean composition, professional staging. The image should look like a magazine-quality render of this exact floor plan geometry.`;
+
+    // Step 3: Pick model. Allow PLAN_RENDER_MODEL override (default to whatever
+    // the existing img2img pipeline uses).
+    const replicate = await createReplicateClient();
+    const modelIdentifier = (typeof process.env.PLAN_RENDER_MODEL === "string" && process.env.PLAN_RENDER_MODEL.trim())
+        || getImageToImageModelIdentifier();
+
+    // Step 4: Build conditioning. With Gemini Flash Image / Flux 2 Pro, both
+    // images are sent; older single-input models only get the plan.
+    const planImageInput = resolveReplicateFileInput(planImageSource);
+    const conditioningImages = [planImageInput];
+    if (afterPhotoSource) {
+        const supportsMultiRef = isGeminiFlashImageModel(modelIdentifier) || isFlux2ProModel(modelIdentifier);
+        if (supportsMultiRef) {
+            conditioningImages.push(resolveReplicateFileInput(afterPhotoSource));
+        }
+    }
+
+    const editImageSize = "1024x1024";
+    const modelInput = buildModelInput(modelIdentifier, renderPrompt, editImageSize, conditioningImages);
+
+    console.log("[renderPlan3D] model=%s roomKind=%s hasMaterials=%s hasAfterPhoto=%s refs=%d",
+        modelIdentifier, roomKind, Boolean(materialDescription), Boolean(afterPhotoSource), conditioningImages.length);
+
+    const output = await runReplicateModel(replicate, modelIdentifier, modelInput);
+    const renderedImageUrl = await verifyImageUrl(await extractImageUrl(output));
+
+    if (!renderedImageUrl) {
+        throw createHttpError(502, "Le modele de rendu n'a pas retourne d'image exploitable.", output);
+    }
+
+    return {
+        renderedImageUrl,
+        materialDescription,
+        renderPrompt,
+        modelIdentifier,
+        provider: "replicate"
+    };
+}
+
+const SAM_ELEMENT_PROMPTS = {
+    comptoirs: "kitchen countertop, counter surface, quartz countertop, granite countertop",
+    "comptoir lavabo": "bathroom vanity countertop, vanity top, bathroom counter",
+    dosseret: "kitchen backsplash, backsplash tiles",
+    armoires: "kitchen cabinets, cabinet doors, upper cabinets, lower cabinets",
+    plancher: "floor, flooring, floor tiles",
+    "tuiles murales": "bathroom wall tiles, wall tile, ceramic wall tile",
+    douche: "shower, shower stall, shower enclosure",
+    "meuble lavabo": "bathroom vanity cabinet, vanity unit",
+    robinetterie: "kitchen faucet, bathroom faucet, faucet fixture",
+    bain: "bathtub, freestanding tub",
+    hotte: "range hood, kitchen hood vent",
+    evier: "kitchen sink, undermount sink"
+};
+
+async function segmentRoomElement({ image, targetElement, roomKind = "kitchen" }) {
+    const modelId = (process.env.REPLICATE_SAM_MODEL || "tmappdev/lang-segment-anything").trim();
+
+    if (!modelId) {
+        throw createHttpError(503, "Aucun modèle de segmentation configuré (REPLICATE_SAM_MODEL).");
+    }
+
+    const normalizedTarget = normalizeTextureGuideTarget(String(targetElement || "").trim());
+    const textPrompt = SAM_ELEMENT_PROMPTS[normalizedTarget] || normalizedTarget || "object";
+
+    console.log("[segmentRoomElement] target=%s roomKind=%s prompt=%s model=%s", normalizedTarget, roomKind, textPrompt, modelId);
+
+    const replicate = await createReplicateClient();
+    const output = await runReplicateModel(replicate, modelId, {
+        image: resolveReplicateFileInput(image),
+        text_prompt: textPrompt
+    });
+
+    const maskUrl = typeof output === "string" ? output : await extractImageUrl(output);
+
+    if (!maskUrl) {
+        throw createHttpError(502, "Le modèle de segmentation n'a pas retourné d'image de masque.");
+    }
+
+    console.log("[segmentRoomElement] mask url=%s", maskUrl.slice(0, 120));
+
+    const response = await axios.get(maskUrl, { responseType: "arraybuffer", timeout: 30000 });
+    const base64 = Buffer.from(response.data).toString("base64");
+    const contentType = response.headers["content-type"] || "image/png";
+
+    return {
+        maskDataUrl: `data:${contentType};base64,${base64}`,
+        maskUrl
+    };
+}
+
 async function localizeTargetElement(payload) {
     const promptAttempts = getTargetLocalizationPromptAttempts(payload);
     let lastAttempt = null;
@@ -6851,9 +7514,12 @@ async function localizeTargetElement(payload) {
 }
 
 async function comparePhotos(payload) {
+    let beforeStructuredAnalysis = null;
+    let afterStructuredAnalysis = null;
+
     try {
         const comparisonNote = payload.requestText || "";
-        const [beforeStructuredAnalysis, afterStructuredAnalysis] = await Promise.all([
+        [beforeStructuredAnalysis, afterStructuredAnalysis] = await Promise.all([
             requestStructuredVisionAnalysis({
                 payload: {
                     image: payload.originalImage,
@@ -6885,6 +7551,40 @@ async function comparePhotos(payload) {
         ]);
 
         if (hasStructuredVisionContent(beforeStructuredAnalysis.normalizedResult) && hasStructuredVisionContent(afterStructuredAnalysis.normalizedResult)) {
+            // --- Hybrid path: try Claude joint comparison first ---
+            if (process.env.ANTHROPIC_API_KEY) {
+                try {
+                    const claudeComparison = await callClaudeJointComparison({
+                        beforeImage: payload.originalImage,
+                        afterImage: payload.generatedImage,
+                        beforeInventory: beforeStructuredAnalysis.normalizedResult,
+                        afterInventory: afterStructuredAnalysis.normalizedResult,
+                        roomKind: payload.roomKind
+                    });
+
+                    return {
+                        ...claudeComparison,
+                        detectedRoomTypes: {
+                            before: beforeStructuredAnalysis.normalizedResult.roomType,
+                            after: afterStructuredAnalysis.normalizedResult.roomType
+                        },
+                        beforeAnalysis: buildLegacyPhotoAnalysisText(beforeStructuredAnalysis.normalizedResult),
+                        afterAnalysis: buildLegacyPhotoAnalysisText(afterStructuredAnalysis.normalizedResult),
+                        modelIdentifier: `${afterStructuredAnalysis.modelIdentifier}+${getAnthropicVisionModelIdentifier()}`,
+                        provider: `${afterStructuredAnalysis.provider}+anthropic`,
+                        comparisonMethod: "claude-joint",
+                        validation: combineVisionValidations([beforeStructuredAnalysis.validation, afterStructuredAnalysis.validation]),
+                        structured: {
+                            before: beforeStructuredAnalysis.normalizedResult,
+                            after: afterStructuredAnalysis.normalizedResult
+                        }
+                    };
+                } catch (claudeError) {
+                    console.warn("Claude joint comparison failed, falling back to heuristic comparison:", claudeError?.message || claudeError);
+                }
+            }
+
+            // --- Heuristic fallback: JS-side comparison ---
             const comparison = compareStructuredAnalyses(
                 beforeStructuredAnalysis.normalizedResult,
                 afterStructuredAnalysis.normalizedResult,
@@ -6901,6 +7601,7 @@ async function comparePhotos(payload) {
                 afterAnalysis: buildLegacyPhotoAnalysisText(afterStructuredAnalysis.normalizedResult),
                 modelIdentifier: afterStructuredAnalysis.modelIdentifier,
                 provider: afterStructuredAnalysis.provider,
+                comparisonMethod: "heuristic-fallback",
                 validation: combineVisionValidations([beforeStructuredAnalysis.validation, afterStructuredAnalysis.validation]),
                 structured: {
                     before: beforeStructuredAnalysis.normalizedResult,
@@ -6912,6 +7613,10 @@ async function comparePhotos(payload) {
         const provider = getPreferredVisionProvider("photo-comparison");
 
         if (provider !== "replicate") {
+            if (!areVisionFallbacksEnabled()) {
+                throw error;
+            }
+
             console.warn(`Structured comparison fallback triggered for provider ${provider}:`, error?.message || error);
         } else {
             throw error;
@@ -6963,7 +7668,8 @@ async function comparePhotos(payload) {
         beforeAnalysis,
         afterAnalysis,
         modelIdentifier,
-        provider: "replicate"
+        provider: "replicate",
+        comparisonMethod: "replicate-legacy"
     };
 }
 
@@ -7095,7 +7801,9 @@ async function analyzeRenovationSubmission(payload) {
         transition,
         measurementContext: planningContext,
         analysisSignals: {
-            plumbingRelocation
+            plumbingRelocation,
+            plumbingScope: payload.plumbingScope || "auto",
+            electricalScope: payload.electricalScope || "auto"
         },
         propertyContext: {
             region: payload.region || "Grand Montreal",
@@ -7105,7 +7813,9 @@ async function analyzeRenovationSubmission(payload) {
             propertyType: payload.propertyType || "default",
             occupancyState: payload.occupancyState || "default",
             constructionPeriod: payload.constructionPeriod || "unknown",
-            protectedSectorState: payload.protectedSectorState || "default"
+            protectedSectorState: payload.protectedSectorState || "default",
+            plumbingScope: payload.plumbingScope || "auto",
+            electricalScope: payload.electricalScope || "auto"
         }
     });
     const summary = buildRenovationSubmissionSummary({
@@ -7119,6 +7829,19 @@ async function analyzeRenovationSubmission(payload) {
         analysisMode
     });
 
+    let aiPricingEstimate = null;
+
+    try {
+        aiPricingEstimate = await generateAIPricingEstimate({
+            estimateDecisionContext,
+            changedElements: finalizedSubmissionAnalysis.targetElements,
+            materialBoard: materialBoardResult.materialBoard,
+            roomKind: detectedMaterialBoardRoomKind
+        });
+    } catch (aiPricingError) {
+        console.warn("AI pricing estimate failed (non-blocking):", aiPricingError?.message || aiPricingError);
+    }
+
     return {
         ...comparison,
         analysisMode,
@@ -7129,6 +7852,7 @@ async function analyzeRenovationSubmission(payload) {
         tradeBreakdown,
         scopePlan,
         estimateDecisionContext,
+        aiPricingEstimate,
         summary,
         materialBoard: materialBoardResult.materialBoard,
         materialBoardAnalysis: materialBoardResult.analysis,
@@ -7143,6 +7867,7 @@ async function analyzeRenovationSubmission(payload) {
 module.exports = {
     generateImage,
     generateInteriorDesign,
+    renderPlan3D,
     getAIConfigurationSummary,
     getCatalogSummary,
     getEstimateIntelligenceCatalogs,
@@ -7150,6 +7875,7 @@ module.exports = {
     analyzePhoto,
     estimatePhotoDepth,
     localizeTargetElement,
+    segmentRoomElement,
     analyzeProductReference,
     analyzeMaterialBoard,
     comparePhotos,

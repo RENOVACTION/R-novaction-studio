@@ -1,0 +1,52 @@
+{
+  "catalogVersion": 1,
+  "region": "Alberta",
+  "entries": [
+    {
+      "id": "ab-payment-milestone-model-2026",
+      "roomKinds": ["kitchen", "bathroom", "basement", "laundry", "bedroom", "living-room"],
+      "transitionKinds": ["partial", "complete", "conversion"],
+      "playbookType": "payment-model",
+      "priority": 10,
+      "title": "Milestone-based payment schedule with holdback",
+      "summary": "Standard Alberta residential renovation payment model: Deposit (10%), Demolition (15%), Rough-in complete (20%), Finish work (25%), Substantial completion (20%), Holdback release after 45-day lien period (10%).",
+      "milestones": [
+        { "label": "Deposit / signing", "percentRange": [10, 10], "trigger": "Contract signing" },
+        { "label": "Demolition complete", "percentRange": [15, 15], "trigger": "Demolition and site protection complete" },
+        { "label": "Rough-in complete", "percentRange": [20, 20], "trigger": "All rough-in inspections passed" },
+        { "label": "Finish work", "percentRange": [25, 25], "trigger": "Tile, flooring, cabinetry installation underway" },
+        { "label": "Substantial completion", "percentRange": [20, 20], "trigger": "Project substantially complete, walkthrough done" },
+        { "label": "Holdback release", "percentRange": [10, 10], "trigger": "45-day lien period expired per Alberta Builders' Lien Act" }
+      ],
+      "sourceLabel": "Alberta Builders' Lien Act + industry practice",
+      "sourceUrl": "https://www.alberta.ca/builders-lien-act",
+      "jurisdiction": "Alberta",
+      "notes": ["Alberta Builders' Lien Act requires 10% holdback for 45 days after substantial completion."]
+    },
+    {
+      "id": "ab-contractor-selection-2026",
+      "roomKinds": ["kitchen", "bathroom", "basement", "laundry", "bedroom", "living-room"],
+      "transitionKinds": ["partial", "complete", "conversion"],
+      "playbookType": "contractor-selection",
+      "priority": 5,
+      "title": "Contractor due diligence in Alberta (no mandatory licence)",
+      "summary": "Alberta does not require a provincial contractor licence for renovation. Due diligence: verify municipal business licence, WCB-Alberta registration, general liability insurance ($2M+ recommended), references, and written contract.",
+      "sourceLabel": "Alberta contractor requirements",
+      "sourceUrl": "https://www.alberta.ca/safety-codes-permits-inspections",
+      "jurisdiction": "Alberta",
+      "notes": ["Alberta has no mandatory renovation contractor licence. The New Home Warranty Program only covers new builds."]
+    },
+    {
+      "id": "ab-gst-only-tax-2026",
+      "roomKinds": ["kitchen", "bathroom", "basement", "laundry", "bedroom", "living-room"],
+      "transitionKinds": ["partial", "complete", "conversion"],
+      "playbookType": "tax-model",
+      "priority": 20,
+      "title": "Alberta tax advantage — GST only (no PST)",
+      "summary": "Alberta has no Provincial Sales Tax. Renovation costs include only 5% GST. This makes Alberta the lowest-tax renovation market in Canada, effectively saving 7-10% compared to provinces with HST or PST+GST.",
+      "sourceLabel": "Canada Revenue Agency — GST/HST",
+      "jurisdiction": "Alberta",
+      "notes": ["Alberta's no-PST advantage is significant for material-heavy renovations."]
+    }
+  ]
+}

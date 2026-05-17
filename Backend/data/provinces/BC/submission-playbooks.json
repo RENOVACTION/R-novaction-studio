@@ -1,0 +1,52 @@
+{
+  "catalogVersion": 1,
+  "region": "British Columbia",
+  "entries": [
+    {
+      "id": "bc-payment-milestone-model-2026",
+      "roomKinds": ["kitchen", "bathroom", "basement", "laundry", "bedroom", "living-room"],
+      "transitionKinds": ["partial", "complete", "conversion"],
+      "playbookType": "payment-model",
+      "priority": 10,
+      "title": "Milestone-based payment schedule with holdback",
+      "summary": "Standard BC residential renovation payment model: Deposit (10%), Demolition (15%), Rough-in complete (20%), Finish work (25%), Substantial completion (20%), Holdback release after 55-day lien period (10%).",
+      "milestones": [
+        { "label": "Deposit / signing", "percentRange": [10, 10], "trigger": "Contract signing" },
+        { "label": "Demolition + site protection", "percentRange": [15, 15], "trigger": "Demolition complete" },
+        { "label": "Rough-in complete", "percentRange": [20, 20], "trigger": "All rough-in inspections passed (building, BCSA electrical, BCSA gas)" },
+        { "label": "Finish work", "percentRange": [25, 25], "trigger": "Tile, flooring, cabinetry installation underway" },
+        { "label": "Substantial completion", "percentRange": [20, 20], "trigger": "Project substantially complete, walkthrough done" },
+        { "label": "Holdback release", "percentRange": [10, 10], "trigger": "55-day lien period expired per BC Builders Lien Act" }
+      ],
+      "sourceLabel": "BC Builders Lien Act + industry practice",
+      "sourceUrl": "https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/97045_01",
+      "jurisdiction": "British Columbia",
+      "notes": ["BC Builders Lien Act requires 10% holdback for 55 days after substantial completion."]
+    },
+    {
+      "id": "bc-fixed-price-quotation-2026",
+      "roomKinds": ["kitchen", "bathroom", "basement"],
+      "transitionKinds": ["partial", "complete"],
+      "playbookType": "quotation-model",
+      "priority": 15,
+      "title": "Fixed-price quotation for defined scope",
+      "summary": "For well-defined renovation scopes in BC, most contractors provide a fixed-price quotation. Should include all labor, materials, permits, disposal, and applicable taxes (GST + PST or GST only for labor).",
+      "sourceLabel": "BC residential renovation industry practice",
+      "jurisdiction": "British Columbia",
+      "notes": ["BC has 7% PST on materials and 5% GST on everything. Labor-only invoices are GST only."]
+    },
+    {
+      "id": "bc-contractor-selection-2026",
+      "roomKinds": ["kitchen", "bathroom", "basement", "laundry", "bedroom", "living-room"],
+      "transitionKinds": ["partial", "complete", "conversion"],
+      "playbookType": "contractor-selection",
+      "priority": 5,
+      "title": "Contractor due diligence in BC (no mandatory licence)",
+      "summary": "BC does not require a provincial contractor licence for renovation. Due diligence: verify municipal business licence, WorkSafeBC registration, general liability insurance ($2M+ recommended), references, and a written contract. For new home construction, the builder must be licensed by BC Housing.",
+      "sourceLabel": "BC Housing — Builder licensing",
+      "sourceUrl": "https://www.bchousing.org/licensing-consumer-services/builder-licensing",
+      "jurisdiction": "British Columbia",
+      "notes": ["Unlike Quebec's RBQ, BC has no mandatory renovation contractor licence. The onus is on the homeowner to verify credentials."]
+    }
+  ]
+}

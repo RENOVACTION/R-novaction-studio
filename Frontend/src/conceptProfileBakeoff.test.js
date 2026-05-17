@@ -284,7 +284,7 @@ describe("conceptProfileBakeoff", () => {
         expect(summary).toMatchObject({
             comparisonGroupCount: 3,
             coveredScenarioCount: 3,
-            totalScenarioCount: 6,
+            totalScenarioCount: 24,
             scenarioCoverageReady: false,
             stableRecommendation: false,
             leadingProfileId: "seedream",
@@ -356,7 +356,7 @@ describe("conceptProfileBakeoff", () => {
         expect(summary).toMatchObject({
             comparisonGroupCount: 4,
             coveredScenarioCount: 4,
-            totalScenarioCount: 6,
+            totalScenarioCount: 24,
             scenarioCoverageReady: true,
             stableRecommendation: true,
             recommendedProfileId: "seedream"

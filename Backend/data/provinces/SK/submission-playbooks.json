@@ -1,0 +1,8 @@
+{
+  "catalogVersion": 1, "province": "SK",
+  "playbooks": [
+    { "id": "sk-milestone-payment", "title": "Milestone payment schedule — Saskatchewan", "category": "payment-structure", "summary": "SK follows The Builders' Lien Act. Recommended: 10% deposit, 30% rough-in, 30% substantial completion, 30% final minus holdback. Statutory holdback: 10% for 60 days per Saskatchewan Builders' Lien Act.", "holdback": { "percentage": 10, "durationDays": 60, "statute": "Saskatchewan Builders' Lien Act" }, "confidenceLabel": "high" },
+    { "id": "sk-fixed-price-quote", "title": "Fixed-price quotation — Saskatchewan", "category": "quotation-format", "summary": "Include GST (5%) + PST (6%) = 11% combined. SK uses separate GST/PST (not HST). PST applies to materials; labor is PST-exempt.", "taxModel": { "type": "GST+PST", "gstRate": 5, "pstRate": 6, "combinedRate": 11, "notes": "PST applies to materials and goods; labor is PST-exempt in SK." }, "confidenceLabel": "high" },
+    { "id": "sk-contractor-selection", "title": "Contractor selection due diligence — SK", "category": "contractor-vetting", "summary": "No mandatory contractor licence in SK. Verify WCB Saskatchewan clearance, general liability insurance ($2M min), references. Get minimum 3 quotes.", "confidenceLabel": "high" }
+  ]
+}

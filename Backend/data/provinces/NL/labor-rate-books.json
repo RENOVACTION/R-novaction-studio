@@ -1,0 +1,14 @@
+{
+  "catalogVersion": 1, "activeBookId": "st-johns-2025-2026-default",
+  "books": [{ "id": "st-johns-2025-2026-default", "label": "St. John's 2025-2026 Default", "region": "St. John's", "currency": "CAD", "tradeRates": [
+    { "id": "nl-demolition-2025", "tradeId": "demolition", "level": "standard", "grossHourlyWage": 24, "payrollBurdenRate": 0.21, "vehicleToolBurdenPerHour": 7, "adminOverheadPerHour": 8, "loadedHourlyCost": 44.04, "billedHourlyRateRange": { "low": 52, "high": 75 } },
+    { "id": "nl-rough-carpentry-2025", "tradeId": "rough-carpentry", "level": "standard", "grossHourlyWage": 32, "payrollBurdenRate": 0.22, "vehicleToolBurdenPerHour": 9, "adminOverheadPerHour": 9, "loadedHourlyCost": 57.04, "billedHourlyRateRange": { "low": 68, "high": 98 } },
+    { "id": "nl-finish-carpentry-2025", "tradeId": "finish-carpentry", "level": "standard", "grossHourlyWage": 30, "payrollBurdenRate": 0.22, "vehicleToolBurdenPerHour": 8, "adminOverheadPerHour": 9, "loadedHourlyCost": 53.60, "billedHourlyRateRange": { "low": 63, "high": 92 } },
+    { "id": "nl-plumbing-2025", "tradeId": "plumbing", "level": "standard", "grossHourlyWage": 40, "payrollBurdenRate": 0.23, "vehicleToolBurdenPerHour": 11, "adminOverheadPerHour": 11, "loadedHourlyCost": 71.20, "billedHourlyRateRange": { "low": 85, "high": 120 } },
+    { "id": "nl-electrical-2025", "tradeId": "electrical", "level": "standard", "grossHourlyWage": 38, "payrollBurdenRate": 0.23, "vehicleToolBurdenPerHour": 10, "adminOverheadPerHour": 10, "loadedHourlyCost": 66.74, "billedHourlyRateRange": { "low": 78, "high": 115 } },
+    { "id": "nl-tiling-2025", "tradeId": "tiling", "level": "standard", "grossHourlyWage": 30, "payrollBurdenRate": 0.22, "vehicleToolBurdenPerHour": 8, "adminOverheadPerHour": 9, "loadedHourlyCost": 53.60, "billedHourlyRateRange": { "low": 62, "high": 90 } },
+    { "id": "nl-painting-2025", "tradeId": "painting", "level": "standard", "grossHourlyWage": 23, "payrollBurdenRate": 0.20, "vehicleToolBurdenPerHour": 6, "adminOverheadPerHour": 7, "loadedHourlyCost": 40.60, "billedHourlyRateRange": { "low": 47, "high": 65 } },
+    { "id": "nl-hvac-2025", "tradeId": "hvac", "level": "standard", "grossHourlyWage": 42, "payrollBurdenRate": 0.23, "vehicleToolBurdenPerHour": 12, "adminOverheadPerHour": 12, "loadedHourlyCost": 75.66, "billedHourlyRateRange": { "low": 88, "high": 128 } },
+    { "id": "nl-general-labor-2025", "tradeId": "general-labor", "level": "standard", "grossHourlyWage": 17, "payrollBurdenRate": 0.18, "vehicleToolBurdenPerHour": 5, "adminOverheadPerHour": 6, "loadedHourlyCost": 31.06, "billedHourlyRateRange": { "low": 36, "high": 52 } }
+  ]}]
+}

@@ -1,0 +1,27 @@
+{
+  "catalogVersion": 1,
+  "datasetLabel": "Newfoundland & Labrador material price baskets — residential renovation 2025-2026",
+  "activeBasketId": "st-johns-2025-2026-default",
+  "baskets": [{ "id": "st-johns-2025-2026-default", "label": "St. John's 2025-2026 Default", "region": "St. John's", "currency": "CAD", "effectiveDate": "2025-01-01", "validThrough": "2026-06-30", "sourceLabel": "Residential benchmarks St. John's NL 2025-2026", "rightsStatus": "internal-use", "reviewStatus": "approved", "notes": "Island freight adds 5-8% premium on most materials vs mainland Atlantic prices.", "items": [
+    { "id": "nl-mat-stock-cabinet-lf", "label": "Stock cabinets (per linear foot installed)", "unit": "lf", "lowPrice": 165, "midPrice": 290, "highPrice": 470, "roomKinds": ["kitchen"], "notes": "St. John's cabinet market. Most stock cabinets sourced from mainland." },
+    { "id": "nl-mat-semi-custom-cabinet-lf", "label": "Semi-custom cabinets (per linear foot)", "unit": "lf", "lowPrice": 365, "midPrice": 595, "highPrice": 940, "roomKinds": ["kitchen"] },
+    { "id": "nl-mat-custom-cabinet-lf", "label": "Custom cabinets (per linear foot)", "unit": "lf", "lowPrice": 720, "midPrice": 1160, "highPrice": 1840, "roomKinds": ["kitchen"] },
+    { "id": "nl-mat-quartz-countertop-sf", "label": "Quartz countertop (per sq ft installed)", "unit": "sqft", "lowPrice": 55, "midPrice": 82, "highPrice": 128, "roomKinds": ["kitchen", "bathroom"] },
+    { "id": "nl-mat-granite-countertop-sf", "label": "Granite countertop (per sq ft installed)", "unit": "sqft", "lowPrice": 48, "midPrice": 74, "highPrice": 118, "roomKinds": ["kitchen", "bathroom"] },
+    { "id": "nl-mat-porcelain-tile-sf", "label": "Porcelain floor tile (per sq ft)", "unit": "sqft", "lowPrice": 3, "midPrice": 6.50, "highPrice": 14, "roomKinds": ["kitchen", "bathroom", "laundry"] },
+    { "id": "nl-mat-subway-tile-sf", "label": "Subway tile (per sq ft)", "unit": "sqft", "lowPrice": 2.50, "midPrice": 5.25, "highPrice": 12.50, "roomKinds": ["kitchen", "bathroom"] },
+    { "id": "nl-mat-lvp-floor-sf", "label": "Luxury vinyl plank (per sq ft)", "unit": "sqft", "lowPrice": 2.75, "midPrice": 5, "highPrice": 8, "roomKinds": ["kitchen", "bathroom", "laundry", "basement", "bedroom", "living-room"] },
+    { "id": "nl-mat-hardwood-floor-sf", "label": "Engineered hardwood flooring (per sq ft)", "unit": "sqft", "lowPrice": 4.25, "midPrice": 7.75, "highPrice": 13.50, "roomKinds": ["kitchen", "bedroom", "living-room"], "notes": "Premium for island freight on hardwood." },
+    { "id": "nl-mat-kitchen-faucet", "label": "Kitchen faucet", "unit": "each", "lowPrice": 135, "midPrice": 310, "highPrice": 720, "roomKinds": ["kitchen"] },
+    { "id": "nl-mat-kitchen-sink", "label": "Kitchen sink (undermount stainless)", "unit": "each", "lowPrice": 185, "midPrice": 375, "highPrice": 720, "roomKinds": ["kitchen"] },
+    { "id": "nl-mat-toilet", "label": "Toilet (standard)", "unit": "each", "lowPrice": 175, "midPrice": 360, "highPrice": 720, "roomKinds": ["bathroom"] },
+    { "id": "nl-mat-bathroom-vanity", "label": "Bathroom vanity (30-60 inch)", "unit": "each", "lowPrice": 250, "midPrice": 640, "highPrice": 1900, "roomKinds": ["bathroom"] },
+    { "id": "nl-mat-shower-system", "label": "Shower system (valve + head + trim)", "unit": "each", "lowPrice": 220, "midPrice": 490, "highPrice": 1250, "roomKinds": ["bathroom"] },
+    { "id": "nl-mat-bathtub-alcove", "label": "Bathtub (alcove, acrylic)", "unit": "each", "lowPrice": 230, "midPrice": 460, "highPrice": 1050, "roomKinds": ["bathroom"] },
+    { "id": "nl-mat-glass-shower-door", "label": "Glass shower door/enclosure", "unit": "each", "lowPrice": 560, "midPrice": 1250, "highPrice": 2900, "roomKinds": ["bathroom"] },
+    { "id": "nl-mat-paint-gallon", "label": "Interior paint (per gallon)", "unit": "gallon", "lowPrice": 34, "midPrice": 52, "highPrice": 82, "roomKinds": ["kitchen", "bathroom", "bedroom", "living-room"] },
+    { "id": "nl-mat-drywall-sheet", "label": "Drywall sheet (4x8, 1/2 inch)", "unit": "sheet", "lowPrice": 14, "midPrice": 19, "highPrice": 26, "roomKinds": ["kitchen", "bathroom", "basement", "bedroom", "living-room"], "notes": "Slight island freight premium vs mainland." },
+    { "id": "nl-mat-recessed-light", "label": "Recessed LED light (4-6 inch)", "unit": "each", "lowPrice": 22, "midPrice": 46, "highPrice": 92, "roomKinds": ["kitchen", "bathroom", "basement", "bedroom", "living-room"] },
+    { "id": "nl-mat-disposal-bin-day", "label": "Waste disposal bin (per day)", "unit": "day", "lowPrice": 280, "midPrice": 420, "highPrice": 600, "roomKinds": ["kitchen", "bathroom", "basement"], "notes": "Island disposal fees higher than mainland. Limited landfill capacity." }
+  ]}]
+}

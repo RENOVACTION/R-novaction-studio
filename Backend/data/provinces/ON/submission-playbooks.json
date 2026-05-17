@@ -1,0 +1,88 @@
+{
+  "catalogVersion": 1,
+  "region": "Ontario",
+  "entries": [
+    {
+      "id": "on-payment-milestone-model-2026",
+      "roomKinds": ["kitchen", "bathroom", "basement", "laundry", "bedroom", "living-room", "office"],
+      "transitionKinds": ["partial", "complete", "conversion"],
+      "playbookType": "payment-model",
+      "priority": 10,
+      "title": "Milestone-based payment schedule with statutory holdback",
+      "summary": "Standard Ontario residential renovation payment model: Deposit (10-15%), Demolition complete (15%), Rough-in inspections passed (20%), Finish work commenced (20%), Substantial completion (20%), Final holdback release after 60-day lien period (10%).",
+      "milestones": [
+        { "label": "Deposit / signing", "percentRange": [10, 15], "trigger": "Contract signing" },
+        { "label": "Demolition + protection", "percentRange": [15, 15], "trigger": "Demolition complete, site protected" },
+        { "label": "Rough-in complete", "percentRange": [20, 20], "trigger": "All rough-in inspections passed (building, ESA, TSSA)" },
+        { "label": "Finish work started", "percentRange": [20, 20], "trigger": "Tile, flooring, cabinetry installation commenced" },
+        { "label": "Substantial completion", "percentRange": [20, 20], "trigger": "Project substantially complete, walkthrough done" },
+        { "label": "Holdback release", "percentRange": [10, 10], "trigger": "60-day lien period expired, all deficiencies resolved" }
+      ],
+      "sourceLabel": "Ontario Construction Act + industry practice",
+      "sourceUrl": "https://www.ontario.ca/laws/statute/90c30",
+      "jurisdiction": "Ontario",
+      "rightsStatus": "facts-only-extracted",
+      "reviewStatus": "approved",
+      "notes": ["The 10% statutory holdback is mandatory under the Ontario Construction Act."]
+    },
+    {
+      "id": "on-fixed-price-quotation-2026",
+      "roomKinds": ["kitchen", "bathroom", "basement", "laundry"],
+      "transitionKinds": ["partial", "complete"],
+      "playbookType": "quotation-model",
+      "priority": 15,
+      "title": "Fixed-price quotation for defined scope",
+      "summary": "For well-defined renovation scopes in Ontario, most contractors provide a fixed-price quotation. The quote should include all labor, materials, permits, and disposal. Change orders must be written and signed.",
+      "sourceLabel": "Ontario Consumer Protection Act + industry practice",
+      "sourceUrl": "https://www.ontario.ca/page/hiring-contractor",
+      "jurisdiction": "Ontario",
+      "rightsStatus": "facts-only-extracted",
+      "reviewStatus": "approved",
+      "notes": ["Ontario CPA requires the total price to be included in the written contract."]
+    },
+    {
+      "id": "on-cost-plus-model-2026",
+      "roomKinds": ["kitchen", "bathroom", "basement"],
+      "transitionKinds": ["complete", "conversion"],
+      "playbookType": "quotation-model",
+      "priority": 20,
+      "title": "Cost-plus model for open-ended or discovery-heavy projects",
+      "summary": "For projects with significant unknowns (older homes, structural uncertainty), some Ontario contractors work on a cost-plus basis: invoiced material costs + labor at agreed hourly rates + a management fee (typically 15-25%). All invoices must be transparent and documented.",
+      "sourceLabel": "Ontario residential renovation industry practice",
+      "jurisdiction": "Ontario",
+      "rightsStatus": "facts-only-extracted",
+      "reviewStatus": "approved",
+      "notes": ["Cost-plus contracts should include a 'not-to-exceed' cap to protect homeowners."]
+    },
+    {
+      "id": "on-hcra-registration-2026",
+      "roomKinds": ["kitchen", "bathroom", "basement", "laundry", "bedroom", "living-room"],
+      "transitionKinds": ["partial", "complete", "conversion"],
+      "playbookType": "contractor-selection",
+      "priority": 5,
+      "title": "Check HCRA registration for new home builders (not required for renovators)",
+      "summary": "Ontario does not require a general contractor licence for renovation work. However, new home builders must be registered with the Home Construction Regulatory Authority (HCRA). For renovation contractors, verify insurance (general liability + WSIB), references, and written contracts.",
+      "sourceLabel": "HCRA — Ontario new home builder registration",
+      "sourceUrl": "https://www.hcraontario.ca/",
+      "jurisdiction": "Ontario",
+      "rightsStatus": "facts-only-extracted",
+      "reviewStatus": "approved",
+      "notes": ["Unlike Quebec's RBQ licence, Ontario does not have a mandatory renovation contractor licence. Due diligence falls on the homeowner."]
+    },
+    {
+      "id": "on-insurance-wsib-check-2026",
+      "roomKinds": ["kitchen", "bathroom", "basement", "laundry", "bedroom", "living-room"],
+      "transitionKinds": ["partial", "complete", "conversion"],
+      "playbookType": "contractor-selection",
+      "priority": 8,
+      "title": "Verify contractor insurance and WSIB coverage",
+      "summary": "Before hiring a renovation contractor in Ontario, verify: (1) General liability insurance ($2M minimum recommended), (2) WSIB clearance certificate for workplace safety coverage, (3) Vehicle insurance if crews will be on-site with trucks/equipment.",
+      "sourceLabel": "WSIB Ontario — Clearance certificates",
+      "sourceUrl": "https://www.wsib.ca/en/clearances",
+      "jurisdiction": "Ontario",
+      "rightsStatus": "facts-only-extracted",
+      "reviewStatus": "approved",
+      "notes": ["Homeowners can be held liable for workplace injuries if the contractor does not have WSIB coverage."]
+    }
+  ]
+}

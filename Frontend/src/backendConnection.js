@@ -13,7 +13,7 @@ export function setAuthTokenProvider(fn) {
     _getAccessToken = typeof fn === "function" ? fn : null;
 }
 
-async function getAuthHeaders() {
+export async function getAuthHeaders() {
     if (!_getAccessToken) {
         return {};
     }
@@ -281,6 +281,7 @@ export function getBackendCapabilityScore(aiInfo) {
 
 export async function probeAiInfoCandidates(candidateBaseUrls = [], { fetchImpl, probeTimeoutMs = AI_INFO_PROBE_TIMEOUT_MS } = {}) {
     const requestFetch = getFetchImplementation(fetchImpl);
+    const authHeaders = await getAuthHeaders();
     let bestCandidate = null;
     let lastError = null;
 
@@ -294,7 +295,7 @@ export async function probeAiInfoCandidates(candidateBaseUrls = [], { fetchImpl,
             const response = await requestFetchWithTimeout(
                 requestFetch,
                 `${candidateBaseUrl}/api/ai/info`,
-                {},
+                { headers: authHeaders },
                 probeTimeoutMs
             );
 
@@ -350,7 +351,7 @@ export async function requestApiWithBaseUrlFallback({
         ? storedBaseUrl.trim()
         : getStoredApiBaseUrl();
     const hasKnownActiveUrl = resolvedHintedBaseUrl || (resolvedStoredBaseUrl && resolvedStoredBaseUrl !== defaultApiBaseUrl);
-    const effectiveBroadScan = allowBroadScan && !hasKnownActiveUrl;
+    const effectiveBroadScan = allowBroadScan;
     const baseUrlCandidates = Array.from(new Set([
         resolvedHintedBaseUrl,
         activeApiBaseUrl,
@@ -408,6 +409,10 @@ export async function requestApiWithBaseUrlFallback({
             lastError = error;
 
             if (error.statusCode >= 400 && error.statusCode < 500 && error.statusCode !== 404) {
+                throw error;
+            }
+
+            if (error.statusCode === 503) {
                 throw error;
             }
 

@@ -1,0 +1,48 @@
+{
+  "catalogVersion": 1,
+  "datasetLabel": "Alberta material price baskets — residential renovation 2025-2026",
+  "activeBasketId": "calgary-2025-2026-default",
+  "baskets": [
+    {
+      "id": "calgary-2025-2026-default",
+      "label": "Calgary 2025-2026 Default",
+      "region": "Calgary",
+      "currency": "CAD",
+      "effectiveDate": "2025-01-01",
+      "validThrough": "2026-06-30",
+      "sourceLabel": "Residential benchmarks Calgary 2025-2026",
+      "rightsStatus": "internal-use",
+      "reviewStatus": "approved",
+      "items": [
+        { "id": "ab-mat-stock-cabinet-lf", "label": "Stock cabinets (per linear foot installed)", "unit": "lf", "lowPrice": 180, "midPrice": 320, "highPrice": 500, "roomKinds": ["kitchen"] },
+        { "id": "ab-mat-semi-custom-cabinet-lf", "label": "Semi-custom cabinets (per linear foot)", "unit": "lf", "lowPrice": 400, "midPrice": 650, "highPrice": 1000, "roomKinds": ["kitchen"] },
+        { "id": "ab-mat-custom-cabinet-lf", "label": "Custom cabinets (per linear foot)", "unit": "lf", "lowPrice": 800, "midPrice": 1300, "highPrice": 2000, "roomKinds": ["kitchen"] },
+        { "id": "ab-mat-quartz-countertop-sf", "label": "Quartz countertop (per sq ft installed)", "unit": "sqft", "lowPrice": 60, "midPrice": 85, "highPrice": 130, "roomKinds": ["kitchen", "bathroom"] },
+        { "id": "ab-mat-granite-countertop-sf", "label": "Granite countertop (per sq ft installed)", "unit": "sqft", "lowPrice": 50, "midPrice": 75, "highPrice": 120, "roomKinds": ["kitchen", "bathroom"] },
+        { "id": "ab-mat-porcelain-tile-sf", "label": "Porcelain floor tile (per sq ft)", "unit": "sqft", "lowPrice": 3, "midPrice": 6.50, "highPrice": 15, "roomKinds": ["kitchen", "bathroom", "laundry"] },
+        { "id": "ab-mat-subway-tile-sf", "label": "Subway tile (per sq ft)", "unit": "sqft", "lowPrice": 2, "midPrice": 5, "highPrice": 11, "roomKinds": ["kitchen", "bathroom"] },
+        { "id": "ab-mat-hardwood-floor-sf", "label": "Engineered hardwood flooring (per sq ft)", "unit": "sqft", "lowPrice": 4.50, "midPrice": 8, "highPrice": 14, "roomKinds": ["kitchen", "bedroom", "living-room"] },
+        { "id": "ab-mat-lvp-floor-sf", "label": "Luxury vinyl plank (per sq ft)", "unit": "sqft", "lowPrice": 3, "midPrice": 5, "highPrice": 8.50, "roomKinds": ["kitchen", "bathroom", "laundry", "basement", "bedroom", "living-room"] },
+        { "id": "ab-mat-kitchen-faucet", "label": "Kitchen faucet", "unit": "each", "lowPrice": 140, "midPrice": 320, "highPrice": 750, "roomKinds": ["kitchen"] },
+        { "id": "ab-mat-kitchen-sink", "label": "Kitchen sink (undermount stainless)", "unit": "each", "lowPrice": 180, "midPrice": 380, "highPrice": 750, "roomKinds": ["kitchen"] },
+        { "id": "ab-mat-toilet", "label": "Toilet (standard)", "unit": "each", "lowPrice": 180, "midPrice": 380, "highPrice": 750, "roomKinds": ["bathroom"] },
+        { "id": "ab-mat-bathroom-vanity", "label": "Bathroom vanity (30-60 inch)", "unit": "each", "lowPrice": 280, "midPrice": 750, "highPrice": 2200, "roomKinds": ["bathroom"] },
+        { "id": "ab-mat-shower-system", "label": "Shower system (valve + head + trim)", "unit": "each", "lowPrice": 230, "midPrice": 550, "highPrice": 1400, "roomKinds": ["bathroom"] },
+        { "id": "ab-mat-bathtub-alcove", "label": "Bathtub (alcove, acrylic)", "unit": "each", "lowPrice": 230, "midPrice": 480, "highPrice": 1100, "roomKinds": ["bathroom"] },
+        { "id": "ab-mat-glass-shower-door", "label": "Glass shower door/enclosure", "unit": "each", "lowPrice": 550, "midPrice": 1300, "highPrice": 3200, "roomKinds": ["bathroom"] },
+        { "id": "ab-mat-paint-gallon", "label": "Interior paint (per gallon)", "unit": "gallon", "lowPrice": 32, "midPrice": 50, "highPrice": 80, "roomKinds": ["kitchen", "bathroom", "bedroom", "living-room", "office"] },
+        { "id": "ab-mat-drywall-sheet", "label": "Drywall sheet (4x8, 1/2 inch)", "unit": "sheet", "lowPrice": 13, "midPrice": 17, "highPrice": 24, "roomKinds": ["kitchen", "bathroom", "basement", "bedroom", "living-room"] },
+        { "id": "ab-mat-recessed-light", "label": "Recessed LED light (4-6 inch)", "unit": "each", "lowPrice": 22, "midPrice": 45, "highPrice": 90, "roomKinds": ["kitchen", "bathroom", "basement", "bedroom", "living-room"] },
+        { "id": "ab-mat-disposal-bin-day", "label": "Waste disposal bin (per day)", "unit": "day", "lowPrice": 280, "midPrice": 420, "highPrice": 600, "roomKinds": ["kitchen", "bathroom", "basement"], "notes": "Calgary disposal costs are slightly below national average." },
+        { "id": "ab-mat-2x4-stud", "label": "2x4 SPF stud 92-5/8 in (each)", "unit": "each", "lowPrice": 4.80, "midPrice": 6.20, "highPrice": 8.00, "roomKinds": ["kitchen", "bathroom", "basement", "bedroom", "living-room"], "notes": "Alberta regional lumber pricing. Good supply from local mills. Includes delivery to site allowance." },
+        { "id": "ab-mat-2x6-stud", "label": "2x6 SPF stud 92-5/8 in (each)", "unit": "each", "lowPrice": 7.20, "midPrice": 9.50, "highPrice": 12.50, "roomKinds": ["basement", "bedroom", "living-room"], "notes": "2x6 required for exterior walls meeting AB Building Code R-24 Zone 7a (Calgary) minimum." },
+        { "id": "ab-mat-wall-framing-sqft", "label": "Wall framing assembly 2x4 (per sqft of wall)", "unit": "sqft", "lowPrice": 2.50, "midPrice": 3.80, "highPrice": 5.20, "roomKinds": ["kitchen", "bathroom", "basement", "bedroom", "living-room"], "notes": "Includes studs 16 in OC, top/bottom plates, fire blocking, mechanical fasteners." },
+        { "id": "ab-mat-batt-insulation-r20", "label": "Batt insulation R-20 (2x6 cavity) per sqft", "unit": "sqft", "lowPrice": 0.95, "midPrice": 1.45, "highPrice": 1.85, "roomKinds": ["basement", "bedroom", "living-room", "kitchen"], "notes": "R-20 batt for 2x6 walls. Base compliance level. Pair with 1.5 in XPS (R-7.5) to reach R-27 for Calgary Zone 7a ABC code." },
+        { "id": "ab-mat-batt-insulation-r28", "label": "Batt insulation R-28 (double-stud or 2x8 cavity) per sqft", "unit": "sqft", "lowPrice": 1.70, "midPrice": 2.40, "highPrice": 3.40, "roomKinds": ["basement", "bedroom", "living-room"], "notes": "R-28 for Edmonton Zone 7b or net-zero projects. Mineral wool (Rockwool ComfortBatt) preferred. Alberta Climate Leadership rebate eligible." },
+        { "id": "ab-mat-rigid-xps-2in", "label": "Rigid XPS board 2 in (R-10) continuous per sqft", "unit": "sqft", "lowPrice": 1.65, "midPrice": 2.30, "highPrice": 3.00, "roomKinds": ["basement", "bedroom", "living-room"], "notes": "2x4 R-14 batt + 2 in XPS (R-10) = R-24 effective — meets ABC minimum for Zone 7a without rebuilding to 2x6. Cost-effective retrofit strategy." },
+        { "id": "ab-mat-spray-foam-closed-cell-2in", "label": "Closed-cell spray foam 2 in (R-12.6) per sqft", "unit": "sqft", "lowPrice": 3.80, "midPrice": 5.20, "highPrice": 6.00, "roomKinds": ["basement", "bedroom", "living-room"], "notes": "Applied by certified contractor. Ideal for poured concrete foundation walls and exposed rim joists. Integrated vapor barrier — no separate poly required. ABC Part 9: must be covered with minimum 15-min thermal barrier (drywall)." },
+        { "id": "ab-mat-mineral-wool-board-1p5in", "label": "Mineral wool rigid board 1.5 in (R-6) continuous per sqft", "unit": "sqft", "lowPrice": 1.95, "midPrice": 2.80, "highPrice": 3.75, "roomKinds": ["basement", "bedroom", "living-room"], "notes": "Rockwool Comfortboard. Fire-resistant, semi-permeable. 2x6 R-20 batt + Comfortboard 1.5 in = R-26 effective. Recommended for Edmonton Step 1-2 equivalent projects." }
+      ]
+    }
+  ]
+}

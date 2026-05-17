@@ -385,10 +385,10 @@ const COST_REFERENCES = Object.freeze({
     kitchen: {
         sourceLabel: "Moyennes Grand Montréal 2024-2025 — cuisine",
         materialAllowances: {
-            Armoires: { default: { low: 12000, high: 22000 } },
-            Comptoirs: { default: { low: 3200, high: 6200 } },
-            Dosserets: { default: { low: 800, high: 2400 } },
-            Plancher: { default: { low: 1800, high: 4200 } },
+            Armoires: { default: { low: 6000, high: 14000 } },
+            Comptoirs: { default: { low: 1800, high: 4000 } },
+            Dosserets: { default: { low: 500, high: 1500 } },
+            Plancher: { default: { low: 1200, high: 3000 } },
             Évier: { default: { low: 350, high: 1200 } },
             Robinetterie: { default: { low: 250, high: 800 } },
             Hotte: { default: { low: 300, high: 1500 } },
@@ -397,81 +397,81 @@ const COST_REFERENCES = Object.freeze({
         },
         laborRates: {
             demolitionPerSqFt: { low: 4, high: 8 },
-            demolitionFixed: { low: 800, high: 2500 },
-            cabinetryInstall: { low: 2500, high: 5500 },
-            countertopInstall: { low: 800, high: 1800 },
-            flooringInstall: { low: 1200, high: 3000 },
-            plumbingRough: { low: 1200, high: 3500 },
-            electricalRough: { low: 800, high: 2400 },
-            tileInstall: { low: 600, high: 1800 },
-            painting: { low: 600, high: 1500 }
+            demolitionFixed: { low: 800, high: 2000 },
+            cabinetryInstall: { low: 2000, high: 4500 },
+            countertopInstall: { low: 600, high: 1400 },
+            flooringInstall: { low: 800, high: 2000 },
+            plumbingRough: { low: 1000, high: 2500 },
+            electricalRough: { low: 800, high: 2000 },
+            tileInstall: { low: 500, high: 1400 },
+            painting: { low: 400, high: 1200 }
         }
     },
     bathroom: {
         sourceLabel: "Moyennes Grand Montréal 2024-2025 — salle de bain",
         materialAllowances: {
-            "Meuble lavabo": { default: { low: 800, high: 3500 } },
-            Lavabo: { default: { low: 200, high: 800 } },
-            "Comptoir lavabo": { default: { low: 400, high: 1800 } },
-            "Tuiles murales": { default: { low: 600, high: 2800 } },
-            Plancher: { default: { low: 500, high: 2000 } },
-            Miroir: { default: { low: 150, high: 800 } },
-            Robinetterie: { default: { low: 200, high: 900 } },
-            Douche: { default: { low: 800, high: 4000 } },
-            Bain: { default: { low: 500, high: 3000 } },
-            Toilette: { default: { low: 250, high: 900 } },
-            Éclairage: { default: { low: 200, high: 800 } }
+            "Meuble lavabo": { default: { low: 600, high: 2500 } },
+            Lavabo: { default: { low: 150, high: 600 } },
+            "Comptoir lavabo": { default: { low: 300, high: 1200 } },
+            "Tuiles murales": { default: { low: 400, high: 1800 } },
+            Plancher: { default: { low: 300, high: 1200 } },
+            Miroir: { default: { low: 100, high: 500 } },
+            Robinetterie: { default: { low: 150, high: 600 } },
+            Douche: { default: { low: 800, high: 3000 } },
+            Bain: { default: { low: 400, high: 2000 } },
+            Toilette: { default: { low: 200, high: 600 } },
+            Éclairage: { default: { low: 150, high: 600 } }
         },
         laborRates: {
             demolitionPerSqFt: { low: 5, high: 10 },
-            demolitionFixed: { low: 600, high: 2000 },
-            vanityInstall: { low: 400, high: 1200 },
-            tileInstall: { low: 1500, high: 4500 },
-            flooringInstall: { low: 600, high: 1800 },
-            plumbingRough: { low: 1500, high: 4500 },
-            electricalRough: { low: 600, high: 1800 },
-            showerInstall: { low: 800, high: 2500 },
-            painting: { low: 400, high: 1000 }
+            demolitionFixed: { low: 500, high: 1500 },
+            vanityInstall: { low: 400, high: 1000 },
+            tileInstall: { low: 1000, high: 3000 },
+            flooringInstall: { low: 400, high: 1200 },
+            plumbingRough: { low: 1000, high: 2500 },
+            electricalRough: { low: 500, high: 1400 },
+            showerInstall: { low: 600, high: 1800 },
+            painting: { low: 300, high: 800 }
         }
     },
     "powder-room": {
         sourceLabel: "Moyennes Grand Montréal 2024-2025 — salle d'eau",
         materialAllowances: {
-            "Meuble lavabo": { default: { low: 500, high: 2000 } },
-            Lavabo: { default: { low: 150, high: 600 } },
-            Robinetterie: { default: { low: 150, high: 600 } },
-            Toilette: { default: { low: 250, high: 900 } },
-            Plancher: { default: { low: 300, high: 1200 } },
-            Miroir: { default: { low: 100, high: 500 } },
-            Éclairage: { default: { low: 100, high: 400 } }
+            "Meuble lavabo": { default: { low: 400, high: 1500 } },
+            Lavabo: { default: { low: 100, high: 400 } },
+            Robinetterie: { default: { low: 100, high: 400 } },
+            Toilette: { default: { low: 200, high: 600 } },
+            Plancher: { default: { low: 200, high: 800 } },
+            Miroir: { default: { low: 80, high: 350 } },
+            Éclairage: { default: { low: 80, high: 300 } }
         },
         laborRates: {
-            demolitionFixed: { low: 400, high: 1200 },
-            vanityInstall: { low: 300, high: 800 },
-            tileInstall: { low: 400, high: 1200 },
-            plumbingRough: { low: 800, high: 2500 },
-            electricalRough: { low: 300, high: 900 },
-            painting: { low: 200, high: 600 }
+            demolitionFixed: { low: 300, high: 800 },
+            vanityInstall: { low: 250, high: 600 },
+            tileInstall: { low: 300, high: 900 },
+            plumbingRough: { low: 600, high: 1500 },
+            electricalRough: { low: 250, high: 700 },
+            painting: { low: 150, high: 500 }
         }
     },
     laundry: {
         sourceLabel: "Moyennes Grand Montréal 2024-2025 — buanderie",
         materialAllowances: {
-            Armoires: { default: { low: 2000, high: 6000 } },
-            Comptoirs: { default: { low: 500, high: 2000 } },
-            Plancher: { default: { low: 400, high: 1500 } },
-            Évier: { default: { low: 200, high: 700 } },
-            Robinetterie: { default: { low: 150, high: 500 } },
-            Rangement: { default: { low: 300, high: 1500 } },
-            Éclairage: { default: { low: 150, high: 500 } }
+            Armoires: { default: { low: 1200, high: 4000 } },
+            Comptoirs: { default: { low: 300, high: 1200 } },
+            Plancher: { default: { low: 300, high: 1000 } },
+            Évier: { default: { low: 150, high: 500 } },
+            Robinetterie: { default: { low: 100, high: 350 } },
+            Rangement: { default: { low: 200, high: 1000 } },
+            Éclairage: { default: { low: 100, high: 350 } }
         },
         laborRates: {
-            demolitionFixed: { low: 300, high: 1000 },
-            cabinetryInstall: { low: 500, high: 1500 },
-            flooringInstall: { low: 400, high: 1200 },
-            plumbingRough: { low: 600, high: 2000 },
-            electricalRough: { low: 400, high: 1200 },
-            painting: { low: 300, high: 800 }
+            demolitionFixed: { low: 200, high: 700 },
+            cabinetryInstall: { low: 400, high: 1200 },
+            flooringInstall: { low: 300, high: 900 },
+            plumbingRough: { low: 500, high: 1500 },
+            electricalRough: { low: 300, high: 900 },
+            painting: { low: 200, high: 600 }
         }
     },
     mudroom: {
@@ -495,65 +495,65 @@ const COST_REFERENCES = Object.freeze({
     kitchenette: {
         sourceLabel: "Moyennes Grand Montréal 2024-2025 — cuisinette",
         materialAllowances: {
-            Armoires: { default: { low: 4000, high: 10000 } },
-            Comptoirs: { default: { low: 1200, high: 3500 } },
-            Dosserets: { default: { low: 400, high: 1400 } },
-            Plancher: { default: { low: 600, high: 1800 } },
-            Évier: { default: { low: 200, high: 800 } },
-            Robinetterie: { default: { low: 150, high: 600 } },
-            Éclairage: { default: { low: 200, high: 800 } }
+            Armoires: { default: { low: 2500, high: 6000 } },
+            Comptoirs: { default: { low: 800, high: 2200 } },
+            Dosserets: { default: { low: 300, high: 1000 } },
+            Plancher: { default: { low: 400, high: 1200 } },
+            Évier: { default: { low: 150, high: 600 } },
+            Robinetterie: { default: { low: 120, high: 450 } },
+            Éclairage: { default: { low: 150, high: 600 } }
         },
         laborRates: {
-            demolitionFixed: { low: 400, high: 1200 },
-            cabinetryInstall: { low: 1200, high: 3000 },
-            countertopInstall: { low: 500, high: 1200 },
-            flooringInstall: { low: 400, high: 1200 },
-            plumbingRough: { low: 800, high: 2000 },
-            electricalRough: { low: 500, high: 1500 },
-            tileInstall: { low: 300, high: 900 },
-            painting: { low: 300, high: 800 }
+            demolitionFixed: { low: 300, high: 900 },
+            cabinetryInstall: { low: 800, high: 2000 },
+            countertopInstall: { low: 400, high: 1000 },
+            flooringInstall: { low: 300, high: 900 },
+            plumbingRough: { low: 600, high: 1500 },
+            electricalRough: { low: 400, high: 1200 },
+            tileInstall: { low: 250, high: 700 },
+            painting: { low: 200, high: 600 }
         }
     },
     bedroom: {
         sourceLabel: "Moyennes Grand Montréal 2024-2025 — chambre",
         materialAllowances: {
-            Plancher: { default: { low: 800, high: 3500 } },
-            "Peinture murale": { default: { low: 200, high: 800 } },
-            "Moulures et plinthes": { default: { low: 200, high: 1000 } },
-            "Garde-robe": { default: { low: 500, high: 4000 } },
-            Éclairage: { default: { low: 150, high: 600 } },
-            Fenêtres: { default: { low: 400, high: 2000 } },
-            "Store ou rideaux": { default: { low: 100, high: 800 } }
+            Plancher: { default: { low: 600, high: 2500 } },
+            "Peinture murale": { default: { low: 150, high: 600 } },
+            "Moulures et plinthes": { default: { low: 150, high: 700 } },
+            "Garde-robe": { default: { low: 400, high: 3000 } },
+            Éclairage: { default: { low: 100, high: 450 } },
+            Fenêtres: { default: { low: 300, high: 1500 } },
+            "Store ou rideaux": { default: { low: 80, high: 500 } }
         },
         laborRates: {
-            demolitionFixed: { low: 200, high: 800 },
-            flooringInstall: { low: 600, high: 2000 },
-            painting: { low: 400, high: 1200 },
-            carpentryInstall: { low: 300, high: 1200 },
-            electricalRough: { low: 200, high: 800 },
-            windowInstall: { low: 400, high: 1500 }
+            demolitionFixed: { low: 150, high: 600 },
+            flooringInstall: { low: 500, high: 1500 },
+            painting: { low: 300, high: 900 },
+            carpentryInstall: { low: 250, high: 1000 },
+            electricalRough: { low: 150, high: 600 },
+            windowInstall: { low: 300, high: 1200 }
         }
     },
     "living-room": {
         sourceLabel: "Moyennes Grand Montréal 2024-2025 — salon",
         materialAllowances: {
-            Plancher: { default: { low: 1500, high: 6000 } },
-            "Peinture murale": { default: { low: 300, high: 1200 } },
-            "Moulures et plinthes": { default: { low: 300, high: 1500 } },
-            Foyer: { default: { low: 800, high: 5000 } },
-            "Rangement intégré": { default: { low: 1000, high: 5000 } },
-            Éclairage: { default: { low: 250, high: 1200 } },
-            Fenêtres: { default: { low: 600, high: 3500 } },
-            "Store ou rideaux": { default: { low: 200, high: 1200 } }
+            Plancher: { default: { low: 1000, high: 4000 } },
+            "Peinture murale": { default: { low: 200, high: 900 } },
+            "Moulures et plinthes": { default: { low: 200, high: 1000 } },
+            Foyer: { default: { low: 600, high: 3500 } },
+            "Rangement intégré": { default: { low: 800, high: 3500 } },
+            Éclairage: { default: { low: 200, high: 900 } },
+            Fenêtres: { default: { low: 500, high: 2500 } },
+            "Store ou rideaux": { default: { low: 150, high: 800 } }
         },
         laborRates: {
-            demolitionFixed: { low: 300, high: 1200 },
-            flooringInstall: { low: 1000, high: 3500 },
-            painting: { low: 500, high: 1500 },
-            carpentryInstall: { low: 500, high: 2000 },
-            electricalRough: { low: 300, high: 1200 },
-            windowInstall: { low: 500, high: 2000 },
-            fireplaceInstall: { low: 500, high: 2500 }
+            demolitionFixed: { low: 250, high: 900 },
+            flooringInstall: { low: 800, high: 2500 },
+            painting: { low: 400, high: 1200 },
+            carpentryInstall: { low: 400, high: 1500 },
+            electricalRough: { low: 250, high: 1000 },
+            windowInstall: { low: 400, high: 1500 },
+            fireplaceInstall: { low: 400, high: 2000 }
         }
     }
 });

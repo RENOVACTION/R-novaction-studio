@@ -1,8 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { getComparableCatalogEntries } from "./comparableCatalog.js";
+import { preloadMerchantImageBank } from "./recommendedMerchantImageBank.js";
+import { preloadProductImageBank } from "./productImageBank.js";
 
 describe("comparableCatalog", () => {
+    beforeAll(async () => {
+        await Promise.all([preloadProductImageBank(), preloadMerchantImageBank()]);
+    });
     it("returns real Home Depot product pages for kitchen backsplash metro selections", () => {
         const entries = getComparableCatalogEntries({
             roomKind: "kitchen",

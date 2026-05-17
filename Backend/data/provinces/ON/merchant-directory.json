@@ -1,0 +1,118 @@
+{
+  "catalogVersion": 1,
+  "region": "Ontario",
+  "entries": [
+    {
+      "id": "on-home-depot", "name": "The Home Depot", "category": "big-box", "website": "https://www.homedepot.ca",
+      "locations": [
+        { "city": "Toronto", "region": "Greater Toronto Area", "note": "Multiple GTA locations" },
+        { "city": "Ottawa", "region": "Ottawa-Gatineau" },
+        { "city": "Hamilton", "region": "Hamilton-Niagara" },
+        { "city": "London", "region": "Southwestern Ontario" },
+        { "city": "Kitchener", "region": "Southwestern Ontario" },
+        { "city": "Sudbury", "region": "Northern Ontario" },
+        { "city": "Thunder Bay", "region": "Northern Ontario" }
+      ],
+      "departments": ["kitchen", "bathroom", "flooring", "paint", "lighting", "plumbing", "electrical", "lumber"],
+      "proServices": true, "deliveryAvailable": true, "onlineOrdering": true
+    },
+    {
+      "id": "on-lowes", "name": "Lowe's Canada", "category": "big-box", "website": "https://www.lowes.ca",
+      "locations": [
+        { "city": "Toronto", "region": "Greater Toronto Area" },
+        { "city": "Ottawa", "region": "Ottawa-Gatineau" },
+        { "city": "Hamilton", "region": "Hamilton-Niagara" },
+        { "city": "London", "region": "Southwestern Ontario" }
+      ],
+      "departments": ["kitchen", "bathroom", "flooring", "paint", "lighting", "plumbing", "electrical"],
+      "proServices": true, "deliveryAvailable": true, "onlineOrdering": true
+    },
+    {
+      "id": "on-rona", "name": "RONA", "category": "big-box", "website": "https://www.rona.ca",
+      "locations": [
+        { "city": "Toronto", "region": "Greater Toronto Area" },
+        { "city": "Ottawa", "region": "Ottawa-Gatineau" },
+        { "city": "Hamilton", "region": "Hamilton-Niagara" },
+        { "city": "Barrie", "region": "Greater Toronto Area" },
+        { "city": "Kingston", "region": "Eastern Ontario" }
+      ],
+      "departments": ["kitchen", "bathroom", "flooring", "paint", "lighting", "plumbing", "electrical", "lumber"],
+      "proServices": true, "deliveryAvailable": true, "onlineOrdering": true
+    },
+    {
+      "id": "on-ikea", "name": "IKEA", "category": "kitchen-specialist", "website": "https://www.ikea.com/ca/en/",
+      "locations": [
+        { "city": "North York", "region": "Greater Toronto Area" },
+        { "city": "Etobicoke", "region": "Greater Toronto Area" },
+        { "city": "Burlington", "region": "Hamilton-Niagara" },
+        { "city": "Ottawa", "region": "Ottawa-Gatineau" }
+      ],
+      "departments": ["kitchen", "bathroom", "storage", "lighting"],
+      "proServices": false, "deliveryAvailable": true, "onlineOrdering": true,
+      "notes": "IKEA kitchen planning service available. Installation through IKD or independent installers."
+    },
+    {
+      "id": "on-centura", "name": "Centura Tile", "category": "tile-specialist", "website": "https://www.?"
+    },
+    {
+      "id": "on-olympia-tile", "name": "Olympia Tile", "category": "tile-specialist", "website": "https://www.?"
+    },
+    {
+      "id": "on-stone-tile", "name": "Stone Tile International", "category": "tile-specialist", "website": "https://www.?"
+    },
+    {
+      "id": "on-ciot", "name": "CIOT", "category": "tile-specialist", "website": "https://www.?"
+    },
+    {
+      "id": "on-kitchen-craft", "name": "Kitchen Craft Cabinetry", "category": "cabinet-specialist",
+      "locations": [{ "city": "Toronto", "region": "Greater Toronto Area" }],
+      "departments": ["kitchen", "bathroom", "storage"],
+      "proServices": true, "deliveryAvailable": true, "onlineOrdering": false
+    },
+    {
+      "id": "on-cuisines-beauregard", "name": "Cuisines Beauregard", "category": "cabinet-specialist",
+      "locations": [{ "city": "Toronto", "region": "Greater Toronto Area" }],
+      "departments": ["kitchen"],
+      "proServices": true, "deliveryAvailable": true, "onlineOrdering": false
+    },
+    {
+      "id": "on-torbsa", "name": "TorBSA Building Supplies", "category": "building-supply", "website": "https://www.?"
+    },
+    {
+      "id": "on-castle-building", "name": "Castle Building Centres", "category": "building-supply", "website": "https://www.?"
+    },
+    {
+      "id": "on-tsc-stores", "name": "TSC Stores", "category": "building-supply",
+      "locations": [
+        { "city": "London", "region": "Southwestern Ontario" },
+        { "city": "Barrie", "region": "Greater Toronto Area" }
+      ],
+      "departments": ["lumber", "plumbing", "electrical", "hardware"],
+      "proServices": false, "deliveryAvailable": true, "onlineOrdering": true
+    },
+    {
+      "id": "on-home-hardware", "name": "Home Hardware", "category": "hardware", "website": "https://www.homehardware.ca",
+      "locations": [
+        { "city": "Province-wide", "region": "All Ontario regions", "note": "Hundreds of locations across Ontario" }
+      ],
+      "departments": ["paint", "plumbing", "electrical", "hardware", "lumber"],
+      "proServices": true, "deliveryAvailable": true, "onlineOrdering": true
+    },
+    {
+      "id": "on-benjamin-moore", "name": "Benjamin Moore", "category": "paint-specialist", "website": "https://www.benjaminmoore.com/en-ca",
+      "locations": [
+        { "city": "Toronto", "region": "Greater Toronto Area" },
+        { "city": "Ottawa", "region": "Ottawa-Gatineau" }
+      ],
+      "departments": ["paint"],
+      "proServices": true, "deliveryAvailable": true, "onlineOrdering": true
+    },
+    {
+      "id": "on-peerless-kitchens", "name": "Peerless Kitchens", "category": "kitchen-specialist",
+      "locations": [{ "city": "Toronto", "region": "Greater Toronto Area" }],
+      "departments": ["kitchen"],
+      "proServices": true, "deliveryAvailable": true, "onlineOrdering": false,
+      "notes": "Local GTA kitchen manufacturer and installer."
+    }
+  ]
+}

@@ -609,6 +609,12 @@ export async function exportPresentationPdf({
         return topY + panelHeight + 16;
     };
 
+    // DEBUG: texte visible en haut de la première page pour vérifier l'exécution du bon code
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(16);
+    pdf.setTextColor(186, 26, 26);
+    pdf.text("[DEBUG: PDF HEADER]", margin, 40);
+    pdf.setTextColor(...palette.ink);
     pdf.setFillColor(...palette.brand);
     pdf.rect(0, 0, pageWidth, 108, "F");
 
@@ -1055,7 +1061,7 @@ export async function exportPresentationPdf({
     const detailedTaskBreakdown = Array.isArray(estimate?.taskBreakdown) ? estimate.taskBreakdown.filter((t) => t?.label && t?.kind !== "material") : [];
     const detailedMaterialTaskBreakdown = Array.isArray(estimate?.taskBreakdown) ? estimate.taskBreakdown.filter((t) => t?.label && t?.kind === "material") : [];
 
-    if (hasPricingRows) {
+    if (hasPricingRows && pdfPricingMode !== "client") {
         const pricingTableWidth = pageWidth - (margin * 2);
 
         let pricingTotal = 0;
@@ -1278,7 +1284,7 @@ export async function exportPresentationPdf({
         cursorY += 16;
     }
 
-    if (!hasPricingRows && detailedMaterialItems.length > 0) {
+    if (pdfPricingMode !== "client" && !hasPricingRows && detailedMaterialItems.length > 0) {
         const detailSectionLabel = "Détail des matériaux";
         const detailSubtitle = "Ventilation détaillée des postes matériaux avec fourchette de coût estimée.";
         ensurePdfSectionSpace(80, detailSectionLabel, detailSubtitle);
@@ -1349,7 +1355,7 @@ export async function exportPresentationPdf({
         cursorY += 16;
     }
 
-    if (!hasPricingRows && detailedLaborItems.length > 0) {
+    if (pdfPricingMode !== "client" && !hasPricingRows && detailedLaborItems.length > 0) {
         const laborSectionLabel = "Détail de la main-d'oeuvre";
         const laborSubtitle = "Ventilation détaillée des postes de main-d'oeuvre avec fourchette de coût estimée.";
         ensurePdfSectionSpace(80, laborSectionLabel, laborSubtitle);
@@ -1633,6 +1639,120 @@ export async function exportPresentationPdf({
         pdf.setFontSize(7);
         pdfText(socialLinks.join(" \u2022 "), margin, cursorY);
         cursorY += 12;
+    }
+
+
+    // ─── Photos du projet section (FORCÉE pour debug) ─────────────
+    // Affiche TOUJOURS la section, même sans lien ni photo, pour debug
+    const hasGalleryQr = typeof shareLinkUrl === "string" && shareLinkUrl.trim().length > 0;
+    // DEBUG: forcer affichage
+    if (true) {
+            // DEBUG: texte visible pour vérifier l'exécution du code
+            pdf.setFont("helvetica", "bold");
+            pdf.setFontSize(12);
+            pdf.setTextColor(186, 26, 26);
+            pdf.text("[DEBUG: PDF photos section called]", margin, cursorY);
+            cursorY += 18;
+        // Section header
+        ensurePdfSectionSpace(180, "Photos du projet");
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(16);
+        pdf.setTextColor(...palette.ink);
+        pdfText(language === "en" ? "Project Photos" : "Photos du projet", margin, cursorY);
+        cursorY += 18;
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(10);
+        pdf.setTextColor(...palette.muted);
+        pdfText(language === "en" ? "Before / After and plans as provided in the app." : "Avant / Après et plans tels qu'affichés dans l'application.", margin, cursorY);
+        cursorY += 16;
+
+        // Load images (data URLs)
+        const photoSlots = [
+            { label: language === "en" ? "Before" : "Avant", dataUrl: estimate?.beforePhoto },
+            { label: language === "en" ? "Before 2" : "Avant 2", dataUrl: estimate?.beforePhoto2 },
+            { label: language === "en" ? "After" : "Après", dataUrl: estimate?.afterPhoto },
+            { label: language === "en" ? "After 2" : "Après 2", dataUrl: estimate?.afterPhoto2 },
+            { label: language === "en" ? "Plan 1" : "Plan 1", dataUrl: estimate?.planPhoto1 },
+            { label: language === "en" ? "Plan 2" : "Plan 2", dataUrl: estimate?.planPhoto2 },
+            { label: language === "en" ? "Plan 3" : "Plan 3", dataUrl: estimate?.planPhoto3 }
+        ];
+        // Layout: 2 rows of 2 (before/after), 1 row of 3 (plans)
+        const slotW = 110, slotH = 82, slotGap = 18;
+        let rowY = cursorY;
+        // First row: before/after
+        let colX = margin;
+        for (let i = 0; i < 2; ++i) {
+            const slot = photoSlots[i];
+            if (slot.dataUrl) {
+                const img = await tryLoadPdfImage(slot.dataUrl, loadImageElement);
+                if (img?.imageData) {
+                    pdf.addImage(img.imageData, img.format, colX, rowY, slotW, slotH);
+                    pdf.setFontSize(8);
+                    pdf.setTextColor(...palette.ink);
+                    pdfText(slot.label, colX, rowY + slotH + 10);
+                }
+            }
+            colX += slotW + slotGap;
+        }
+        // Second row: after/after2
+        colX = margin;
+        rowY += slotH + 32;
+        for (let i = 2; i < 4; ++i) {
+            const slot = photoSlots[i];
+            if (slot.dataUrl) {
+                const img = await tryLoadPdfImage(slot.dataUrl, loadImageElement);
+                if (img?.imageData) {
+                    pdf.addImage(img.imageData, img.format, colX, rowY, slotW, slotH);
+                    pdf.setFontSize(8);
+                    pdf.setTextColor(...palette.ink);
+                    pdfText(slot.label, colX, rowY + slotH + 10);
+                }
+            }
+            colX += slotW + slotGap;
+        }
+        // Third row: plans
+        colX = margin;
+        rowY += slotH + 32;
+        for (let i = 4; i < 7; ++i) {
+            const slot = photoSlots[i];
+            if (slot.dataUrl) {
+                const img = await tryLoadPdfImage(slot.dataUrl, loadImageElement);
+                if (img?.imageData) {
+                    pdf.addImage(img.imageData, img.format, colX, rowY, slotW, slotH);
+                    pdf.setFontSize(8);
+                    pdf.setTextColor(...palette.ink);
+                    pdfText(slot.label, colX, rowY + slotH + 10);
+                }
+            }
+            colX += slotW + slotGap;
+        }
+        cursorY = rowY + slotH + 24;
+
+        // QR code and share link (Dropbox/Drive)
+        if (hasGalleryQr) {
+            try {
+                const QRCode = await import("qrcode");
+                const qrDataUrl = await QRCode.toDataURL(shareLinkUrl, { width: 120, margin: 1, color: { dark: "#081f43", light: "#ffffff" } });
+                const qrImg = await tryLoadPdfImage(qrDataUrl, loadImageElement);
+                if (qrImg?.imageData) {
+                    pdf.addImage(qrImg.imageData, qrImg.format, margin, cursorY, 60, 60);
+                }
+            } catch (_e) { /* skip QR if error */ }
+            pdf.setFont("helvetica", "bold");
+            pdf.setFontSize(10);
+            pdf.setTextColor(...palette.ink);
+            pdfText((shareLinkLabel || estimate?.shareLinkLabel || (language === "en" ? "Photos & video" : "Photos & vidéo")), margin + 70, cursorY + 16);
+            pdf.setFont("helvetica", "normal");
+            pdf.setFontSize(9);
+            pdf.setTextColor(34, 74, 140);
+            pdfText(shareLinkUrl, margin + 70, cursorY + 36);
+            // DEBUG: print value to PDF for confirmation
+            pdf.setFontSize(7);
+            pdf.setTextColor(186, 26, 26);
+            pdfText(`[DEBUG: shareLinkUrl=${shareLinkUrl}]`, margin + 70, cursorY + 52);
+            cursorY += 70;
+        }
+        cursorY += 10;
     }
 
     const pageCount = pdf.getNumberOfPages();

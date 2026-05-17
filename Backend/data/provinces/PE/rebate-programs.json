@@ -1,0 +1,8 @@
+{
+  "catalogVersion": 1, "province": "PE", "region": "Prince Edward Island",
+  "programs": [
+    { "id": "pe-efficiency-pei-2026", "programName": "efficiencyPEI — Home Comfort Program", "provider": "Province of PEI", "category": "energy-efficiency", "roomKinds": ["basement", "living-room"], "eligibleWorkTypes": ["insulation-upgrade", "heat-pump-installation", "air-sealing"], "rebateRange": { "min": 300, "max": 5000 }, "requiresPreAudit": true, "url": "https://www.efficiencypei.ca/", "sourceLabel": "efficiencyPEI — Home Comfort", "confidenceLabel": "high" },
+    { "id": "pe-oil-to-heat-pump-2026", "programName": "Oil to Heat Pump Affordability (OHPA) — PEI", "provider": "Government of Canada", "category": "fuel-switch", "roomKinds": ["basement", "living-room"], "eligibleWorkTypes": ["heat-pump-installation", "oil-furnace-removal"], "rebateRange": { "min": 5000, "max": 10000 }, "url": "https://natural-resources.canada.ca/energy-efficiency/homes/oil-heat-pump-affordability-program/24374", "confidenceLabel": "high", "notes": ["Very relevant — PEI has high oil heating usage."] },
+    { "id": "greener-homes-federal-pe-2026", "programName": "Canada Greener Homes — Federal (PEI)", "provider": "NRCan", "category": "energy-efficiency", "eligibleWorkTypes": ["insulation-upgrade", "heat-pump-installation", "window-replacement"], "rebateRange": { "min": 125, "max": 5000 }, "requiresPreAudit": true, "requiresPostAudit": true, "url": "https://natural-resources.canada.ca/energy-efficiency/homes/canada-greener-homes-initiative/24831", "confidenceLabel": "high" }
+  ]
+}

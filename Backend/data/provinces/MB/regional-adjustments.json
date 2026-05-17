@@ -1,0 +1,9 @@
+{
+  "catalogVersion": 1, "profiles": [
+    { "id": "winnipeg-default", "region": "Winnipeg", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 1, "materialMultiplier": 1, "logisticsRisk": "standard" },
+    { "id": "winnipeg-condo-occupied", "region": "Winnipeg", "propertyType": "condo", "occupancyState": "occupied", "laborMultiplier": 1.06, "materialMultiplier": 1, "logisticsRisk": "elevated" },
+    { "id": "winnipeg-flood-zone", "region": "Winnipeg", "propertyType": "flood-zone", "occupancyState": "default", "laborMultiplier": 1.05, "materialMultiplier": 1.03, "logisticsRisk": "elevated", "notes": ["Red River flood zone — waterproofing/sump essential. Spring risk."] },
+    { "id": "brandon-default", "region": "Brandon", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 0.88, "materialMultiplier": 1.02, "logisticsRisk": "standard" },
+    { "id": "northern-mb-default", "region": "Northern Manitoba", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 1.10, "materialMultiplier": 1.18, "logisticsRisk": "high", "notes": ["Thompson, Churchill, The Pas: fly-in/drive-in communities with high shipping costs."] }
+  ]
+}

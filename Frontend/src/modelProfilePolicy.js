@@ -1,6 +1,6 @@
 export const DEFAULT_DEMO_SAFE_MODEL_PROFILE = "seedream";
 
-const AVAILABLE_MODEL_PROFILES = ["flux", "flux2", "seedream", "nano"];
+const AVAILABLE_MODEL_PROFILES = ["flux", "flux2", "seedream"];
 
 export function normalizeSelectedModelProfile(profileId) {
     const normalizedProfileId = String(profileId || "").trim().toLowerCase();
@@ -17,9 +17,11 @@ export function resolveDemoSafeModelProfile(profileId, fallbackProfile = DEFAULT
     const safeFallbackProfile = normalizedFallbackProfile === "nano"
         ? DEFAULT_DEMO_SAFE_MODEL_PROFILE
         : normalizedFallbackProfile;
-    const normalizedProfileId = normalizeSelectedModelProfile(profileId);
+    const rawProfileId = String(profileId || "").trim().toLowerCase();
 
-    return normalizedProfileId === "nano"
-        ? safeFallbackProfile
-        : normalizedProfileId;
+    if (rawProfileId === "nano") {
+        return safeFallbackProfile;
+    }
+
+    return normalizeSelectedModelProfile(profileId);
 }

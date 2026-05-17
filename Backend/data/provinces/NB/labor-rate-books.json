@@ -1,0 +1,14 @@
+{
+  "catalogVersion": 1, "activeBookId": "moncton-2025-2026-default",
+  "books": [{ "id": "moncton-2025-2026-default", "label": "Moncton 2025-2026 Default", "region": "Moncton", "currency": "CAD", "tradeRates": [
+    { "id": "nb-demolition-2025", "tradeId": "demolition", "level": "standard", "grossHourlyWage": 23, "payrollBurdenRate": 0.20, "vehicleToolBurdenPerHour": 7, "adminOverheadPerHour": 8, "loadedHourlyCost": 42.60, "billedHourlyRateRange": { "low": 50, "high": 72 } },
+    { "id": "nb-rough-carpentry-2025", "tradeId": "rough-carpentry", "level": "standard", "grossHourlyWage": 30, "payrollBurdenRate": 0.22, "vehicleToolBurdenPerHour": 9, "adminOverheadPerHour": 9, "loadedHourlyCost": 54.60, "billedHourlyRateRange": { "low": 65, "high": 95 } },
+    { "id": "nb-finish-carpentry-2025", "tradeId": "finish-carpentry", "level": "standard", "grossHourlyWage": 28, "payrollBurdenRate": 0.22, "vehicleToolBurdenPerHour": 8, "adminOverheadPerHour": 9, "loadedHourlyCost": 51.16, "billedHourlyRateRange": { "low": 60, "high": 90 } },
+    { "id": "nb-plumbing-2025", "tradeId": "plumbing", "level": "standard", "grossHourlyWage": 38, "payrollBurdenRate": 0.23, "vehicleToolBurdenPerHour": 11, "adminOverheadPerHour": 11, "loadedHourlyCost": 68.74, "billedHourlyRateRange": { "low": 80, "high": 115 } },
+    { "id": "nb-electrical-2025", "tradeId": "electrical", "level": "standard", "grossHourlyWage": 36, "payrollBurdenRate": 0.23, "vehicleToolBurdenPerHour": 10, "adminOverheadPerHour": 10, "loadedHourlyCost": 64.28, "billedHourlyRateRange": { "low": 75, "high": 110 } },
+    { "id": "nb-tiling-2025", "tradeId": "tiling", "level": "standard", "grossHourlyWage": 28, "payrollBurdenRate": 0.22, "vehicleToolBurdenPerHour": 8, "adminOverheadPerHour": 9, "loadedHourlyCost": 51.16, "billedHourlyRateRange": { "low": 60, "high": 85 } },
+    { "id": "nb-painting-2025", "tradeId": "painting", "level": "standard", "grossHourlyWage": 22, "payrollBurdenRate": 0.20, "vehicleToolBurdenPerHour": 6, "adminOverheadPerHour": 7, "loadedHourlyCost": 39.40, "billedHourlyRateRange": { "low": 45, "high": 65 } },
+    { "id": "nb-hvac-2025", "tradeId": "hvac", "level": "standard", "grossHourlyWage": 40, "payrollBurdenRate": 0.23, "vehicleToolBurdenPerHour": 12, "adminOverheadPerHour": 11, "loadedHourlyCost": 72.20, "billedHourlyRateRange": { "low": 85, "high": 120 } },
+    { "id": "nb-general-labor-2025", "tradeId": "general-labor", "level": "standard", "grossHourlyWage": 17, "payrollBurdenRate": 0.18, "vehicleToolBurdenPerHour": 5, "adminOverheadPerHour": 6, "loadedHourlyCost": 31.06, "billedHourlyRateRange": { "low": 35, "high": 50 } }
+  ]}]
+}

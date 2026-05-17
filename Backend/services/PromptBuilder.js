@@ -243,6 +243,53 @@ function getDominantBriefFieldLabels(roomKind) {
         };
     }
 
+    if (roomKind === "powder-room") {
+        return {
+            palette: "palette",
+            vanity: "vanity look",
+            floor: "floor look",
+            metalFinish: "metal finish"
+        };
+    }
+
+    if (roomKind === "bedroom") {
+        return {
+            palette: "palette",
+            floor: "floor look",
+            wall: "wall treatment",
+            closet: "closet look",
+            lighting: "lighting atmosphere"
+        };
+    }
+
+    if (roomKind === "living-room") {
+        return {
+            palette: "palette",
+            floor: "floor look",
+            wall: "wall treatment",
+            fireplace: "fireplace look",
+            storage: "built-in storage look",
+            lighting: "lighting hierarchy"
+        };
+    }
+
+    if (roomKind === "laundry") {
+        return {
+            palette: "palette",
+            cabinetry: "cabinet look",
+            floor: "floor look",
+            storage: "storage look"
+        };
+    }
+
+    if (roomKind === "mudroom") {
+        return {
+            palette: "palette",
+            floor: "floor look",
+            storage: "storage look"
+        };
+    }
+
     return {
         palette: "palette",
         cabinetry: "cabinet look",
@@ -271,7 +318,8 @@ function normalizeSelectedDesignOptions(designOptions, roomKind) {
         return {};
     }
 
-    const roomSelections = designOptions.kitchen || designOptions.bathroom
+    const hasNestedRoomKeys = designOptions.kitchen || designOptions.bathroom || designOptions[roomKind];
+    const roomSelections = hasNestedRoomKeys
         ? (designOptions[roomKind] || {})
         : designOptions;
 
@@ -527,9 +575,20 @@ function buildTrackedMaterialHintsSummary(trackedMaterialHints = []) {
     return `The client has selected specific real-world products for this renovation: ${lines.join("; ")}. Incorporate these material choices faithfully in the render — match the colors, textures, and style of the selected products as closely as possible.`;
 }
 
+const ROOM_CROSS_CONTAMINATION_EXCLUSIONS = {
+    kitchen: "Do not include any toilet, bathtub, shower, or bed.",
+    bathroom: "Do not include any kitchen cabinets, cooktop, stove, oven, refrigerator, or bed.",
+    "powder-room": "Do not include any shower, bathtub, kitchen cabinets, appliances, or bed.",
+    laundry: "Do not include any toilet, shower, cooktop, oven, or bed.",
+    mudroom: "Do not include any toilet, shower, cooktop, oven, washer, dryer, or bed.",
+    kitchenette: "Do not include any toilet, bathtub, shower, or bed.",
+    bedroom: "Do not include any toilet, bathtub, shower, cooktop, oven, or kitchen cabinets.",
+    "living-room": "Do not include any toilet, bathtub, shower, cooktop, oven, or kitchen cabinets."
+};
+
 function buildPromptFromPayload({ plan, designOptions, dominantDesignBrief = null, conceptDirection = null, roomType, roomKind, imageSize, referenceImage, trackedMaterialHints = [] }) {
     const pixelsPerFoot = plan.scale?.pixelsPerFoot || null;
-    const normalizedRoomKind = roomKind === "bathroom" ? "bathroom" : "kitchen";
+    const normalizedRoomKind = normalizeEstimateRoomKind(roomKind, "kitchen");
     const roomDefinition = getRoomPromptDefinition(normalizedRoomKind);
     const planSummary = [
         describeSegments(plan.walls, "wall", pixelsPerFoot),
@@ -550,11 +609,13 @@ function buildPromptFromPayload({ plan, designOptions, dominantDesignBrief = nul
         ? `A reference room photo is attached. Use its visible room proportions, opening positions, camera perspective and dimensional cues as guidance. ${referenceImage.note ? `Reference note: ${referenceImage.note}.` : ""}`
         : "No reference room photo was provided.";
     const trackedMaterialSummary = buildTrackedMaterialHintsSummary(trackedMaterialHints);
+    const crossContaminationExclusion = ROOM_CROSS_CONTAMINATION_EXCLUSIONS[normalizedRoomKind] || "";
 
     return [
         `Photorealistic ${roomType || `${roomDefinition.label} interior design`} render, ultra-detailed 4K architectural visualization.`,
         `Generate a ${roomDefinition.label} only.`,
         roomDefinition.focus,
+        crossContaminationExclusion,
         `Room plan data: ${planSummary}.`,
         summarizeRoomShape(plan),
         summarizeRoomBounds(plan),

@@ -20,7 +20,7 @@ describe("plannerVisualMode", () => {
         expect(schematic.showGrid).toBe(true);
         expect(schematic.showBaseboards).toBe(false);
         expect(schematic.showCeiling).toBe(false);
-        expect(presentation.showCeiling).toBe(false);
+        expect(presentation.showCeiling).toBe(true);
         expect(schematic.edgeOpacityMultiplier).toBeGreaterThan(presentation.edgeOpacityMultiplier);
         expect(schematic.fov).toBeGreaterThan(presentation.fov);
         expect(schematic.cutawayWallOpacity).toBeGreaterThan(presentation.cutawayWallOpacity);

@@ -1,0 +1,7 @@
+{
+  "catalogVersion": 1, "province": "NB", "entries": [
+    { "id": "nb-building-permit-2026", "category": "building-code", "severity": "high", "priority": 10, "title": "New Brunswick Building Code — building permit required", "summary": "NB uses the National Building Code with provincial amendments. Building permits required for structural, plumbing, electrical, or HVAC work.", "sourceUrl": "https://www2.gnb.ca/content/gnb/en/departments/public-safety/community-safety-and-compliance.html", "jurisdiction": "New Brunswick", "confidenceLabel": "high" },
+    { "id": "nb-electrical-permit-2026", "category": "electrical", "severity": "high", "priority": 15, "title": "NB electrical permit — licensed electrician required", "summary": "All electrical work must be performed by a licensed electrician. Permits issued by the NB Department of Public Safety.", "jurisdiction": "New Brunswick", "confidenceLabel": "high" },
+    { "id": "nb-no-contractor-licence-2026", "category": "contractor-licensing", "severity": "medium", "priority": 20, "title": "NB does not require a provincial contractor licence for renovation", "summary": "New Brunswick does not mandate a contractor licence for renovation. Verify WorkSafeNB coverage and insurance.", "sourceUrl": "https://www.worksafenb.ca/", "jurisdiction": "New Brunswick", "confidenceLabel": "high" }
+  ]
+}

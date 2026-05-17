@@ -133,6 +133,374 @@
       "notes": [
         "Province-wide fallback when the chantier is outside the current reviewed metro books but still inside Quebec."
       ]
+    },
+    {
+      "id": "gta-default",
+      "region": "Greater Toronto Area",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 1.12,
+      "materialMultiplier": 1.10,
+      "logisticsRisk": "standard",
+      "notes": [
+        "GTA labor rates are ~12% above Grand Montreal baseline. Plumbing $95-140/hr, electrical $90-130/hr, framing $95-135/hr.",
+        "Material costs ~10% above Montreal due to Ontario supplier premiums and demand pressure.",
+        "Ontario HST 13% — higher than QC TVQ+TPS (14.975%) but close after rebates.",
+        "Use when project region resolves to Toronto, Mississauga, Brampton, Vaughan, Markham, or surrounding GTA."
+      ]
+    },
+    {
+      "id": "gta-condo-occupied",
+      "region": "Greater Toronto Area",
+      "propertyType": "condo",
+      "occupancyState": "occupied",
+      "laborMultiplier": 1.22,
+      "materialMultiplier": 1.12,
+      "logisticsRisk": "elevated",
+      "notes": [
+        "GTA condo renovation: strata rules, elevator booking, and 8am-5pm work restrictions add significant coordination overhead.",
+        "Premium applies to condo projects in occupied buildings in the GTA."
+      ]
+    },
+    {
+      "id": "gta-house-vacant",
+      "region": "Greater Toronto Area",
+      "propertyType": "house",
+      "occupancyState": "vacant",
+      "laborMultiplier": 1.08,
+      "materialMultiplier": 1.10,
+      "logisticsRisk": "reduced",
+      "notes": [
+        "Vacant GTA house: lower coordination overhead, labor slightly above MTL baseline."
+      ]
+    },
+    {
+      "id": "ottawa-default",
+      "region": "Ottawa",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 1.06,
+      "materialMultiplier": 1.05,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Ottawa labor rates ~6% above Grand Montreal baseline. Federal government employment competition.",
+        "Mixed bilingual market with both QC and ON trade associations active.",
+        "Use when project resolves to Ottawa or surrounding National Capital Region."
+      ]
+    },
+    {
+      "id": "ontario-regional-default",
+      "region": "Ontario Regional",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 1.05,
+      "materialMultiplier": 1.04,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Province-wide Ontario fallback for cities outside GTA and Ottawa (Hamilton, London, Windsor, Kingston, etc.).",
+        "Rates moderately above Grand Montreal baseline reflecting Ontario wage structures."
+      ]
+    },
+    {
+      "id": "metro-vancouver-default",
+      "region": "Metro Vancouver",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 1.38,
+      "materialMultiplier": 1.25,
+      "logisticsRisk": "elevated",
+      "notes": [
+        "Metro Vancouver has the highest renovation labor costs in Canada outside remote areas.",
+        "Plumbing $120-165/hr, electrical $110-150/hr, framing $100-145/hr.",
+        "Material premiums from West Coast freight distances and high local demand.",
+        "Use when project resolves to Vancouver, Burnaby, Richmond, Surrey, North Shore, Coquitlam."
+      ]
+    },
+    {
+      "id": "metro-vancouver-condo-occupied",
+      "region": "Metro Vancouver",
+      "propertyType": "condo",
+      "occupancyState": "occupied",
+      "laborMultiplier": 1.50,
+      "materialMultiplier": 1.28,
+      "logisticsRisk": "high",
+      "notes": [
+        "Metro Vancouver condo renovation: strata approval process, heritage bylaws in some areas, extreme cost pressure.",
+        "Among the most expensive renovation contexts in Canada."
+      ]
+    },
+    {
+      "id": "victoria-bc-default",
+      "region": "Victoria BC",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 1.20,
+      "materialMultiplier": 1.15,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Victoria labor rates ~20% above Grand Montreal baseline. Below Metro Vancouver but above national average.",
+        "Island freight premium on materials. Heritage home renovation is a significant market segment.",
+        "Use when project resolves to Victoria, Saanich, Langford, Colwood, or Greater Victoria."
+      ]
+    },
+    {
+      "id": "interior-bc-default",
+      "region": "Interior BC",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 1.02,
+      "materialMultiplier": 1.06,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Kelowna, Kamloops, Prince George: rates near Grand Montreal baseline but materials slightly elevated due to transport.",
+        "Use when project resolves to Okanagan, Thompson-Nicola, or Northern BC regions."
+      ]
+    },
+    {
+      "id": "bc-regional-default",
+      "region": "BC Regional",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 1.10,
+      "materialMultiplier": 1.12,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Province-wide BC fallback for cities not explicitly mapped. Reflects moderate BC wage premium."
+      ]
+    },
+    {
+      "id": "calgary-default",
+      "region": "Calgary",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 1.22,
+      "materialMultiplier": 1.14,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Calgary labor rates ~22% above Grand Montreal baseline. Plumbing $100-140/hr, electrical $95-130/hr.",
+        "Strong basement development market. Oil sector employment competition for trades.",
+        "Use when project resolves to Calgary, Airdrie, Okotoks, Cochrane, or surrounding area."
+      ]
+    },
+    {
+      "id": "calgary-condo-occupied",
+      "region": "Calgary",
+      "propertyType": "condo",
+      "occupancyState": "occupied",
+      "laborMultiplier": 1.32,
+      "materialMultiplier": 1.16,
+      "logisticsRisk": "elevated",
+      "notes": [
+        "Calgary condo renovation: building management rules, elevator booking, floor protection add ~10% to labor.",
+        "Inner-city condo renovation market is active and competitive."
+      ]
+    },
+    {
+      "id": "edmonton-default",
+      "region": "Edmonton",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 1.15,
+      "materialMultiplier": 1.10,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Edmonton labor rates 3-7% below Calgary but still ~15% above Grand Montreal baseline.",
+        "Strong mature neighborhood renovation market. Aging housing stock (1960s-1980s) drives significant demand.",
+        "Use when project resolves to Edmonton, St. Albert, Sherwood Park, Spruce Grove, or Leduc."
+      ]
+    },
+    {
+      "id": "alberta-regional-default",
+      "region": "Alberta Regional",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 1.05,
+      "materialMultiplier": 1.05,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Province-wide AB fallback for cities outside Calgary and Edmonton (Red Deer, Lethbridge, Medicine Hat).",
+        "Central AB rates significantly below major cities due to lower oil sector competition."
+      ]
+    },
+    {
+      "id": "winnipeg-default",
+      "region": "Winnipeg",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 0.92,
+      "materialMultiplier": 0.90,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Winnipeg labor rates ~8% below Grand Montreal baseline. One of Canada's most affordable renovation markets.",
+        "Plumbing $88-125/hr, electrical $82-118/hr. Strong basement development and heritage home market.",
+        "Use when project resolves to Winnipeg or Greater Winnipeg area."
+      ]
+    },
+    {
+      "id": "manitoba-regional-default",
+      "region": "Manitoba Regional",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 0.87,
+      "materialMultiplier": 0.88,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Province-wide MB fallback for cities outside Winnipeg (Brandon, Thompson). Rates below Winnipeg."
+      ]
+    },
+    {
+      "id": "saskatoon-default",
+      "region": "Saskatoon",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 0.88,
+      "materialMultiplier": 0.88,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Saskatoon labor rates comparable to Winnipeg. Potash sector provides wage competition for trades.",
+        "Use when project resolves to Saskatoon or surrounding area."
+      ]
+    },
+    {
+      "id": "regina-default",
+      "region": "Regina",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 0.85,
+      "materialMultiplier": 0.87,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Regina labor rates slightly below Saskatoon. Government sector provides stable trade employment.",
+        "Use when project resolves to Regina or surrounding area."
+      ]
+    },
+    {
+      "id": "saskatchewan-regional-default",
+      "region": "Saskatchewan Regional",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 0.82,
+      "materialMultiplier": 0.86,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Province-wide SK fallback for cities outside Saskatoon and Regina. Below national average costs."
+      ]
+    },
+    {
+      "id": "halifax-default",
+      "region": "Halifax",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 0.92,
+      "materialMultiplier": 0.92,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Halifax labor rates ~8% below Grand Montreal baseline but above other Atlantic markets.",
+        "Aging housing stock and immigration-driven growth drive strong demand. Skilled trade supply is tight.",
+        "Use when project resolves to Halifax, Dartmouth, Bedford, or Greater Halifax."
+      ]
+    },
+    {
+      "id": "nova-scotia-regional-default",
+      "region": "Nova Scotia Regional",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 0.80,
+      "materialMultiplier": 0.85,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Province-wide NS fallback for cities outside Halifax (Cape Breton, South Shore, Valley). Significantly lower than Halifax."
+      ]
+    },
+    {
+      "id": "moncton-default",
+      "region": "Moncton",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 0.78,
+      "materialMultiplier": 0.83,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Moncton labor rates ~22% below Grand Montreal baseline. One of the most affordable markets in Atlantic Canada.",
+        "Use when project resolves to Moncton or Greater Moncton area."
+      ]
+    },
+    {
+      "id": "fredericton-default",
+      "region": "Fredericton",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 0.76,
+      "materialMultiplier": 0.82,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Fredericton labor rates among the lowest in Canada. Government and university employment anchors the market.",
+        "Use when project resolves to Fredericton or surrounding area."
+      ]
+    },
+    {
+      "id": "new-brunswick-regional-default",
+      "region": "New Brunswick Regional",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 0.74,
+      "materialMultiplier": 0.81,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Province-wide NB fallback for Saint John and other NB cities. Among the most affordable renovation markets in Canada."
+      ]
+    },
+    {
+      "id": "st-johns-nl-default",
+      "region": "St. John's NL",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 0.82,
+      "materialMultiplier": 0.87,
+      "logisticsRisk": "elevated",
+      "notes": [
+        "St. John's labor rates ~18% below Grand Montreal. Island freight premium on materials.",
+        "Offshore oil sector competes for skilled trades. Older housing stock (pre-1960) is common.",
+        "Use when project resolves to St. John's or the Avalon Peninsula."
+      ]
+    },
+    {
+      "id": "newfoundland-regional-default",
+      "region": "Newfoundland Regional",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 0.78,
+      "materialMultiplier": 0.85,
+      "logisticsRisk": "elevated",
+      "notes": [
+        "Province-wide NL fallback outside St. John's. Remote area freight premiums apply significantly."
+      ]
+    },
+    {
+      "id": "charlottetown-default",
+      "region": "Charlottetown",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 0.74,
+      "materialMultiplier": 0.81,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Charlottetown has the lowest renovation rates in Atlantic Canada. Island freight adds a slight material premium.",
+        "Tourism-driven renovation market. Heritage home renovation is significant.",
+        "Use when project resolves to Charlottetown or Greater PEI."
+      ]
+    },
+    {
+      "id": "pei-regional-default",
+      "region": "PEI Regional",
+      "propertyType": "default",
+      "occupancyState": "default",
+      "laborMultiplier": 0.72,
+      "materialMultiplier": 0.80,
+      "logisticsRisk": "standard",
+      "notes": [
+        "Province-wide PEI fallback. Smallest renovation market in Canada but active due to tourism and agriculture."
+      ]
     }
   ]
 }

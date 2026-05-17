@@ -424,7 +424,7 @@ describe("studio dossier", () => {
         expect(new Set(dossier.primaryProducts[0].alternateReferences.map((entry) => entry.supplierName)).size).toBeGreaterThanOrEqual(3);
     });
 
-    it("does not promote search or category lanes as primary recommended products", () => {
+    it("falls back to a search-style suggestion when only supplier search lanes are available", () => {
         const dossier = buildStudioRoomDossier({
             roomKind: "kitchen",
             materialBoard: [
@@ -473,7 +473,9 @@ describe("studio dossier", () => {
             language: "fr"
         });
 
-        expect(dossier.primaryProducts).toHaveLength(0);
+        expect(dossier.primaryProducts).toHaveLength(1);
+        expect(dossier.primaryProducts[0].categoryName).toBe("Comptoirs");
+        expect(dossier.primaryProducts[0].href).toBeTruthy();
     });
 
     it("flags missing measurement and merchant proof gaps when confidence is weak", () => {

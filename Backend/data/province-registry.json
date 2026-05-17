@@ -1,0 +1,342 @@
+{
+  "catalogVersion": 1,
+  "datasetLabel": "Canadian province registry for pan-Canadian renovation intelligence",
+  "lastUpdated": "2026-04-19",
+  "provinces": {
+    "QC": {
+      "code": "QC",
+      "name": { "en": "Quebec", "fr": "Québec" },
+      "taxModel": {
+        "type": "GST+QST",
+        "gstRate": 5.0,
+        "pstRate": 9.975,
+        "pstLabel": { "en": "QST", "fr": "TVQ" },
+        "combinedRate": 14.975
+      },
+      "contractorRegistry": {
+        "name": "RBQ",
+        "fullName": { "en": "Régie du bâtiment du Québec", "fr": "Régie du bâtiment du Québec" },
+        "verificationUrl": "https://www.rbq.gouv.qc.ca/services-en-ligne/licence/verification-dune-licence/",
+        "websiteUrl": "https://www.rbq.gouv.qc.ca/",
+        "licenseRequired": true,
+        "licenseFormat": "0000-0000-00",
+        "exemptionThreshold": 0,
+        "exemptionNote": { "en": "License required for all regulated work. Some minor owner-occupied repairs exempt.", "fr": "Licence requise pour tout travail réglementé. Certaines réparations mineures par le propriétaire occupant exemptées." }
+      },
+      "buildingCode": {
+        "name": { "en": "Quebec Construction Code (CCQ)", "fr": "Code de construction du Québec (CCQ)" },
+        "authority": "RBQ",
+        "baseCode": "National Building Code 2015 (adapted)",
+        "referenceUrl": "https://www.rbq.gouv.qc.ca/lois-reglements-et-codes/code-de-construction-du-quebec/"
+      },
+      "postalPrefixes": ["G", "H", "J"],
+      "majorCities": ["Montréal", "Québec", "Laval", "Gatineau", "Longueuil", "Sherbrooke", "Lévis", "Trois-Rivières", "Saguenay", "Drummondville"],
+      "defaultRegion": "Grand Montreal",
+      "defaultCity": "Montreal",
+      "currency": "CAD",
+      "retailers": ["Home Depot", "RONA", "BMR", "Patrick Morin", "Canac", "Réno-Dépôt"]
+    },
+    "ON": {
+      "code": "ON",
+      "name": { "en": "Ontario", "fr": "Ontario" },
+      "taxModel": {
+        "type": "HST",
+        "hstRate": 13.0,
+        "combinedRate": 13.0
+      },
+      "contractorRegistry": {
+        "name": "HCRA",
+        "fullName": { "en": "Home Construction Regulatory Authority", "fr": "Office de réglementation de la construction des logements" },
+        "verificationUrl": "https://obd.hcraontario.ca/",
+        "websiteUrl": "https://www.hcraontario.ca/",
+        "licenseRequired": true,
+        "licenseFormat": "B00000",
+        "exemptionThreshold": 0,
+        "exemptionNote": { "en": "New home builders and vendors must be licensed. Renovation contractors are not yet required to hold an HCRA license but must follow the Consumer Protection Act.", "fr": "Les constructeurs et vendeurs de maisons neuves doivent être licenciés. Les entrepreneurs en rénovation ne sont pas encore tenus d'avoir une licence HCRA mais doivent respecter la Loi sur la protection du consommateur." }
+      },
+      "buildingCode": {
+        "name": { "en": "Ontario Building Code (OBC)", "fr": "Code du bâtiment de l'Ontario (OBC)" },
+        "authority": "Ministry of Municipal Affairs and Housing",
+        "baseCode": "Ontario Building Code O. Reg. 332/12",
+        "referenceUrl": "https://www.ontario.ca/laws/regulation/120332"
+      },
+      "electricalAuthority": {
+        "name": "ESA",
+        "fullName": { "en": "Electrical Safety Authority", "fr": "Office de la sécurité des installations électriques" },
+        "websiteUrl": "https://esasafe.com/",
+        "permitRequired": true
+      },
+      "gasAuthority": {
+        "name": "TSSA",
+        "fullName": { "en": "Technical Standards and Safety Authority", "fr": "Office des normes techniques et de la sécurité" },
+        "websiteUrl": "https://www.tssa.org/"
+      },
+      "postalPrefixes": ["K", "L", "M", "N", "P"],
+      "majorCities": ["Toronto", "Ottawa", "Mississauga", "Brampton", "Hamilton", "London", "Markham", "Vaughan", "Kitchener", "Windsor"],
+      "defaultRegion": "Greater Toronto Area",
+      "defaultCity": "Toronto",
+      "currency": "CAD",
+      "retailers": ["Home Depot", "Lowe's", "RONA", "Home Hardware", "Tile Town", "Floor & Decor"]
+    },
+    "BC": {
+      "code": "BC",
+      "name": { "en": "British Columbia", "fr": "Colombie-Britannique" },
+      "taxModel": {
+        "type": "GST+PST",
+        "gstRate": 5.0,
+        "pstRate": 7.0,
+        "pstLabel": { "en": "PST", "fr": "TVP" },
+        "combinedRate": 12.0
+      },
+      "contractorRegistry": {
+        "name": "BC Housing",
+        "fullName": { "en": "BC Housing — Licensed Residential Builder", "fr": "BC Housing — Constructeur résidentiel licencié" },
+        "verificationUrl": "https://www.bchousing.org/licensing-consumer-services/builder-licensing/find-a-licensed-builder",
+        "websiteUrl": "https://www.bchousing.org/",
+        "licenseRequired": true,
+        "licenseFormat": "numeric",
+        "exemptionThreshold": 0,
+        "exemptionNote": { "en": "Licensed builders required for new construction. Renovation-only contractors not yet formally regulated at provincial level but must comply with the Homeowner Protection Act.", "fr": "Constructeurs licenciés requis pour la construction neuve. Les entrepreneurs en rénovation ne sont pas encore formellement réglementés au niveau provincial mais doivent se conformer au Homeowner Protection Act." }
+      },
+      "buildingCode": {
+        "name": { "en": "BC Building Code (BCBC)", "fr": "Code du bâtiment de la C.-B. (BCBC)" },
+        "authority": "Office of Housing and Construction Standards",
+        "baseCode": "BC Building Code 2024",
+        "referenceUrl": "https://www.bccodes.ca/"
+      },
+      "postalPrefixes": ["V"],
+      "majorCities": ["Vancouver", "Surrey", "Burnaby", "Richmond", "Kelowna", "Victoria", "Coquitlam", "Langley", "Abbotsford", "Nanaimo"],
+      "defaultRegion": "Metro Vancouver",
+      "defaultCity": "Vancouver",
+      "currency": "CAD",
+      "retailers": ["Home Depot", "Lowe's", "RONA", "Home Hardware", "Slegg Building Materials"]
+    },
+    "AB": {
+      "code": "AB",
+      "name": { "en": "Alberta", "fr": "Alberta" },
+      "taxModel": {
+        "type": "GST-only",
+        "gstRate": 5.0,
+        "combinedRate": 5.0
+      },
+      "contractorRegistry": {
+        "name": "Municipal",
+        "fullName": { "en": "No provincial contractor license — municipal business licenses apply", "fr": "Pas de licence provinciale d'entrepreneur — licences commerciales municipales s'appliquent" },
+        "verificationUrl": "",
+        "websiteUrl": "",
+        "licenseRequired": false,
+        "licenseFormat": "",
+        "exemptionThreshold": 0,
+        "exemptionNote": { "en": "Alberta has no provincial contractor licensing. Municipalities issue business licenses. The Alberta New Home Warranty Program covers new builds only.", "fr": "L'Alberta n'a pas de licence provinciale d'entrepreneur. Les municipalités émettent des licences commerciales. Le Alberta New Home Warranty Program couvre seulement les constructions neuves." }
+      },
+      "safetyAuthority": {
+        "name": "Safety Codes Council",
+        "fullName": { "en": "Alberta Safety Codes Council", "fr": "Conseil des codes de sécurité de l'Alberta" },
+        "websiteUrl": "https://www.safetycodes.ab.ca/",
+        "permitRequired": true
+      },
+      "buildingCode": {
+        "name": { "en": "Alberta Building Code (ABC)", "fr": "Code du bâtiment de l'Alberta (ABC)" },
+        "authority": "Alberta Municipal Affairs — Safety Services",
+        "baseCode": "National Building Code 2019 (Alberta edition)",
+        "referenceUrl": "https://www.alberta.ca/building-codes-and-standards"
+      },
+      "postalPrefixes": ["T"],
+      "majorCities": ["Calgary", "Edmonton", "Red Deer", "Lethbridge", "St. Albert", "Medicine Hat", "Grande Prairie", "Airdrie", "Spruce Grove", "Leduc"],
+      "defaultRegion": "Calgary Region",
+      "defaultCity": "Calgary",
+      "currency": "CAD",
+      "retailers": ["Home Depot", "Lowe's", "RONA", "Home Hardware", "Windsor Plywood"]
+    },
+    "NS": {
+      "code": "NS",
+      "name": { "en": "Nova Scotia", "fr": "Nouvelle-Écosse" },
+      "taxModel": {
+        "type": "HST",
+        "hstRate": 15.0,
+        "combinedRate": 15.0
+      },
+      "contractorRegistry": {
+        "name": "Registry of Joint Stock Companies",
+        "fullName": { "en": "Nova Scotia Registry of Joint Stock Companies — Business registration", "fr": "Registre des compagnies de la Nouvelle-Écosse — Enregistrement commercial" },
+        "verificationUrl": "https://rjsc.novascotia.ca/",
+        "websiteUrl": "https://beta.novascotia.ca/",
+        "licenseRequired": false,
+        "licenseFormat": "",
+        "exemptionThreshold": 0,
+        "exemptionNote": { "en": "No provincial contractor license required. Electrical and plumbing trades require certification under the Apprenticeship and Trades Qualifications Act.", "fr": "Aucune licence provinciale d'entrepreneur requise. Les métiers d'électricité et de plomberie exigent une certification en vertu de la loi sur l'apprentissage." }
+      },
+      "buildingCode": {
+        "name": { "en": "Nova Scotia Building Code (NSBC)", "fr": "Code du bâtiment de la Nouvelle-Écosse" },
+        "authority": "Nova Scotia Department of Municipal Affairs and Housing",
+        "baseCode": "National Building Code 2015 (adopted)",
+        "referenceUrl": "https://beta.novascotia.ca/programs-and-services/building-code-compliance"
+      },
+      "postalPrefixes": ["B"],
+      "majorCities": ["Halifax", "Dartmouth", "Sydney", "Truro", "New Glasgow", "Bridgewater"],
+      "defaultRegion": "Halifax Region",
+      "defaultCity": "Halifax",
+      "currency": "CAD",
+      "retailers": ["Home Depot", "Kent Building Supplies", "Home Hardware", "RONA"]
+    },
+    "NB": {
+      "code": "NB",
+      "name": { "en": "New Brunswick", "fr": "Nouveau-Brunswick" },
+      "taxModel": {
+        "type": "HST",
+        "hstRate": 15.0,
+        "combinedRate": 15.0
+      },
+      "contractorRegistry": {
+        "name": "Service New Brunswick",
+        "fullName": { "en": "Service New Brunswick — Business registration", "fr": "Service Nouveau-Brunswick — Enregistrement commercial" },
+        "verificationUrl": "https://www.pxw1.snb.ca/",
+        "websiteUrl": "https://www2.gnb.ca/",
+        "licenseRequired": false,
+        "licenseFormat": "",
+        "exemptionThreshold": 0,
+        "exemptionNote": { "en": "No provincial contractor license required. Electrical and plumbing work requires a certified tradesperson.", "fr": "Aucune licence provinciale d'entrepreneur requise. Les travaux d'électricité et de plomberie exigent un compagnon certifié." }
+      },
+      "buildingCode": {
+        "name": { "en": "National Building Code (as adopted by NB)", "fr": "Code national du bâtiment (tel qu'adopté par le N.-B.)" },
+        "authority": "Department of Public Safety",
+        "baseCode": "National Building Code 2015",
+        "referenceUrl": "https://www2.gnb.ca/content/gnb/en/departments/public-safety/building-inspection.html"
+      },
+      "postalPrefixes": ["E"],
+      "majorCities": ["Moncton", "Saint John", "Fredericton", "Dieppe", "Miramichi", "Bathurst"],
+      "defaultRegion": "Greater Moncton",
+      "defaultCity": "Moncton",
+      "currency": "CAD",
+      "retailers": ["Home Depot", "Kent Building Supplies", "Home Hardware", "RONA"]
+    },
+    "MB": {
+      "code": "MB",
+      "name": { "en": "Manitoba", "fr": "Manitoba" },
+      "taxModel": {
+        "type": "GST+PST",
+        "gstRate": 5.0,
+        "pstRate": 7.0,
+        "pstLabel": { "en": "RST", "fr": "TVD" },
+        "combinedRate": 12.0
+      },
+      "contractorRegistry": {
+        "name": "Manitoba Consumer Protection Office",
+        "fullName": { "en": "Manitoba Consumer Protection Office — Home Builders' Licensing", "fr": "Bureau de la protection du consommateur du Manitoba — Licence de constructeurs d'habitations" },
+        "verificationUrl": "https://www.gov.mb.ca/cca/cpo/home_builders.html",
+        "websiteUrl": "https://www.gov.mb.ca/cca/cpo/",
+        "licenseRequired": true,
+        "licenseFormat": "",
+        "exemptionThreshold": 0,
+        "exemptionNote": { "en": "Home builders must be registered. Renovation contractors over $7,500 must comply with consumer protection rules. Plumbing and electrical trades require licensing.", "fr": "Les constructeurs doivent être enregistrés. Les entrepreneurs en rénovation de plus de 7 500 $ doivent se conformer aux règles de protection du consommateur." }
+      },
+      "buildingCode": {
+        "name": { "en": "Manitoba Building Code", "fr": "Code du bâtiment du Manitoba" },
+        "authority": "Office of the Fire Commissioner",
+        "baseCode": "National Building Code 2015 (Manitoba amendments)",
+        "referenceUrl": "https://www.gov.mb.ca/ofc/building/index.html"
+      },
+      "postalPrefixes": ["R"],
+      "majorCities": ["Winnipeg", "Brandon", "Steinbach", "Thompson", "Portage la Prairie", "Selkirk"],
+      "defaultRegion": "Greater Winnipeg",
+      "defaultCity": "Winnipeg",
+      "currency": "CAD",
+      "retailers": ["Home Depot", "Lowe's", "Home Hardware", "RONA"]
+    },
+    "SK": {
+      "code": "SK",
+      "name": { "en": "Saskatchewan", "fr": "Saskatchewan" },
+      "taxModel": {
+        "type": "GST+PST",
+        "gstRate": 5.0,
+        "pstRate": 6.0,
+        "pstLabel": { "en": "PST", "fr": "TVP" },
+        "combinedRate": 11.0
+      },
+      "contractorRegistry": {
+        "name": "New Home Warranty Program",
+        "fullName": { "en": "Saskatchewan New Home Warranty Program", "fr": "Programme de garantie des maisons neuves de la Saskatchewan" },
+        "verificationUrl": "https://www.nhwp.org/",
+        "websiteUrl": "https://www.nhwp.org/",
+        "licenseRequired": false,
+        "licenseFormat": "",
+        "exemptionThreshold": 0,
+        "exemptionNote": { "en": "No provincial renovation contractor license. New home builders must be enrolled in the NHWP. Trades (electrical, plumbing, gas) require certification.", "fr": "Aucune licence provinciale pour les entrepreneurs en rénovation. Les constructeurs de maisons neuves doivent être inscrits au NHWP. Les métiers réglementés exigent une certification." }
+      },
+      "buildingCode": {
+        "name": { "en": "National Building Code (as adopted by SK)", "fr": "Code national du bâtiment (tel qu'adopté par la SK)" },
+        "authority": "Saskatchewan Building Standards",
+        "baseCode": "National Building Code 2015",
+        "referenceUrl": "https://www.saskatchewan.ca/business/housing-development-construction-and-property/building-standards"
+      },
+      "postalPrefixes": ["S"],
+      "majorCities": ["Saskatoon", "Regina", "Prince Albert", "Moose Jaw", "Swift Current", "Yorkton"],
+      "defaultRegion": "Saskatoon Region",
+      "defaultCity": "Saskatoon",
+      "currency": "CAD",
+      "retailers": ["Home Depot", "Lowe's", "Home Hardware", "RONA"]
+    },
+    "PE": {
+      "code": "PE",
+      "name": { "en": "Prince Edward Island", "fr": "Île-du-Prince-Édouard" },
+      "taxModel": {
+        "type": "HST",
+        "hstRate": 15.0,
+        "combinedRate": 15.0
+      },
+      "contractorRegistry": {
+        "name": "None",
+        "fullName": { "en": "No provincial contractor licensing body", "fr": "Aucun organisme provincial de licence d'entrepreneur" },
+        "verificationUrl": "",
+        "websiteUrl": "",
+        "licenseRequired": false,
+        "licenseFormat": "",
+        "exemptionThreshold": 0,
+        "exemptionNote": { "en": "No provincial contractor license. Electrical and plumbing trades require certification from the PEI Apprenticeship Board.", "fr": "Aucune licence provinciale. Les métiers d'électricité et de plomberie exigent la certification du Bureau d'apprentissage de l'Î.-P.-É." }
+      },
+      "buildingCode": {
+        "name": { "en": "National Building Code (as adopted by PEI)", "fr": "Code national du bâtiment (tel qu'adopté par l'Î.-P.-É.)" },
+        "authority": "Department of Housing, Land and Communities",
+        "baseCode": "National Building Code 2015",
+        "referenceUrl": "https://www.princeedwardisland.ca/en/topic/building-codes"
+      },
+      "postalPrefixes": ["C"],
+      "majorCities": ["Charlottetown", "Summerside", "Stratford", "Cornwall", "Montague"],
+      "defaultRegion": "Charlottetown Region",
+      "defaultCity": "Charlottetown",
+      "currency": "CAD",
+      "retailers": ["Home Depot", "Kent Building Supplies", "Home Hardware"]
+    },
+    "NL": {
+      "code": "NL",
+      "name": { "en": "Newfoundland and Labrador", "fr": "Terre-Neuve-et-Labrador" },
+      "taxModel": {
+        "type": "HST",
+        "hstRate": 15.0,
+        "combinedRate": 15.0
+      },
+      "contractorRegistry": {
+        "name": "Service NL",
+        "fullName": { "en": "Service NL — Building Accessibility Division", "fr": "Service T.-N.-L. — Division de l'accessibilité des bâtiments" },
+        "verificationUrl": "",
+        "websiteUrl": "https://www.gov.nl.ca/dgsnl/",
+        "licenseRequired": false,
+        "licenseFormat": "",
+        "exemptionThreshold": 0,
+        "exemptionNote": { "en": "No provincial general contractor license. Electrical and plumbing trades require journeyperson certification.", "fr": "Aucune licence provinciale d'entrepreneur général. Les métiers d'électricité et de plomberie exigent la certification de compagnon." }
+      },
+      "buildingCode": {
+        "name": { "en": "National Building Code (as adopted by NL)", "fr": "Code national du bâtiment (tel qu'adopté par T.-N.-L.)" },
+        "authority": "Department of Digital Government and Service NL",
+        "baseCode": "National Building Code 2015",
+        "referenceUrl": "https://www.gov.nl.ca/dgsnl/building-accessibility/"
+      },
+      "postalPrefixes": ["A"],
+      "majorCities": ["St. John's", "Mount Pearl", "Corner Brook", "Conception Bay South", "Grand Falls-Windsor"],
+      "defaultRegion": "St. John's Region",
+      "defaultCity": "St. John's",
+      "currency": "CAD",
+      "retailers": ["Home Depot", "Kent Building Supplies", "Home Hardware"]
+    }
+  }
+}

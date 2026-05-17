@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Restaurer la soumission Marg salle de bain</title>
+<style>
+  body { font-family: system-ui, sans-serif; padding: 30px; max-width: 720px; margin: auto; background: #0f172a; color: #e2e8f0; }
+  h1 { color: #fbbf24; }
+  button { background: linear-gradient(135deg,#22c55e,#16a34a); color: white; border: none; padding: 14px 28px; border-radius: 10px; font-size: 16px; cursor: pointer; font-weight: 600; }
+  button:hover { filter: brightness(1.1); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .ok { color: #4ade80; }
+  .err { color: #f87171; }
+  pre { background: #1e293b; padding: 12px; border-radius: 8px; overflow: auto; max-height: 240px; font-size: 12px; }
+  .info { background: #1e293b; padding: 14px; border-radius: 8px; margin: 16px 0; }
+</style>
+</head>
+<body>
+<h1>Restaurer « Marg salle de bain »</h1>
+<p>Ce bouton va recopier ta dernière sauvegarde cloud (4 mai 2026) dans la mémoire locale du navigateur sous toutes les variantes de clé possibles. Ensuite tu rouvres l'app et la soumission sera là.</p>
+<div class="info" id="status">Chargement du brouillon…</div>
+<button id="restore" disabled>Restaurer maintenant</button>
+<button id="goto" style="margin-left:12px;background:linear-gradient(135deg,#3b82f6,#2563eb)">Aller à l'app</button>
+<h3>Aperçu</h3>
+<pre id="preview"></pre>
+
+<script>
+const status = document.getElementById('status');
+const restoreBtn = document.getElementById('restore');
+const previewEl = document.getElementById('preview');
+const gotoBtn = document.getElementById('goto');
+
+let draft = null;
+
+(async () => {
+    try {
+        const r = await fetch('./marg-draft-extract.json');
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        draft = await r.json();
+        status.innerHTML = '<span class="ok">✓ Brouillon chargé</span> — Client : <b>' + (draft.clientName || '—') + '</b> · Soumission n° <b>' + (draft.quoteNumber || '—') + '</b><br>Postes : ' + (draft.lines?.labor?.length || 0) + ' main-d\'œuvre · ' + (draft.lines?.material?.length || 0) + ' matériaux · ' + (draft.lines?.misc?.length || 0) + ' divers';
+        previewEl.textContent = JSON.stringify({
+            clientName: draft.clientName,
+            quoteNumber: draft.quoteNumber,
+            dateIssued: draft.dateIssued,
+            projectAddress: draft.projectAddress,
+            workDescription: (draft.workDescription || '').slice(0, 200) + '…',
+            laborSample: (draft.lines?.labor || []).slice(0, 2),
+            materialSample: (draft.lines?.material || []).slice(0, 2)
+        }, null, 2);
+        restoreBtn.disabled = false;
+    } catch (e) {
+        status.innerHTML = '<span class="err">Erreur : ' + e.message + '</span>';
+    }
+})();
+
+restoreBtn.addEventListener('click', () => {
+    if (!draft) return;
+    const value = JSON.stringify(draft);
+    // Try multiple key variants — the actual key depends on how the project
+    // is identified in your current session.
+    const projectVariants = [
+        'Marg salle de bain',
+        'marg-salle-de-bain',
+        'project:11ed52e3-a07e-4b26-ac8d-5d2ff7d337b0:projet-renovaction-studio:moqakrpq5h52',
+        'projet-renovaction-studio:moqakrpq5h52'
+    ];
+    const roomVariants = ['bathroom', 'salle-de-bain', 'salle_de_bain'];
+    const written = [];
+    for (const p of projectVariants) {
+        for (const r of roomVariants) {
+            const key = `desiagn-submission-draft::${p}::${r}`;
+            try {
+                localStorage.setItem(key, value);
+                written.push(key);
+            } catch (e) {
+                console.warn('Could not write', key, e.message);
+            }
+        }
+    }
+    status.innerHTML = '<span class="ok">✓ Restauré sous ' + written.length + ' clés</span><br><small>' + written.map(k => '• ' + k).join('<br>') + '</small><br><br>Maintenant : recharge l\'app et ouvre le projet « Marg salle de bain », puis clique le bouton ⟲ vert <b>Récupérer brouillon</b> dans la barre d\'outils — choisis l\'entrée la plus grosse.';
+});
+
+gotoBtn.addEventListener('click', () => {
+    window.location.href = '/';
+});
+</script>
+</body>
+</html>

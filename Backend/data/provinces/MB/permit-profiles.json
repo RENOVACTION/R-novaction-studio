@@ -1,0 +1,6 @@
+{
+  "catalogVersion": 1, "province": "MB", "entries": [
+    { "id": "mb-winnipeg-permit-2026", "municipality": "City of Winnipeg", "populationServed": 750000, "permitTrigger": "Structural alterations, plumbing/electrical/HVAC changes, additions. Cosmetic work exempt. Basement development requires permit.", "baseFeeFormula": "$60 base + $10 per $1,000 construction value", "typicalRanges": { "bathroomReno": "$100-280", "kitchenReno": "$150-420", "basementFinish": "$200-500" }, "inspectionProtocol": "Framing, plumbing rough-in, electrical rough-in, insulation, final", "sourceUrl": "https://winnipeg.ca/ppd/permits.stm", "confidenceLabel": "high" },
+    { "id": "mb-brandon-permit-2026", "municipality": "City of Brandon", "populationServed": 50000, "permitTrigger": "Structural, plumbing, electrical, HVAC.", "baseFeeFormula": "$40 base + $8 per $1,000 construction value", "typicalRanges": { "bathroomReno": "$80-200", "kitchenReno": "$120-320" }, "inspectionProtocol": "Framing, rough-in, final", "confidenceLabel": "medium" }
+  ]
+}

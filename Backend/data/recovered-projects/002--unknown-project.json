@@ -1,0 +1,90 @@
+{
+  "roomKind": "kitchen",
+  "pricingTier": "milieu",
+  "presetName": "",
+  "roomSelections": {
+    "Styles": "Moderne",
+    "Palettes": "Aucune palette",
+    "Armoires": "MDF laqué",
+    "Comptoirs": "Quartz blanc veiné",
+    "Dosserets": "Métro blanc",
+    "Poignées": "Noir mat",
+    "Éclairage": [],
+    "Configurations": "En L",
+    "Réfrigérateur": "Standard",
+    "Cuisinière / Plaque": "Électrique",
+    "Hotte": "Murale",
+    "Lave-vaisselle": "Standard",
+    "Micro-ondes": "Comptoir",
+    "Évier": "Simple",
+    "Robinetterie": "Noir mat"
+  },
+  "plan": {
+    "scale": {
+      "pixelsPerFoot": 20,
+      "gridSizePixels": 10
+    },
+    "walls": [
+      {
+        "id": 1,
+        "type": "wall",
+        "x1": 350,
+        "y1": 200,
+        "x2": 450,
+        "y2": 200,
+        "lengthFeet": 5
+      },
+      {
+        "id": 2,
+        "type": "wall",
+        "x1": 450,
+        "y1": 200,
+        "x2": 450,
+        "y2": 400,
+        "lengthFeet": 10
+      },
+      {
+        "id": 3,
+        "type": "wall",
+        "x1": 450,
+        "y1": 400,
+        "x2": 350,
+        "y2": 400,
+        "lengthFeet": 5
+      },
+      {
+        "id": 4,
+        "type": "wall",
+        "x1": 350,
+        "y1": 400,
+        "x2": 350,
+        "y2": 200,
+        "lengthFeet": 10
+      }
+    ],
+    "doors": [
+      {
+        "id": 5,
+        "type": "door",
+        "x1": 350,
+        "y1": 400,
+        "x2": 350,
+        "y2": 360,
+        "lengthFeet": 2,
+        "hingeSide": "left",
+        "swingDirection": "inward"
+      }
+    ],
+    "windows": [
+      {
+        "id": 6,
+        "type": "window",
+        "x1": 380,
+        "y1": 200,
+        "x2": 420,
+        "y2": 200,
+        "lengthFeet": 2
+      }
+    ]
+  }
+}

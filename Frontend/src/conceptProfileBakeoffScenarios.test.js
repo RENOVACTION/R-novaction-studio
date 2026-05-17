@@ -9,9 +9,9 @@ import {
 } from "./conceptProfileBakeoffScenarios.js";
 
 describe("conceptProfileBakeoffScenarios", () => {
-    it("lists the controlled kitchen and bathroom scenario matrix", () => {
-        expect(listConceptProfileBakeoffScenarios("fr")).toHaveLength(6);
-        expect(listConceptProfileBakeoffScenarios("fr").map((entry) => entry.id)).toEqual([
+    it("lists the controlled scenario matrix across all supported room kinds", () => {
+        expect(listConceptProfileBakeoffScenarios("fr")).toHaveLength(24);
+        expect(listConceptProfileBakeoffScenarios("fr").map((entry) => entry.id).slice(0, 6)).toEqual([
             "kitchen:budget-friendly",
             "kitchen:balanced",
             "kitchen:premium",
@@ -23,7 +23,8 @@ describe("conceptProfileBakeoffScenarios", () => {
 
     it("normalizes only supported room kinds and concept directions", () => {
         expect(buildConceptProfileBakeoffScenarioId("Kitchen", "balanced")).toBe("kitchen:balanced");
-        expect(buildConceptProfileBakeoffScenarioId("laundry", "balanced")).toBe("");
+        expect(buildConceptProfileBakeoffScenarioId("garage", "balanced")).toBe("");
+        expect(buildConceptProfileBakeoffScenarioId("laundry", "balanced")).toBe("laundry:balanced");
         expect(resolveConceptProfileBakeoffScenario("bathroom", "premium", "en")).toMatchObject({
             id: "bathroom:premium",
             label: "Bathroom · Premium"

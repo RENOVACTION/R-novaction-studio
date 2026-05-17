@@ -1,0 +1,59 @@
+{
+  "catalogVersion": 1,
+  "province": "NS",
+  "entries": [
+    { "id": "ns-macro-2025", "entryKind": "macro", "label": "Nova Scotia — Provincial renovation market overview 2025", "summary": "Nova Scotia's renovation market is centered on Halifax. Aging housing stock (many pre-1960 homes) drives strong demand for essential renovation and energy efficiency upgrades. The oil-to-heat-pump transition is a major driver. Labor is tight in skilled trades.", "regions": ["Halifax", "Cape Breton", "South Shore", "Annapolis Valley"], "marketTempo": "moderate", "laborPressure": "high", "materialPressure": "moderate", "dominantCostDrivers": ["Aging housing stock", "Oil heating displacement", "Immigration-driven population growth in Halifax", "Limited skilled trades pool"], "confidenceLabel": "high" },
+    { "id": "ns-halifax-2025", "entryKind": "regional", "label": "Halifax renovation market profile", "summary": "Halifax is Nova Scotia's dominant market. Average kitchen: $30,000-55,000. Average bathroom: $15,000-35,000. Growing population and tight housing market drive renovation demand. Older homes (pre-1960) often need significant structural and energy work.", "regions": ["Halifax"], "cities": ["Halifax", "Dartmouth", "Bedford", "Lower Sackville"], "marketTempo": "moderate-to-strong", "laborPressure": "high", "materialPressure": "moderate", "dominantCostDrivers": ["Population growth", "Aging housing stock", "Energy efficiency upgrades", "Heritage home renovation in South End and North End"], "confidenceLabel": "high" },
+    { "id": "ns-cape-breton-2025", "entryKind": "regional", "label": "Cape Breton renovation market profile", "summary": "Cape Breton has lower renovation costs than Halifax but a smaller contractor pool. Material delivery adds a slight premium. Many homes need essential repairs.", "regions": ["Cape Breton"], "cities": ["Sydney", "Glace Bay"], "marketTempo": "moderate-to-low", "laborPressure": "moderate", "materialPressure": "moderate", "dominantCostDrivers": ["Aging housing stock", "Limited contractor pool", "Economic transition"], "confidenceLabel": "medium" }
+  ],
+  "renovationCostRanges": {
+    "dataLabel": "Nova Scotia renovation cost ranges 2025-2026 — all-in project totals, CAD, taxes excluded",
+    "rightsStatus": "internal-use",
+    "reviewStatus": "approved",
+    "notes": "Halifax as primary reference. Cape Breton ~15% lower. Annapolis Valley ~10% lower. Skilled trades are tight — book well in advance. HST 15%.",
+    "roomKinds": {
+      "kitchen": {
+        "description": "Full kitchen renovation including all trades.",
+        "tiers": {
+          "budget": { "low": 18000, "high": 30000, "sqftLow": 78, "sqftHigh": 130, "assumptions": "Cosmetic update: stock cabinets, laminate countertop, LVP flooring, paint, fixtures. No layout changes." },
+          "standard": { "low": 32000, "high": 55000, "sqftLow": 139, "sqftHigh": 239, "assumptions": "Full gut: semi-custom cabinets, quartz countertop, tile backsplash, LVP or hardwood flooring. Licensed trades." },
+          "premium": { "low": 58000, "high": 90000, "sqftLow": 252, "sqftHigh": 391, "assumptions": "High-end: custom cabinetry, stone countertops, premium appliances, hardwood flooring, pot lighting." },
+          "luxury": { "low": 98000, "high": 175000, "sqftLow": 426, "sqftHigh": 761, "assumptions": "Luxury: bespoke cabinetry, natural stone, high-end appliances, custom lighting, structural changes." }
+        }
+      },
+      "bathroom": {
+        "description": "Bathroom renovation — standard 5×8 to 8×10 ft full bath.",
+        "tiers": {
+          "budget": { "low": 8000, "high": 15000, "sqftLow": 100, "sqftHigh": 188, "assumptions": "Cosmetic refresh: new toilet/vanity/faucets, paint, LVP flooring. No tile demo." },
+          "standard": { "low": 17000, "high": 32000, "sqftLow": 213, "sqftHigh": 400, "assumptions": "Full gut: tile shower, new fixtures, porcelain tile floor, recessed lighting. Licensed plumbing/electrical." },
+          "premium": { "low": 35000, "high": 62000, "sqftLow": 438, "sqftHigh": 775, "assumptions": "Premium: walk-in shower with glass, heated floor, custom vanity, soaker tub." },
+          "luxury": { "low": 68000, "high": 120000, "sqftLow": 850, "sqftHigh": 1500, "assumptions": "Spa bathroom: steam shower, freestanding tub, radiant floor, custom millwork." }
+        }
+      },
+      "basement": {
+        "description": "Basement development — where applicable (many NS homes built on slab or with partial basements).",
+        "tiers": {
+          "budget": { "low": 25000, "high": 42000, "sqftLow": 25, "sqftHigh": 42, "assumptions": "Basic rec room: framing, drywall, LVP flooring, paint, pot lighting. No bathroom." },
+          "standard": { "low": 45000, "high": 72000, "sqftLow": 45, "sqftHigh": 72, "assumptions": "Full development with bathroom: bedroom, full tile bathroom, rec area. Licensed all trades." },
+          "premium": { "low": 78000, "high": 120000, "sqftLow": 78, "sqftHigh": 120, "assumptions": "Legal secondary suite with kitchen, full bathroom, bedroom, laundry, separate entrance." }
+        }
+      },
+      "bedroom": {
+        "description": "Bedroom renovation.",
+        "tiers": {
+          "budget": { "low": 5000, "high": 11000, "sqftLow": 39, "sqftHigh": 86, "assumptions": "Paint, flooring, trim, closet organizers, lighting." },
+          "standard": { "low": 13000, "high": 26000, "sqftLow": 102, "sqftHigh": 203, "assumptions": "Full reno: LVP or hardwood, custom closet, pot lighting, new doors and trim." },
+          "premium": { "low": 30000, "high": 54000, "sqftLow": 234, "sqftHigh": 422, "assumptions": "Primary suite: built-in wardrobes, designer lighting, premium flooring, ensuite connection." }
+        }
+      },
+      "living-room": {
+        "description": "Living room renovation.",
+        "tiers": {
+          "budget": { "low": 5000, "high": 11000, "sqftLow": 16, "sqftHigh": 34, "assumptions": "Paint, flooring, trim refresh, new lighting." },
+          "standard": { "low": 13000, "high": 26000, "sqftLow": 41, "sqftHigh": 81, "assumptions": "Full: hardwood or LVP flooring, pot lighting, feature wall, built-ins, millwork." },
+          "premium": { "low": 30000, "high": 54000, "sqftLow": 94, "sqftHigh": 169, "assumptions": "Premium: custom built-ins, designer lighting, architectural trim, statement fireplace." }
+        }
+      }
+    }
+  }
+}

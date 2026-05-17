@@ -1,0 +1,9 @@
+{
+  "catalogVersion": 1, "province": "NL",
+  "playbooks": [
+    { "id": "nl-oil-heating-transition", "title": "Oil-to-heat-pump transition — Newfoundland & Labrador", "category": "energy", "summary": "NL has the highest oil heating rate in Canada. takeCHARGE + OHPA provide major rebates. Cold-climate heat pumps essential (design temp -20°C+). Oil tank decommissioning must follow provincial guidelines.", "steps": ["Book EnerGuide pre-retrofit audit", "Apply for takeCHARGE + OHPA rebates", "Install cold-climate heat pump rated for NL conditions", "Decommission oil tank per NL regulations", "Post-retrofit audit"], "confidenceLabel": "high" },
+    { "id": "nl-weather-delays", "title": "Weather delay management — NL", "category": "project-management", "summary": "NL's harsh weather (nor'easters, heavy snow, high winds) causes frequent work delays. Build 2-4 week weather buffer into any renovation timeline. Indoor work can proceed but exterior and delivery may stall.", "confidenceLabel": "high" },
+    { "id": "nl-heritage-row-houses", "title": "Heritage row house renovation — St. John's", "category": "heritage", "summary": "Downtown St. John's row houses are heritage-significant (jellybean row). Exterior changes may need Heritage Advisory Committee approval. Narrow lot access complicates delivery and waste removal.", "steps": ["Check heritage designation with City of St. John's", "If designated, apply before exterior alterations", "Plan narrow-access logistics for materials/waste", "Document original character elements"], "confidenceLabel": "medium" },
+    { "id": "nl-workplacenl-check", "title": "WorkplaceNL — contractor coverage verification", "category": "compliance", "summary": "WorkplaceNL coverage mandatory for contractors. Verify before signing.", "steps": ["Request WorkplaceNL clearance letter", "Verify at workplacenl.ca", "Confirm liability insurance ($2M min)"], "confidenceLabel": "high" }
+  ]
+}

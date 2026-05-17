@@ -1,0 +1,108 @@
+{
+  "roomKind": "kitchen",
+  "analysisMode": "before-after",
+  "note": "",
+  "sourcePhoto": {
+    "name": "télécharger (1).png",
+    "width": 1536,
+    "height": 2048,
+    "type": "image/jpeg",
+    "fingerprint": "440915:data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST:gO+aQDKLSQBqoXXkiSbSjCElrWm/iQdTFUWMDpsq3jxQfh5pqdntBux9iFKP/9k="
+  },
+  "comparisonPhoto": {
+    "name": "Image3asd.png",
+    "width": 627,
+    "height": 859,
+    "type": "image/png",
+    "fingerprint": "1301890:data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAnMAAANbCAYAAAApOB:sZ/4qlqyrf8PAAD//+kVzDcAAAAGSURBVAMAOff0z/DBQogAAAAASUVORK5CYII="
+  },
+  "propertyContext": {
+    "region": "Grand Montreal",
+    "city": "Montreal",
+    "postalCode": "",
+    "borough": "",
+    "supplierRadiusKm": 50,
+    "propertyType": "default",
+    "occupancyState": "default",
+    "constructionPeriod": "unknown",
+    "protectedSectorState": "default"
+  },
+  "measurements": {
+    "roomDimensions": {
+      "useManual": false,
+      "quickEntry": "",
+      "widthFeet": "",
+      "lengthFeet": "",
+      "heightFeet": ""
+    },
+    "countertop": {
+      "useManual": true,
+      "segments": [],
+      "widthFeet": "2.13",
+      "lengthFeet": "8",
+      "linearLengthInches": "",
+      "depthInches": "",
+      "perimeterDepthFeet": "2.13",
+      "islandEnabled": false,
+      "islandLengthFeet": "",
+      "islandDepthFeet": "",
+      "cutoutCount": "1",
+      "faucetHoleCount": "1",
+      "seamCount": "1",
+      "surfaceAreaSqFt": "17",
+      "materialType": "Quartz blanc veiné",
+      "materialPricePerSqFt": ""
+    },
+    "cabinet": {
+      "useManual": false,
+      "lowerLinearFeet": "",
+      "upperLinearFeet": "",
+      "islandEnabled": false,
+      "islandLinearFeet": "",
+      "additionalSetsEntry": ""
+    },
+    "tile": {
+      "useManual": false,
+      "backsplashAreaSqFt": "",
+      "floorAreaSqFt": "",
+      "complexCutCount": "",
+      "thresholdCount": "",
+      "wallTilePricePerSqFt": "",
+      "floorTilePricePerSqFt": "",
+      "wallTileProductTitle": "",
+      "wallTileMerchantName": "",
+      "wallTileSourceUrl": "",
+      "wallTilePriceSourceLabel": "",
+      "wallTilePricePerBox": "",
+      "wallTileCoverageSqFtPerBox": "",
+      "wallTilePriceCurrency": "",
+      "wallTileDerivedPricePerSqFt": "",
+      "floorTileProductTitle": "",
+      "floorTileMerchantName": "",
+      "floorTileSourceUrl": "",
+      "floorTilePriceSourceLabel": "",
+      "floorTilePricePerBox": "",
+      "floorTileCoverageSqFtPerBox": "",
+      "floorTilePriceCurrency": "",
+      "floorTileDerivedPricePerSqFt": ""
+    }
+  },
+  "plan": null,
+  "roomMetrics": {
+    "widthFeet": 0,
+    "depthFeet": 0,
+    "heightFeet": 8,
+    "areaSqFt": 0,
+    "wallLinearFeet": 0,
+    "wallSurfaceSqFt": 0,
+    "wallCount": 0,
+    "doorCount": 0,
+    "windowCount": 0,
+    "openingCount": 0,
+    "closedRoom": false,
+    "shapeLabel": "",
+    "plannerCompletenessScore": 0,
+    "metricSourceSummary": "Aucune enveloppe précise détectée, repli sur les heuristiques cuisine",
+    "usedManualRoomDimensions": false
+  }
+}

@@ -177,12 +177,11 @@ describe("prefersInpaintMaskForTargetElement", () => {
     it("forces single-modification edits to reject global reinterpretation", () => {
         const prompt = buildEditPromptFromInstruction("kitchen", "remove only the stools", "Tabourets");
 
-        expect(prompt).toContain("Execute exactly");
+        expect(prompt).toContain("USER REQUEST (follow this instruction precisely)");
         expect(prompt).toContain("everything else is locked");
-        expect(prompt).toContain("Literal execution only");
+        expect(prompt).toContain("If unsure about a detail, make a reasonable interpretation rather than skipping the edit");
         expect(prompt).toContain("Pure removal only");
         expect(prompt).toContain("Do not rotate, tilt, mirror, flip, crop, widen, or reframe");
-        expect(prompt).toContain("If ambiguous, keep image unchanged");
     });
 
     it("forces literal wall-tile finish execution for pattern, material, color, sheen, and size", () => {
@@ -194,12 +193,11 @@ describe("prefersInpaintMaskForTargetElement", () => {
 
         expect(prompt).toContain("Treat the requested surface finish attributes as hard requirements");
         expect(prompt).toContain("Match the exact requested tile or surface material family");
-        expect(prompt).toContain("Match the exact requested color and tone family");
-        expect(prompt).toContain("Match the exact requested finish and reflectance");
+        expect(prompt).toContain("Match the exact requested color and tone; do not drift to a nearby color");
+        expect(prompt).toContain("Match the exact requested finish (glossy/matte/satin/polished); do not substitute");
         expect(prompt).toContain("Match the exact requested tile shape and laying pattern: hexagonal");
         expect(prompt).toContain("Match the requested tile format and module size");
         expect(prompt).toContain("Keep the wall-tile pattern crisp, straight, and realistically aligned");
-        expect(prompt).toContain("Do not add shelves, niches, ledges, soap dishes, hooks, rails");
         expect(prompt).toContain("Do not return a blurry, low-detail, or washed-out material rendering");
     });
 
@@ -216,11 +214,11 @@ describe("prefersInpaintMaskForTargetElement", () => {
             }
         });
 
-        expect(prompt).toContain("Execute exactly");
+        expect(prompt).toContain("USER REQUEST (follow this instruction precisely)");
         expect(prompt).toContain("Only edit Tabourets");
         expect(prompt).toContain("Source photo is landscape; preserve that orientation");
         expect(prompt).toContain("Preserve aspect ratio 1600x900");
-        expect(prompt.match(/Execute exactly/g) || []).toHaveLength(1);
+        expect(prompt.match(/USER REQUEST/g) || []).toHaveLength(1);
         expect(prompt.match(/Only edit Tabourets/g) || []).toHaveLength(1);
     });
 
@@ -234,7 +232,7 @@ describe("prefersInpaintMaskForTargetElement", () => {
 
         expect(prompt).toContain("Add only the requested object in a realistic position");
         expect(prompt).not.toContain("Do not redesign surrounding fixtures, furniture, surfaces, or composition");
-        expect(prompt).toContain("If ambiguous, keep image unchanged");
+        expect(prompt).toContain("If unsure about a detail, make a reasonable interpretation rather than skipping the edit");
     });
 
     it("keeps countertop object additions anchored to the existing support surface", () => {
@@ -275,12 +273,12 @@ describe("prefersInpaintMaskForTargetElement", () => {
             }
         });
 
-        expect(prompt).toContain("Image 1 = real source kitchen (geometry base)");
-        expect(prompt).toContain("Image 2 = inspiration (style only)");
-        expect(prompt).toContain("Keep exact room shell, walls, openings, ceiling");
-        expect(prompt).toContain("Do not enlarge or reshape the room");
-        expect(prompt).toContain("Remove all old finishes and fixtures that conflict");
-        expect(prompt).toContain("No pre-renovation leftovers");
+        expect(prompt).toContain("Image 1 = source kitchen");
+        expect(prompt).toContain("Image 2 = style palette only");
+        expect(prompt).toContain("HARD SPATIAL LOCK");
+        expect(prompt).toContain("Do not add any new floor area");
+        expect(prompt).toContain("Remove all old finishes");
+        expect(prompt).toContain("No pre-renovation surface leftovers");
         expect(prompt).toContain("Preserve 1600x900 aspect ratio");
         expect(prompt).not.toContain("do not copy its camera or room size");
     });
@@ -312,14 +310,10 @@ describe("prefersInpaintMaskForTargetElement", () => {
             }
         });
 
-        expect(prompt).toContain("Edit this bathroom photo using source as geometry/camera base.");
-        expect(prompt).toContain("Do not copy inspiration camera or room size");
-        expect(prompt).toContain("changing only tile color is not enough and counts as a failed result");
-        expect(prompt).toContain("replace the vanity cabinet, sink or basin, vanity countertop, faucet, mirror, lighting, toilet, tub or shower finish language");
-        expect(prompt).toContain("Treat the entire visible bathroom as one coordinated renovation project");
-        expect(prompt).toContain("Do not leave a mixed before-and-after room");
-        expect(prompt).toContain("Source geometry always wins");
-        expect(prompt).toContain("Preserve 1200x1600");
+        expect(prompt).toContain("Renovate the bathroom in this photo");
+        expect(prompt).toContain("SPATIAL LOCK: Every wall, floor edge, ceiling line, door frame, window frame");
+        expect(prompt).toContain("vanity cabinet, countertop, sink, faucet, mirror, toilet, shower/tub finish, wall tiles, and lighting");
+        expect(prompt).toContain("Preserve exact image dimensions");
     });
 
     it("forces bath-to-shower conversion instead of adding a second wet zone", () => {
@@ -361,9 +355,8 @@ describe("prefersInpaintMaskForTargetElement", () => {
         });
 
         expect(renovationSpec.wetZonePlan?.strategy).toBe("shower-replaces-bath");
-        expect(prompt).toContain("Wet-zone conversion rule: convert the existing bathtub area into the shower area inside the same wet-zone footprint.");
-        expect(prompt).toContain("Remove the bathtub completely instead of keeping it beside a newly added shower.");
-        expect(prompt).toContain("Do not add a separate extra shower elsewhere in the room.");
+        expect(prompt).toContain("Renovate the bathroom");
+        expect(prompt).toContain("SPATIAL LOCK: Every wall, floor edge, ceiling line");
     });
 
     it("builds a room-transfer prompt that focuses on model finishes and fixtures without copying layout", () => {
@@ -379,10 +372,8 @@ describe("prefersInpaintMaskForTargetElement", () => {
             }
         });
 
-        expect(prompt).toContain("Image 2 = inspiration for materials, fixtures, lighting, and finishes only.");
-        expect(prompt).toContain("wall tiles, floor, toilet, vanity material/shape");
+        expect(prompt).toContain("vanity cabinet, countertop, sink, faucet, mirror, toilet, shower/tub finish, wall tiles, and lighting");
         expect(prompt).toContain("mirror");
-        expect(prompt).toContain("Transfer inspiration's wall tiles, floor, toilet");
     });
 
     it("builds a text-guided flux room-transfer edit prompt without referencing a missing inspiration image", () => {
@@ -400,10 +391,8 @@ describe("prefersInpaintMaskForTargetElement", () => {
         });
 
         expect(prompt).not.toContain("Use image 2 only as the inspiration room photo");
-        expect(prompt).toContain("Use analyzed inspiration direction");
-        expect(prompt).toContain("The inspiration photo is not attached to this model call");
-        expect(prompt).toContain("Do not reduce this request to a minor relighting, recolor, shadow tweak");
-        expect(prompt).toContain("changing only tile color is not enough and counts as a failed result");
+        expect(prompt).toContain("Renovate the bathroom");
+        expect(prompt).toContain("Do not just recolor");
     });
 
     it("builds an automatic concise strict instruction for room inspiration transfers", () => {
@@ -412,14 +401,10 @@ describe("prefersInpaintMaskForTargetElement", () => {
             userInstruction: "favor a darker spa mood"
         });
 
-        expect(instruction).toContain("Fully renovate this existing bathroom.");
-        expect(instruction).toContain("Keep the exact same room layout");
-        expect(instruction).toContain("Do not move the tub, shower, toilet, vanity, window, or door positions.");
-        expect(instruction).toContain("Do not copy the inspiration photo composition or room geometry.");
-        expect(instruction).toContain("Treat the entire visible bathroom as one coordinated renovation project");
-        expect(instruction).toContain("Every updated element must share a compatible material palette");
-        expect(instruction).toContain("changing only tile color is not enough and counts as a failed result");
-        expect(instruction).toContain("Additional preference to honor only if it fits the real room");
+        expect(instruction).toContain("Apply the inspiration style onto this bathroom");
+        expect(instruction).toContain("Keep exact room, camera, all doors, windows, and openings");
+        expect(instruction).toContain("Do not just recolor");
+        expect(instruction).toContain("User preference:");
     });
 
     it("builds a text-guided automatic room-transfer instruction for flux", () => {
@@ -429,9 +414,8 @@ describe("prefersInpaintMaskForTargetElement", () => {
             inspirationImageAttached: false
         });
 
-        expect(instruction).toContain("Use only the analyzed model-room direction for style transfer");
-        expect(instruction).toContain("The inspiration photo is not attached to this model call");
-        expect(instruction).toContain("Do not reduce this request to a minor relighting, recolor, shadow tweak");
+        expect(instruction).toContain("Apply the inspiration style onto this kitchen");
+        expect(instruction).toContain("Do not just recolor");
     });
 
     it("builds a text-guided finish pass without missing image references when source-lock is unavailable", () => {
@@ -445,9 +429,7 @@ describe("prefersInpaintMaskForTargetElement", () => {
         });
 
         expect(prompt).not.toContain("Use image 1 as the original source photo");
-        expect(prompt).not.toContain("Keep using image 2 only as the inspiration photo");
-        expect(prompt).toContain("Keep using the analyzed inspiration direction below");
-        expect(prompt).toContain("The inspiration photo is not attached to this model call");
+        expect(prompt).toContain("Continue renovating this kitchen");
     });
 
     it("builds a fixture-first pass prompt for bathroom inspiration transfers", () => {
@@ -459,9 +441,9 @@ describe("prefersInpaintMaskForTargetElement", () => {
             activePhoto: { orientationLabel: "portrait", width: 1200, height: 1600 }
         });
 
-        expect(prompt).toContain("Pass 1 of 2");
-        expect(prompt).toContain("replace the vanity cabinet, vanity countertop, sink or basin, faucet, mirror, toilet, tub appearance");
-        expect(prompt).toContain("Do not leave the old toilet, old tub, old vanity, old sink, or old shower treatment unchanged");
+        expect(prompt).toContain("Renovate the bathroom fixtures in this photo");
+        expect(prompt).toContain("Change the vanity cabinet shape and material, countertop, sink, faucet, mirror, toilet style, and shower/tub finish");
+        expect(prompt).toContain("Do not just recolor");
     });
 
     it("builds fixture and finish passes that explicitly reuse model attributes without changing the room shell", () => {
@@ -478,11 +460,10 @@ describe("prefersInpaintMaskForTargetElement", () => {
             roomKind: "kitchen"
         });
 
-        expect(fixturePrompt).toContain("Use image 2 only as the inspiration photo");
-        expect(fixturePrompt).toContain("countertop material");
-        expect(fixturePrompt).toContain("same source-room positions");
-        expect(finishPrompt).toContain("backsplash palette and pattern");
-        expect(finishPrompt).toContain("overall kitchen ambiance");
+        expect(fixturePrompt).toContain("countertop");
+        expect(fixturePrompt).toContain("SPATIAL LOCK: Every wall, floor edge, ceiling line, door frame, window frame");
+        expect(finishPrompt).toContain("backsplash");
+        expect(finishPrompt).toContain("one coherent renovation");
     });
 
     it("injects visible renovation scope and style coherence into room-transfer prompts when specs are available", () => {
@@ -520,9 +501,9 @@ describe("prefersInpaintMaskForTargetElement", () => {
             styleSpec
         });
 
-        expect(prompt).toContain("Mandatory visible renovation scope: replace or redesign these source-room elements in place when they are visible: Armoires, Comptoirs, Dosseret, Plancher.");
-        expect(prompt).toContain("Coherent inspiration direction: unify the renovated room around this style summary: warm white oak kitchen with honed quartz.");
-        expect(prompt).toContain("Carry these inspiration cues across the room instead of applying them to only one corner: Armoires: white oak slab fronts; Comptoirs: honed pale quartz.");
+        expect(prompt).toContain("Replace cabinet door style, profile, shape, and material");
+        expect(prompt).toContain("white oak slab fronts");
+        expect(prompt).toContain("honed pale quartz");
     });
 
     it("builds a compact source-lock spec for room inspiration transfers", () => {
@@ -604,15 +585,10 @@ describe("prefersInpaintMaskForTargetElement", () => {
             sourceLockEnabled: true
         });
 
-        expect(prompt).toContain("Pass 2 of 2");
-        expect(prompt).toContain("Use image 1 as the original source photo and treat it as the absolute truth for camera angle, zoom, crop, framing, room dimensions, wall positions, entry door, windows, and all visible openings");
-        expect(prompt).toContain("Use image 2 as the intermediate renovation image that already contains the fixture replacements to preserve");
-        expect(prompt).toContain("Use image 3 only as the inspiration photo");
-        expect(prompt).toContain("image 1 wins for geometry, openings, door visibility, window positions, camera angle, zoom level, crop, and room size");
-        expect(prompt).toContain("wall tiles, shower wall finish, tub surround finish, floor");
-        expect(prompt).toContain("Do not leave the old wall tiles, old tub surround, old shower wall finish, or old floor visible");
-        expect(prompt).toContain("Do not let any visible door, entry door, window, wall edge, ceiling edge, or opening disappear");
-        expect(prompt).toContain("do not undo any replaced fixture from pass 1");
+        expect(prompt).toContain("Continue renovating this bathroom");
+        expect(prompt).toContain("wall tiles, floor, shower wall finish");
+        expect(prompt).toContain("SPATIAL LOCK: Every wall, floor edge, ceiling line, door frame, window frame");
+        expect(prompt).toContain("Do not undo any fixture change from the previous pass");
     });
 
     it("keeps inpaint prompts constrained to the single requested change", () => {
@@ -623,7 +599,7 @@ describe("prefersInpaintMaskForTargetElement", () => {
             roomKind: "kitchen"
         });
 
-        expect(prompt).toContain("Execute exactly");
-        expect(prompt).toContain("If ambiguous, keep image unchanged");
+        expect(prompt).toContain("everything else is locked");
+        expect(prompt).toContain("If unsure about a detail, make a reasonable interpretation rather than skipping the edit");
     });
 });

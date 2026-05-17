@@ -1,0 +1,12 @@
+{
+  "catalogVersion": 1,
+  "profiles": [
+    { "id": "metro-vancouver-default", "region": "Metro Vancouver", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 1, "materialMultiplier": 1, "logisticsRisk": "standard", "notes": ["Baseline profile for Metro Vancouver residential renovation."] },
+    { "id": "metro-vancouver-condo-occupied", "region": "Metro Vancouver", "propertyType": "condo", "occupancyState": "occupied", "laborMultiplier": 1.15, "materialMultiplier": 1.04, "logisticsRisk": "elevated", "notes": ["Vancouver condo surcharge: strata approval, elevator booking, noise bylaws, floor protection, restricted work hours."] },
+    { "id": "metro-vancouver-house-vacant", "region": "Metro Vancouver", "propertyType": "house", "occupancyState": "vacant", "laborMultiplier": 0.93, "materialMultiplier": 1, "logisticsRisk": "reduced", "notes": ["Vacant detached homes reduce scheduling friction."] },
+    { "id": "fraser-valley-default", "region": "Fraser Valley", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 0.90, "materialMultiplier": 0.97, "logisticsRisk": "standard", "notes": ["Fraser Valley is 8-12% below Metro Vancouver."] },
+    { "id": "vancouver-island-default", "region": "Vancouver Island", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 0.92, "materialMultiplier": 1.06, "logisticsRisk": "elevated", "notes": ["Vancouver Island: slightly lower labor but higher material costs due to ferry transport."] },
+    { "id": "okanagan-default", "region": "Okanagan", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 0.85, "materialMultiplier": 1.02, "logisticsRisk": "standard", "notes": ["Kelowna/Vernon: 12-18% below Metro Vancouver for labor."] },
+    { "id": "northern-bc-default", "region": "Northern BC", "propertyType": "default", "occupancyState": "default", "laborMultiplier": 0.80, "materialMultiplier": 1.10, "logisticsRisk": "elevated", "notes": ["Northern BC: lower labor but elevated material costs. Limited contractor pool."] }
+  ]
+}
