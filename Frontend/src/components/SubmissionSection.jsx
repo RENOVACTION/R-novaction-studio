@@ -4,6 +4,10 @@ import { normalizeTrackedBoardCategoryName } from "./StudioWorkspaceSection.jsx"
 import WorkspaceAide, { AideButton } from "./WorkspaceAide.jsx";
 import MaterialLibraryModal from "./MaterialLibraryModal.jsx";
 import { upsertMaterial } from "./materialLibrary.js";
+import { getBomItemPriceRange } from "../bom/bomPricing.js";
+import { BOM_CATEGORIES } from "../bom/bomKits.js";
+import { computeBomFromPlan } from "../bom/estimateFromPlan.js";
+import { generateInstallationGuideHtml } from "../bom/bomInstallationGuide.js";
 
 // ─── Quebec tax rates ───────────────────────────────────────────────
 const TPS_RATE = 0.05;
@@ -186,45 +190,174 @@ function parseMid(item) {
     return Math.round((low + high) / 2);
 }
 
+/* ─── Material category inference ───────────────────────────────────
+ * Map a free-text label to a canonical Quebec reno trade category so
+ * the soumission can group lines by corps de métier — utilisé aussi
+ * bien pour matériaux que pour main-d'œuvre. Returns "" if no match. */
+const MATERIAL_CATEGORY_RULES = [
+    { cat: "Démolition et protection", re: /démolition|déconstruction|protection|disposition|conteneur|bâche|écocentre|tri.*matières|sacs? à débris|gravats/i },
+    { cat: "Charpente et structure", re: /charpente|colombage|montant|poutre|solive|contreplaqué|\bosb\b|sous-plancher|linteau|header|jack stud|king stud|cripple|sablière|lisse/i },
+    { cat: "Isolation", re: /isolation|isolant|laine\b|polyuréthane|polystyrène|\bxps\b|iso-clad|pare-vapeur|pare-air|polythène|membrane d'étanchéité/i },
+    { cat: "Plomberie", re: /plomberie|robinet|robinetterie|évier|lavabo|toilette|cuvette|réservoir|drain|valve|conduit d'eau|raccord plomb|baignoire|bain\b|douche|colonne|pommeau|mitigeur|cartouche|broyeur|p-trap|chauffe-eau/i },
+    { cat: "Chauffage et ventilation", re: /chauffage|fournaise|radiateur|plinthe chauffante|thermopompe|climatisation|ventilation|hotte|échangeur|\bhrv\b|\bvrc\b|\bvrv\b|conduit d'air|grille|évent|capot mural|conduit flex|ventilateur sdb/i },
+    { cat: "Électricité", re: /électricité|électrique|prise|interrupteur|panneau électr|disjoncteur|\bfil\b|câble|gradateur|thermostat|détecteur|marrette|wire nut|boîte électrique|boîte octogonale|plaque 1g|nmd-90/i },
+    { cat: "Éclairage", re: /éclairage|luminaire|lumière|plafonnier|encastré|suspension|applique|spot\b|lampe|ampoule|\bdel\b|\bled\b/i },
+    { cat: "Murs et finition (gypse, peinture)", re: /gypse|placoplâtre|peinture|apprêt|joint|composé|plâtre|ruban à joints|coin métallique|vis à gypse|strapping|fourrure|frogtape/i },
+    { cat: "Plinthes et moulures", re: /plinthe(?! chauffante)|moulure|cadrage|quart-de-rond|seuil de transition|clou.*finition|calfeutrant peinturable/i },
+    { cat: "Céramique et carrelage", re: /céramique|carrelage|tuile|mosaïque|coulis|cementboard|redgard|schluter|kerdi|ditra|membrane découplage|mortier polymère/i },
+    { cat: "Plancher", re: /plancher|sol stratifié|vinyle|\blvp\b|bois franc|ingén|tapis|sous-couche|sous-plancher/i },
+    { cat: "Portes et fenêtres", re: /\bporte\b|\bfenêtre\b|cadre de porte|seuil|jambage|moustiquaire|charnière|poignée passage|butoir|porte 60 min/i },
+    { cat: "Armoires et comptoirs", re: /armoire|comptoir|dosseret|îlot|caisson|tiroir|poignée(?! passage)|quincaillerie d'armoire/i },
+    { cat: "Salle de bain — accessoires", re: /accessoire de salle de bain|miroir|porte-serviette|barre d'appui|tablette|crochet/i },
+    { cat: "Quincaillerie et fixations", re: /vis structurelle|clous? charpente|simpson|grk|connecteur|tapcon|cementboard.*vis|vis béton|calfeutrant acoustique/i },
+    { cat: "Divers chantier", re: /papier de protection|ruban à masquer|mèche|sacs? à débris contractor|filtre.*aspirateur|masque n95|gants? cuir|lames? scie|lame.*couteau|disque coupe|sheathing tape|ruban tuck|kit.*brosse|rouleaux/i }
+];
+
+function inferMaterialCategory(label) {
+    const text = String(label || "").trim();
+    if (!text) return "";
+    for (const rule of MATERIAL_CATEGORY_RULES) {
+        if (rule.re.test(text)) return rule.cat;
+    }
+    return "";
+}
+
 // ─── Build initial line items from estimate data ─────────────────────
+
+/* Helper : matériaux issus du BOM (Métré). Une ligne par article BOM
+ * avec qty/unit/category réels — c'est la source de vérité du plan. */
+function buildMaterialLinesFromBom(bomMaterials, pricingByLabel = null) {
+    if (!Array.isArray(bomMaterials) || bomMaterials.length === 0) return [];
+    const midOf = (low, high) => {
+        const l = Number(low) || 0;
+        const h = Number(high) || 0;
+        if (l === 0 && h === 0) return 0;
+        return Math.round((l + h) / 2);
+    };
+    const lines = [];
+    let idx = 0;
+    bomMaterials.forEach((mat) => {
+        const name = String(mat?.name || "").trim();
+        if (!name) return;
+        const rawQty = Number(mat?.orderedQuantity || mat?.quantity || 0);
+        if (!(rawQty > 0)) return;
+        const qty = Math.round(rawQty * 100) / 100;
+        const unit = String(mat?.unit || "u").trim() || "u";
+        const category = String(mat?.category || "").trim();
+        const range = getBomItemPriceRange(name, unit) || { low: 0, high: 0 };
+        const pricing = pricingByLabel && pricingByLabel.get(name.toLowerCase());
+        const exact = Number(pricing?.exactAmount) || 0;
+        const unitPrice = exact > 0
+            ? (qty > 0 ? Math.round((exact / qty) * 100) / 100 : exact)
+            : midOf(range.low, range.high);
+        const sources = Array.isArray(mat?.sources) ? mat.sources : [];
+        const sourceNote = sources.length
+            ? sources.map((s) => `P${s.room}: ${typeof s.qty === "number" ? s.qty.toFixed(1) : s.qty}`).join(", ")
+            : "";
+        const noteBits = [
+            `${range.low.toFixed(2)}-${range.high.toFixed(2)} $/${unit}`,
+            sourceNote && `Pièces : ${sourceNote}`
+        ].filter(Boolean);
+        lines.push({
+            id: `mat-${idx++}`,
+            description: name,
+            qty,
+            unit,
+            unitPrice,
+            note: noteBits.join(" • "),
+            category
+        });
+    });
+    return lines;
+}
+
 function buildInitialLines(activeEstimate, contractorPricingRows, trackedMaterialProducts = [], hiddenCategoryKeys = [], activeMaterialBoard = []) {
+    /* Mid-point fallback : si le contractor pricing n'a pas d'exactAmount
+     * (l'utilisateur n'a pas tapé de prix), on utilise le mid de la
+     * fourchette estimée pour que la ligne apparaisse quand même. Le
+     * user pourra l'éditer dans la soumission. */
+    const midOf = (low, high) => {
+        const l = Number(low) || 0;
+        const h = Number(high) || 0;
+        if (l === 0 && h === 0) return 0;
+        return Math.round((l + h) / 2);
+    };
+
+    /* BOM matériaux du plan : source de vérité quand disponible.
+     * Override les listes agrégées de contractorPricingRows /
+     * materialItems pour la section "Matériaux" — chaque article est
+     * affiché avec sa quantité réelle, son unité réelle, sa catégorie BOM. */
+    const bomMaterials = Array.isArray(activeEstimate?.bomResult?.materials)
+        ? activeEstimate.bomResult.materials
+        : [];
+    const pricingByLabel = new Map();
+    (Array.isArray(contractorPricingRows) ? contractorPricingRows : []).forEach((row) => {
+        const key = String(row?.label || "").trim().toLowerCase();
+        if (key) pricingByLabel.set(key, row);
+    });
+    const bomMaterialLines = bomMaterials.length > 0
+        ? buildMaterialLinesFromBom(bomMaterials, pricingByLabel)
+        : null;
+
     // Prefer contractor pricing rows (manually entered prices from Pré-soumission estimée)
     if (contractorPricingRows && contractorPricingRows.length > 0) {
+        const toLine = (prefix) => (r, i) => {
+            const exact = Number(r.exactAmount) || 0;
+            const fallback = midOf(r.low, r.high);
+            return {
+                id: `${prefix}-${i}`,
+                description: r.labelOverride || r.label || "—",
+                qty: 1,
+                unit: "forfait",
+                unitPrice: exact > 0 ? exact : fallback,
+                note: r.noteOverride || r.note || ""
+            };
+        };
         const labor = contractorPricingRows
             .filter((r) => r.categoryType === "labor")
-            .map((r, i) => ({
-                id: `labor-${i}`,
-                description: r.labelOverride || r.label || "—",
-                qty: 1,
-                unit: "forfait",
-                unitPrice: r.exactAmount || 0,
-                note: r.noteOverride || r.note || ""
-            }))
-            .filter((l) => l.unitPrice > 0);
+            .map(toLine("labor"));
 
-        const material = contractorPricingRows
-            .filter((r) => r.categoryType === "materials")
-            .map((r, i) => ({
-                id: `mat-${i}`,
-                description: r.labelOverride || r.label || "—",
-                qty: 1,
-                unit: "forfait",
-                unitPrice: r.exactAmount || 0,
-                note: r.noteOverride || r.note || ""
-            }))
-            .filter((l) => l.unitPrice > 0);
+        // Si les rows portent directement les champs BOM structurés
+        // (bomQty/bomUnit), on les utilise tels quels — c'est la source la
+        // plus fidèle. Sinon on retombe sur bomMaterialLines (calculé depuis
+        // activeEstimate.bomResult.materials) puis sur les rows agrégées.
+        const materialRowsWithBom = contractorPricingRows
+            .filter((r) => r.categoryType === "materials" && r.bomQty && r.bomUnit);
+        let material;
+        if (materialRowsWithBom.length > 0) {
+            material = materialRowsWithBom.map((r, i) => {
+                const exact = Number(r.exactAmount) || 0;
+                const qty = Number(r.bomQty) || 0;
+                const unitFromExact = exact > 0 && qty > 0 ? exact / qty : 0;
+                const unitMid = (Number(r.bomUnitPriceLow || 0) + Number(r.bomUnitPriceHigh || 0)) / 2;
+                const unitPrice = unitFromExact > 0 ? unitFromExact : unitMid;
+                const priceRangeNote = (r.bomUnitPriceLow > 0 || r.bomUnitPriceHigh > 0)
+                    ? `${Number(r.bomUnitPriceLow).toFixed(2)}-${Number(r.bomUnitPriceHigh).toFixed(2)} $/${r.bomUnit}`
+                    : "";
+                const sourcesNote = Array.isArray(r.bomSources) && r.bomSources.length
+                    ? "Pièces : " + r.bomSources.map((s) => `P${s.room}:${typeof s.qty === "number" ? s.qty.toFixed(1) : s.qty}`).join(", ")
+                    : "";
+                return {
+                    id: `mat-${i}`,
+                    description: r.labelOverride || r.bomName || r.label || "—",
+                    qty: Math.round(qty * 100) / 100,
+                    unit: r.bomUnit,
+                    unitPrice: Math.round(unitPrice * 100) / 100,
+                    note: [priceRangeNote, sourcesNote].filter(Boolean).join(" • "),
+                    category: r.bomCategory || ""
+                };
+            });
+        } else if (bomMaterialLines !== null) {
+            material = bomMaterialLines;
+        } else {
+            material = contractorPricingRows
+                .filter((r) => r.categoryType === "materials")
+                .map(toLine("mat"));
+        }
 
         const misc = contractorPricingRows
             .filter((r) => r.categoryType === "business")
-            .map((r, i) => ({
-                id: `biz-${i}`,
-                description: r.labelOverride || r.label || "Ajustement",
-                qty: 1,
-                unit: "forfait",
-                unitPrice: r.exactAmount || 0,
-                note: r.noteOverride || r.note || ""
-            }))
-            .filter((l) => l.unitPrice > 0);
+            .map(toLine("biz"));
 
         return {
             labor,
@@ -251,14 +384,16 @@ function buildInitialLines(activeEstimate, contractorPricingRows, trackedMateria
         note: item.note || ""
     }));
 
-    const materialLines = (activeEstimate.materialItems || []).map((item, i) => ({
-        id: `mat-${i}`,
-        description: item.label || "—",
-        qty: 1,
-        unit: "forfait",
-        unitPrice: parseMid(item),
-        note: item.note || ""
-    }));
+    const materialLines = bomMaterialLines !== null
+        ? bomMaterialLines
+        : (activeEstimate.materialItems || []).map((item, i) => ({
+            id: `mat-${i}`,
+            description: item.label || "—",
+            qty: 1,
+            unit: "forfait",
+            unitPrice: parseMid(item),
+            note: item.note || ""
+        }));
 
     const businessLines = (activeEstimate.businessItems || []).map((item, i) => ({
         id: `biz-${i}`,
@@ -270,9 +405,9 @@ function buildInitialLines(activeEstimate, contractorPricingRows, trackedMateria
     }));
 
     return {
-        labor: laborLines.filter((l) => l.unitPrice > 0),
-        material: mergeTrackedMaterialLines(materialLines.filter((l) => l.unitPrice > 0), trackedMaterialProducts, hiddenCategoryKeys, activeMaterialBoard),
-        misc: businessLines.filter((l) => l.unitPrice > 0)
+        labor: laborLines,
+        material: mergeTrackedMaterialLines(materialLines, trackedMaterialProducts, hiddenCategoryKeys, activeMaterialBoard),
+        misc: businessLines
     };
 }
 
@@ -1618,15 +1753,22 @@ const LineSection = memo(function LineSection({ sectionKey, label, lines, dispat
                                 onDrop={() => handleCategoryDrop(catKey)}
                             >
                                 <td colSpan={6} className="sub-subsection-label">
-                                    <span>{catKey}</span>
-                                    {onRemoveCategory && rows.length === 0 && (
-                                        <button
-                                            type="button"
-                                            className="sub-subsection-remove no-print"
-                                            onClick={() => onRemoveCategory(sectionKey, catKey)}
-                                            title={language === "en" ? "Remove empty category" : "Retirer cette catégorie vide"}
-                                        >×</button>
-                                    )}
+                                    <div className="sub-subsection-label-inner">
+                                        <span>{catKey}</span>
+                                        {rows.length > 0 && (
+                                            <span className="sub-subsection-count">
+                                                {rows.length} {language === "en" ? (rows.length > 1 ? "lines" : "line") : (rows.length > 1 ? "postes" : "poste")}
+                                            </span>
+                                        )}
+                                        {onRemoveCategory && rows.length === 0 && (
+                                            <button
+                                                type="button"
+                                                className="sub-subsection-remove no-print"
+                                                onClick={() => onRemoveCategory(sectionKey, catKey)}
+                                                title={language === "en" ? "Remove empty category" : "Retirer cette catégorie vide"}
+                                            >×</button>
+                                        )}
+                                    </div>
                                 </td>
                             </tr>
                         )}
@@ -1701,6 +1843,8 @@ function SubmissionSection({ language, model }) {
     const tx = useCallback((label) => translateUiLabel(language, label), [language]);
     const activeEstimate = model?.activeEstimate || null;
     const contractorPricingRows = model?.contractorPricingRows || null;
+    /* Plan brut exposé pour recalcul BOM frais à chaque conversion. */
+    const submissionPlan = model?.plan || null;
     const companyProfile = model?.companyProfile || {};
     const activeProjectUser = model?.activeProjectUser || null;
     const targetRoomKind = model?.targetRoomKind || "kitchen";
@@ -2221,6 +2365,208 @@ function SubmissionSection({ language, model }) {
             : `Nettoyage terminé : ${removedCount} doublon${removedCount > 1 ? "s" : ""} ou ligne${removedCount > 1 ? "s" : ""} sans prix retiré${removedCount > 1 ? "s" : ""}.`;
         try { window.alert(msg); } catch (_) {}
     }, [baseMaterialRows, removedMaterialRowSet, customMaterialItems, materialImageOverrides, removedMaterialRowIds, dispatch, language]);
+
+    /* ─── Convertir depuis l'estimé ──────────────────────────────
+     * Recopie EXACTEMENT, ligne par ligne, toutes les entrées de
+     * l'estimé courant (categoryBudgetItems) dans la soumission.
+     * On préfère l'exactAmount déjà saisi dans contractorPricingRows,
+     * sinon le mid de la fourchette de l'estimé. L'utilisateur peut
+     * ensuite éditer chaque prix manuellement dans la soumission. */
+    const convertFromEstimate = useCallback(() => {
+        const categoryItems = Array.isArray(activeEstimate?.categoryBudgetItems)
+            ? activeEstimate.categoryBudgetItems
+            : [];
+        const pricingByLabel = new Map();
+        (Array.isArray(contractorPricingRows) ? contractorPricingRows : []).forEach((row) => {
+            const key = String(row?.label || "").trim().toLowerCase();
+            if (key) pricingByLabel.set(key, row);
+        });
+
+        const midOf = (low, high) => {
+            const l = Number(low) || 0;
+            const h = Number(high) || 0;
+            if (l === 0 && h === 0) return 0;
+            return Math.round((l + h) / 2);
+        };
+
+        const sections = { labor: [], material: [], misc: [] };
+        let laborIdx = 0;
+        let matIdx = 0;
+        let miscIdx = 0;
+
+        /* ─── Matériaux : source de vérité = BOM du plan ──────────────
+         * Le user veut que la liste de matériaux du plan (Métré) soit
+         * copiée TELLE QUELLE dans la soumission — chaque article avec
+         * sa quantité exacte, son unité réelle, sa catégorie BOM.
+         * À CHAQUE clic on RECALCULE le BOM à partir du plan courant
+         * (computeBomFromPlan) pour refléter toutes les modifications
+         * récentes : aucun cache, aucun snapshot périmé. */
+        let bomMaterials = [];
+        if (submissionPlan) {
+            try {
+                const freshBom = computeBomFromPlan(submissionPlan, language);
+                if (freshBom && Array.isArray(freshBom.materials)) {
+                    bomMaterials = freshBom.materials;
+                }
+            } catch (err) {
+                console.warn("[Submission] computeBomFromPlan failed, falling back to snapshot:", err);
+            }
+        }
+        if (bomMaterials.length === 0 && Array.isArray(activeEstimate?.bomResult?.materials)) {
+            bomMaterials = activeEstimate.bomResult.materials;
+        }
+        const rowsWithBom = [...categoryItems, ...(Array.isArray(contractorPricingRows) ? contractorPricingRows : [])]
+            .filter((r) => r && String(r.categoryType || "").toLowerCase() === "materials" && r.bomQty && r.bomUnit);
+        if (bomMaterials.length > 0) {
+            const matLines = buildMaterialLinesFromBom(bomMaterials, pricingByLabel);
+            matLines.forEach((line) => {
+                sections.material.push({ ...line, id: `mat-${matIdx++}` });
+            });
+        } else if (rowsWithBom.length > 0) {
+            // Déduplique par label (categoryItems + contractorPricingRows
+            // peuvent contenir le même item)
+            const seen = new Set();
+            rowsWithBom.forEach((r) => {
+                const key = String(r.bomName || r.label || "").trim().toLowerCase();
+                if (!key || seen.has(key)) return;
+                seen.add(key);
+                const exact = Number(r.exactAmount) || 0;
+                const qty = Number(r.bomQty) || 0;
+                const unitFromExact = exact > 0 && qty > 0 ? exact / qty : 0;
+                const unitMid = (Number(r.bomUnitPriceLow || 0) + Number(r.bomUnitPriceHigh || 0)) / 2;
+                const unitPrice = unitFromExact > 0 ? unitFromExact : unitMid;
+                const priceRangeNote = (r.bomUnitPriceLow > 0 || r.bomUnitPriceHigh > 0)
+                    ? `${Number(r.bomUnitPriceLow).toFixed(2)}-${Number(r.bomUnitPriceHigh).toFixed(2)} $/${r.bomUnit}`
+                    : "";
+                const sourcesNote = Array.isArray(r.bomSources) && r.bomSources.length
+                    ? "Pièces : " + r.bomSources.map((s) => `P${s.room}:${typeof s.qty === "number" ? s.qty.toFixed(1) : s.qty}`).join(", ")
+                    : "";
+                sections.material.push({
+                    id: `mat-${matIdx++}`,
+                    description: r.labelOverride || r.bomName || r.label || "—",
+                    qty: Math.round(qty * 100) / 100,
+                    unit: r.bomUnit,
+                    unitPrice: Math.round(unitPrice * 100) / 100,
+                    note: [priceRangeNote, sourcesNote].filter(Boolean).join(" • "),
+                    category: r.bomCategory || ""
+                });
+            });
+        }
+        const bomMaterialsAvailable = bomMaterials.length > 0 || rowsWithBom.length > 0;
+
+        /* ─── Main-d'œuvre + frais d'entreprise : depuis categoryBudgetItems ── */
+        const sourceRows = categoryItems.length > 0
+            ? categoryItems
+            : (Array.isArray(contractorPricingRows) ? contractorPricingRows : []);
+
+        sourceRows.forEach((item) => {
+            const labelKey = String(item?.label || "").trim().toLowerCase();
+            const pricing = pricingByLabel.get(labelKey);
+            const exact = Number(pricing?.exactAmount) || 0;
+            const fallback = midOf(item?.low, item?.high);
+            const unitPrice = exact > 0 ? exact : fallback;
+            const description = String(pricing?.labelOverride || item?.label || "—").trim() || "—";
+            const note = String(pricing?.noteOverride || item?.note || "").trim();
+            const type = String(item?.categoryType || "labor").toLowerCase();
+
+            if (type === "materials") {
+                /* Skip — déjà couvert par le BOM ci-dessus si dispo. Sinon
+                 * fallback : agrégat catégorie en forfait. */
+                if (bomMaterialsAvailable) return;
+                sections.material.push({
+                    id: `mat-${matIdx++}`,
+                    description,
+                    qty: 1,
+                    unit: "forfait",
+                    unitPrice,
+                    note,
+                    category: inferMaterialCategory(description)
+                });
+            } else if (type === "business") {
+                sections.misc.push({
+                    id: `biz-${miscIdx++}`,
+                    description: description || "Ajustement",
+                    qty: 1,
+                    unit: "forfait",
+                    unitPrice,
+                    note,
+                    category: ""
+                });
+            } else {
+                sections.labor.push({
+                    id: `labor-${laborIdx++}`,
+                    description,
+                    qty: 1,
+                    unit: "forfait",
+                    unitPrice,
+                    note,
+                    category: inferMaterialCategory(description)
+                });
+            }
+        });
+
+        if (sections.labor.length === 0 && sections.material.length === 0 && sections.misc.length === 0) {
+            try {
+                window.alert(language === "en"
+                    ? "No estimate lines to convert. Generate the estimate first."
+                    : "Aucune ligne d'estimé à convertir. Générez d'abord l'estimé.");
+            } catch (_) {}
+            return;
+        }
+
+        const confirmMsg = language === "en"
+            ? `Replace the submission with ${sections.labor.length + sections.material.length + sections.misc.length} line${sections.labor.length + sections.material.length + sections.misc.length > 1 ? "s" : ""} from the estimate? Current submission lines will be overwritten.`
+            : `Remplacer la soumission avec ${sections.labor.length + sections.material.length + sections.misc.length} ligne${sections.labor.length + sections.material.length + sections.misc.length > 1 ? "s" : ""} de l'estimé ? Les lignes actuelles de la soumission seront écrasées.`;
+        if (!window.confirm(confirmMsg)) return;
+
+        /* Trier les matériaux selon l'ordre BOM (mêmes catégories que le
+         * Métré du plan), et la main-d'œuvre selon les catégories
+         * inférées (MATERIAL_CATEGORY_RULES). */
+        const canonicalLaborOrder = MATERIAL_CATEGORY_RULES.map((r) => r.cat);
+        const orderIndexFor = (list) => (cat) => {
+            const i = list.indexOf(cat);
+            return i === -1 ? list.length + (cat ? 0 : 1) : i;
+        };
+        const matOrderIdx = orderIndexFor(BOM_CATEGORIES);
+        const laborOrderIdx = orderIndexFor(canonicalLaborOrder);
+        sections.material.sort((a, b) => {
+            const da = matOrderIdx(a.category || "");
+            const db = matOrderIdx(b.category || "");
+            return da - db;
+        });
+        sections.labor.sort((a, b) => {
+            const da = laborOrderIdx(a.category || "");
+            const db = laborOrderIdx(b.category || "");
+            return da - db;
+        });
+        const materialCatsSeen = [];
+        sections.material.forEach((line) => {
+            const c = String(line.category || "").trim();
+            if (c && !materialCatsSeen.includes(c)) materialCatsSeen.push(c);
+        });
+        if (materialCatsSeen.length > 0) {
+            setMaterialTradeOrder((prev) => {
+                const merged = [...materialCatsSeen];
+                (prev || []).forEach((c) => { if (!merged.includes(c)) merged.push(c); });
+                return merged;
+            });
+        }
+
+        dispatch({
+            type: "RESET",
+            payload: {
+                labor: sections.labor,
+                material: mergeTrackedMaterialLines(sections.material, activeTrackedMaterialProducts, hiddenMaterialCategoryKeys, activeMaterialBoard),
+                misc: sections.misc
+            }
+        });
+
+        try {
+            window.alert(language === "en"
+                ? `Submission updated: ${sections.labor.length} labour, ${sections.material.length} material, ${sections.misc.length} other line(s) copied from estimate.`
+                : `Soumission mise à jour : ${sections.labor.length} main-d'œuvre, ${sections.material.length} matériaux, ${sections.misc.length} autre(s) ligne(s) copiées depuis l'estimé.`);
+        } catch (_) {}
+    }, [activeEstimate, contractorPricingRows, activeTrackedMaterialProducts, hiddenMaterialCategoryKeys, activeMaterialBoard, dispatch, language, submissionPlan]);
 
     const setMaterialTradeFor = useCallback((rowKey, tradeName) => {
         const cleanedKey = String(rowKey || "").trim();
@@ -5365,6 +5711,22 @@ ${docEl.outerHTML}
                 <div className="submission-toolbar-groups">
                     <div className="submission-toolbar-group">
                         <span className="submission-toolbar-group-label">
+                            {language === "en" ? "Source" : "Source"}
+                        </span>
+                        <button
+                            className="sub-section-toggle-btn sub-section-toggle-btn--active"
+                            type="button"
+                            onClick={convertFromEstimate}
+                            title={language === "en"
+                                ? "Copy every line from the estimate into this submission (overwrites current lines)."
+                                : "Recopier toutes les lignes de l'estimé dans la soumission (écrase les lignes actuelles)."}
+                        >
+                            <span aria-hidden="true">⇩</span>{" "}
+                            {language === "en" ? "Convert from estimate" : "Convertir depuis l'estimé"}
+                        </button>
+                    </div>
+                    <div className="submission-toolbar-group">
+                        <span className="submission-toolbar-group-label">
                             {language === "en" ? "Content" : "Contenu"}
                         </span>
                         <button className="sub-section-toggle-btn" type="button" onClick={() => setShowPhotos((v) => !v)}>
@@ -6095,7 +6457,67 @@ ${docEl.outerHTML}
                             {derivedPitch}
                         </p>
                     )}
-                    <p className="sub-doc-section-label">{tx("Descriptif des travaux")}</p>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                        <p className="sub-doc-section-label" style={{ margin: 0 }}>{tx("Descriptif des travaux")}</p>
+                        <button
+                            type="button"
+                            className="sub-doc-generate-btn"
+                            onClick={() => {
+                                /* Recalcule un BOM frais à partir du plan courant
+                                 * (jamais snapshot) puis convertit en HTML
+                                 * d'instructions d'installation. Si la zone
+                                 * contient déjà du texte, on demande confirmation
+                                 * avant de remplacer ; sinon on remplit. */
+                                let materials = [];
+                                let rooms = [];
+                                let plannerFloorLevel = "";
+                                if (submissionPlan) {
+                                    try {
+                                        const freshBom = computeBomFromPlan(submissionPlan, language);
+                                        if (freshBom && Array.isArray(freshBom.materials)) materials = freshBom.materials;
+                                    } catch (err) {
+                                        console.warn("[Submission] computeBomFromPlan failed:", err);
+                                    }
+                                    rooms = Array.isArray(submissionPlan.rooms) ? submissionPlan.rooms : [];
+                                    plannerFloorLevel = typeof submissionPlan.plannerFloorLevel === "string" ? submissionPlan.plannerFloorLevel : "";
+                                }
+                                if (materials.length === 0 && Array.isArray(activeEstimate?.bomResult?.materials)) {
+                                    materials = activeEstimate.bomResult.materials;
+                                }
+                                const html = generateInstallationGuideHtml({ materials, rooms, plannerFloorLevel, language });
+                                if (!html) {
+                                    window.alert(language === "en"
+                                        ? "No BOM material found in the plan. Add rooms/scopes first."
+                                        : "Aucun matériau trouvé dans le métré du plan. Ajoutez d'abord des pièces / postes.");
+                                    return;
+                                }
+                                const existing = String(workDescription || "").replace(/<[^>]+>/g, "").trim();
+                                if (existing.length > 0) {
+                                    const ok = window.confirm(language === "en"
+                                        ? "Replace the current work description with the BOM-generated one? (Your current text will be lost.)"
+                                        : "Remplacer le descriptif actuel par celui généré à partir du métré ? (Le texte actuel sera perdu.)");
+                                    if (!ok) return;
+                                }
+                                setWorkDescription(html);
+                            }}
+                            title={language === "en"
+                                ? "Generate the installation methodology from the plan BOM"
+                                : "Générer le descriptif d'installation à partir du métré du plan"}
+                            style={{
+                                padding: "6px 12px",
+                                fontSize: 12,
+                                fontWeight: 600,
+                                background: "linear-gradient(135deg, #1f2937 0%, #374151 100%)",
+                                color: "#fbbf24",
+                                border: "1px solid #fbbf24",
+                                borderRadius: 6,
+                                cursor: "pointer",
+                                whiteSpace: "nowrap"
+                            }}
+                        >
+                            {language === "en" ? "⚙ Generate from BOM" : "⚙ Générer depuis le métré"}
+                        </button>
+                    </div>
                     <RichTextArea
                         className="sub-doc-work-rich"
                         value={workDescription}

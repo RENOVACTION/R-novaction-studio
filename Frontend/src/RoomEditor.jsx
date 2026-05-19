@@ -1,4 +1,5 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AideButton } from "./components/WorkspaceAide.jsx";
 import WorkspaceAide from "./components/WorkspaceAide.jsx";
 import { translateUiLabel } from "./i18n.js";
@@ -21,6 +22,7 @@ import {
 import {
     buildFootprintRoomPlan,
     buildRectangularRoomPlan,
+    computeBasementWindowIds,
     describeWallLoopClosure,
     getClosedRoomFootprint,
     getDrawnWallsBoundingBox,
@@ -33,6 +35,9 @@ import {
     PLANNER_SURFACE_ROLE_OPTIONS
 } from "./plannerModel.js";
 import BomPanel from "./bom/BomPanel.jsx";
+import { computeBom, isDiscreteUnit } from "./bom/bomEngine.js";
+import { BOM_PHASES } from "./bom/bomKits.js";
+import BomCustomizerModal from "./bom/BomCustomizerModal.jsx";
 import {
     computePlannerCanvasViewport,
     projectPlannerCanvasPoint,
@@ -71,6 +76,14 @@ const MIN_PREVIEW_PITCH = -0.45;
 const MAX_PREVIEW_PITCH = 1.40;
 const DEFAULT_DOOR_HINGE_SIDE = "left";
 const DEFAULT_DOOR_SWING_DIRECTION = "inward";
+const DEFAULT_DOOR_STYLE = "swing";
+const DOOR_STYLE_VALUES = new Set(["swing", "bifold", "sliding", "pocket"]);
+const DOOR_STYLE_OPTIONS = [
+    { id: "swing",   labelFr: "Battante",   labelEn: "Swing" },
+    { id: "bifold",  labelFr: "Accordéon",  labelEn: "Bifold" },
+    { id: "sliding", labelFr: "Coulissante", labelEn: "Sliding" },
+    { id: "pocket",  labelFr: "Galandage",  labelEn: "Pocket" }
+];
 const DEFAULT_TEXTURE_SCALE = 1.48;
 const DEFAULT_TEXTURE_OPACITY = 0.42;
 const DEFAULT_TEXTURE_FOCUS_Y = 0.36;
@@ -1172,6 +1185,10 @@ function getDoorSwingDirection(door = {}) {
     return door.swingDirection === "outward" ? "outward" : DEFAULT_DOOR_SWING_DIRECTION;
 }
 
+function getDoorStyle(door = {}) {
+    return DOOR_STYLE_VALUES.has(door.doorStyle) ? door.doorStyle : DEFAULT_DOOR_STYLE;
+}
+
 function snapToGrid(value, gridSize = GRID_SIZE) {
     return Math.round(value / gridSize) * gridSize;
 }
@@ -2138,6 +2155,13 @@ function buildPlanner3DPreview(plan, orbit, textureSettingsByFace = {}, photoGui
                 return [];
             }
 
+            // Les portes accordéon / coulissantes / galandage n'ont pas
+            // de vantail battant à projeter en 3D — on garde l'ouverture
+            // creusée dans le mur sans dessiner d'angle de débattement.
+            if (getDoorStyle(door) !== "swing") {
+                return [];
+            }
+
             const matchingFace = wallFaces.find((face) => face.index === wallIndex);
 
             if (!matchingFace) {
@@ -2781,7 +2805,11 @@ const PLANNER_SYMBOL_CATALOG = [
     { id: "heated-floor",   category: "chauff", subCategory: "chauff", glyph: "⌇",   labelFr: "Plancher chauffant", labelEn: "Heated floor", color: "#ea580c" },
     { id: "wall-ac",        category: "vent",   subCategory: "vent",   glyph: "❄",   labelFr: "Climatiseur mural",  labelEn: "Wall AC",      color: "#0284c7" },
     { id: "mini-split",     category: "vent",   subCategory: "vent",   glyph: "❅",   labelFr: "Thermopompe murale", labelEn: "Mini-split heat pump", color: "#0369a1" },
-    { id: "sink",           category: "plomb", subCategory: "plomb", glyph: "⌒",   labelFr: "Évier",           labelEn: "Sink",        color: "#0891b2" },
+    /* Deux symboles d'évier distincts : le lavabo de salle de bain
+     * déclenche `sym-sink` (plomberie SDB), l'évier de cuisine
+     * déclenche `sym-kitchen-sink` (broyeur, double drain, etc.). */
+    { id: "sink",           category: "plomb", subCategory: "plomb", glyph: "⌒",   labelFr: "Lavabo (SDB)",     labelEn: "Bathroom sink", color: "#0891b2" },
+    { id: "sink-kitchen",   category: "plomb", subCategory: "plomb", glyph: "⊟",   labelFr: "Évier de cuisine", labelEn: "Kitchen sink",  color: "#0e7490" },
     { id: "toilet",         category: "plomb", subCategory: "plomb", glyph: "⏥",   labelFr: "Toilette",        labelEn: "Toilet",      color: "#0e7490" },
     { id: "shower-drain",   category: "plomb", subCategory: "plomb", glyph: "▣",   labelFr: "Drain douche",    labelEn: "Shower drain", color: "#0891b2" },
     { id: "bath-drain",     category: "plomb", subCategory: "plomb", glyph: "◍",   labelFr: "Drain bain",      labelEn: "Bath drain",   color: "#0e7490" },
@@ -2803,6 +2831,90 @@ const PLANNER_SYMBOL_CATALOG = [
 
 function getSymbolDef(kind) {
     return PLANNER_SYMBOL_CATALOG.find((entry) => entry.id === kind) || null;
+}
+
+/* Pure helper extracted from drawPlannerSymbols so that hit-testing
+   matches what the user sees. When several symbols cluster within
+   `collisionRadiusWorld`, they get visually fanned out around the
+   cluster centroid. We need the SAME displaced positions for click
+   selection — otherwise tapping a visually fanned-out badge would
+   match whichever symbol happens to sit at the cluster centroid in
+   the raw data, which is the "plus qu'un symbole se sélectionne"
+   regression reported May 2026.
+
+   Returns an array of { sym, dispX, dispY, def } using the same
+   filter rules as drawPlannerSymbols. */
+function computeSymbolDisplayLayout(symbols, tradeFilter = "all") {
+    if (!Array.isArray(symbols) || symbols.length === 0) return [];
+    const allowList = tradeFilter === "all" || !tradeFilter
+        ? null
+        : (Array.isArray(tradeFilter) ? tradeFilter : [tradeFilter]);
+    const filtered = allowList
+        ? symbols.filter((sym) => {
+            const def = getSymbolDef(sym.kind);
+            if (!def) return false;
+            return allowList.includes(def.category) || allowList.includes(def.subCategory);
+        })
+        : symbols;
+    if (filtered.length === 0) return [];
+    const collisionRadiusWorld = 14;
+    const positioned = filtered.map((sym) => ({ sym, dispX: sym.x, dispY: sym.y, def: getSymbolDef(sym.kind) }));
+    const visited = new Set();
+    for (let i = 0; i < positioned.length; i += 1) {
+        if (visited.has(i)) continue;
+        const cluster = [i];
+        visited.add(i);
+        for (let j = i + 1; j < positioned.length; j += 1) {
+            if (visited.has(j)) continue;
+            const a = positioned[cluster[cluster.length - 1]];
+            const b = positioned[j];
+            if (Math.hypot(a.dispX - b.dispX, a.dispY - b.dispY) <= collisionRadiusWorld) {
+                cluster.push(j);
+                visited.add(j);
+            }
+        }
+        if (cluster.length > 1) {
+            let cx = 0;
+            let cy = 0;
+            cluster.forEach((idx) => { cx += positioned[idx].sym.x; cy += positioned[idx].sym.y; });
+            cx /= cluster.length;
+            cy /= cluster.length;
+            const ring = Math.max(14, 8 + cluster.length * 2);
+            cluster.forEach((idx, k) => {
+                const angle = (k / cluster.length) * Math.PI * 2 - Math.PI / 2;
+                positioned[idx].dispX = cx + Math.cos(angle) * ring;
+                positioned[idx].dispY = cy + Math.sin(angle) * ring;
+            });
+        }
+    }
+    return positioned;
+}
+
+/* Pick the planner symbol whose VISUAL badge (after collision fan-out)
+   is closest to a click point. Uses scale-aware tolerance: the hit
+   radius is fixed in screen pixels (so it matches the visible badge
+   size) regardless of zoom. Returns null when no badge is close enough.
+
+   Honors the active trade filter so a click never matches a symbol
+   that's currently hidden by the filter chip. */
+function pickSymbolHit(symbols, rawPoint, viewport, tradeFilter = "all") {
+    const positioned = computeSymbolDisplayLayout(symbols, tradeFilter);
+    if (positioned.length === 0) return null;
+    const scale = viewport?.scale || 1;
+    // 18 screen px ≈ visible badge radius (15) + small tolerance.
+    // Clamp to a minimum world radius so the badge stays grabbable
+    // when zoomed very close.
+    const hitWorld = Math.max(7, 18 / scale);
+    let best = null;
+    let bestDist = Infinity;
+    for (const p of positioned) {
+        const d = Math.hypot(p.dispX - rawPoint.x, p.dispY - rawPoint.y);
+        if (d <= hitWorld && d < bestDist) {
+            bestDist = d;
+            best = p.sym;
+        }
+    }
+    return best;
 }
 
 function drawPlannerSymbols(ctx, symbols, viewport, selectedSymbolId = null, tradeFilter = "all") {
@@ -2905,7 +3017,9 @@ function drawPlannerSymbols(ctx, symbols, viewport, selectedSymbolId = null, tra
         const cx = (wx * scale) + tx;
         const cy = (wy * scale) + ty;
         const isSelected = selectedSymbolId === sym.id;
-        const r = isSelected ? 11 : 10;
+        // Badges grossis (15/16 au lieu de 10/11) pour rester lisibles
+        // sur les plans denses et imprimés — demande utilisateur.
+        const r = isSelected ? 16 : 15;
 
         // Subtle shadow under the badge for depth on busy plans.
         ctx.save();
@@ -2924,25 +3038,47 @@ function drawPlannerSymbols(ctx, symbols, viewport, selectedSymbolId = null, tra
         ctx.fillStyle = hexToRgba(def.color, 0.14);
         ctx.fill();
 
-        // Colored ring.
+        // Colored ring. We use a high-contrast amber for the selected state
+        // (instead of green) so it stays distinct even when def.color is
+        // already green/blue/red — otherwise a selected GFCI outlet looks
+        // identical to every other GFCI on the plan.
         ctx.beginPath();
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.lineWidth = isSelected ? 2.6 : 1.8;
-        ctx.strokeStyle = isSelected ? "#10b981" : def.color;
+        ctx.lineWidth = isSelected ? 3 : 1.8;
+        ctx.strokeStyle = isSelected ? "#f59e0b" : def.color;
         ctx.stroke();
 
-        // Selection halo: soft outer ring for clear feedback.
+        // Selection feedback: large amber halo + reticle crosshair so the
+        // active symbol is impossible to confuse with its neighbours.
         if (isSelected) {
+            ctx.save();
+            // Outer pulse ring.
             ctx.beginPath();
-            ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
-            ctx.lineWidth = 1.5;
-            ctx.strokeStyle = "rgba(16,185,129,0.45)";
+            ctx.arc(cx, cy, r + 7, 0, Math.PI * 2);
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = "rgba(245,158,11,0.95)";
             ctx.stroke();
+            // Softer halo.
+            ctx.beginPath();
+            ctx.arc(cx, cy, r + 11, 0, Math.PI * 2);
+            ctx.lineWidth = 1.2;
+            ctx.strokeStyle = "rgba(245,158,11,0.35)";
+            ctx.stroke();
+            // Crosshair ticks at N/E/S/W to make the active badge unmistakable.
+            ctx.strokeStyle = "#f59e0b";
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - r - 13); ctx.lineTo(cx, cy - r - 6);
+            ctx.moveTo(cx, cy + r + 6);  ctx.lineTo(cx, cy + r + 13);
+            ctx.moveTo(cx - r - 13, cy); ctx.lineTo(cx - r - 6, cy);
+            ctx.moveTo(cx + r + 6, cy);  ctx.lineTo(cx + r + 13, cy);
+            ctx.stroke();
+            ctx.restore();
         }
 
         // Glyph (slightly bolder + larger for legibility).
         ctx.fillStyle = def.color;
-        ctx.font = "700 12px 'Segoe UI', system-ui, sans-serif";
+        ctx.font = "700 16px 'Segoe UI', system-ui, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(def.glyph, cx, cy + 0.5);
@@ -3040,20 +3176,19 @@ function drawDoorSwings(ctx, doors, footprint, highlightedDoorId = null) {
     ctx.save();
 
     doors.forEach((door) => {
-        const swingGeometry = buildDoorSwingGeometry(door, footprint);
         const axes = buildSegmentAxes(door);
-
-        if (!swingGeometry || !axes) {
+        if (!axes) {
             return;
         }
 
         const isHighlighted = door.id === highlightedDoorId;
-        const angleDelta = normalizeAngleDelta(swingGeometry.openAngle - swingGeometry.closedAngle);
         const jambHalf = 7;
         const baseColor = isHighlighted ? "rgba(254, 240, 138, 0.98)" : PLANNER_CANVAS_COLORS.door;
         const frameColor = isHighlighted ? "rgba(254, 240, 138, 0.98)" : PLANNER_CANVAS_COLORS.doorFrame;
         const arcColor = isHighlighted ? "rgba(254, 240, 138, 0.56)" : PLANNER_CANVAS_COLORS.doorArc;
+        const doorStyle = getDoorStyle(door);
 
+        // Trait principal (épaisseur du seuil) — commun à tous les styles
         ctx.strokeStyle = isHighlighted ? "rgba(254, 240, 138, 0.28)" : "rgba(184, 126, 73, 0.22)";
         ctx.lineWidth = 4.2;
         ctx.beginPath();
@@ -3061,6 +3196,7 @@ function drawDoorSwings(ctx, doors, footprint, highlightedDoorId = null) {
         ctx.lineTo(door.x2, door.y2);
         ctx.stroke();
 
+        // Jambages (chambranles) — communs à tous les styles
         ctx.strokeStyle = frameColor;
         ctx.lineWidth = 2.4;
         [
@@ -3072,6 +3208,32 @@ function drawDoorSwings(ctx, doors, footprint, highlightedDoorId = null) {
             ctx.lineTo(point.x + axes.normal.x * jambHalf, point.y + axes.normal.y * jambHalf);
             ctx.stroke();
         });
+
+        if (doorStyle === "bifold") {
+            // Porte accordéon (bi-fold) — deux panneaux pliés en V de chaque côté.
+            // Symbole architectural standard : V-V (zig-zag) projeté vers l'intérieur.
+            drawBifoldDoorPanels(ctx, door, footprint, axes, baseColor, isHighlighted);
+            ctx.restore();
+            ctx.save();
+            return;
+        }
+
+        if (doorStyle === "sliding" || doorStyle === "pocket") {
+            // Porte coulissante / galandage — deux vantaux glissent l'un derrière l'autre.
+            // Représentation : deux panneaux décalés latéralement le long du linteau,
+            // avec un trait pointillé qui suit le rail.
+            drawSlidingDoorPanels(ctx, door, axes, baseColor, frameColor, doorStyle === "pocket", isHighlighted);
+            ctx.restore();
+            ctx.save();
+            return;
+        }
+
+        // Porte battante (swing) — arc + vantail
+        const swingGeometry = buildDoorSwingGeometry(door, footprint);
+        if (!swingGeometry) {
+            return;
+        }
+        const angleDelta = normalizeAngleDelta(swingGeometry.openAngle - swingGeometry.closedAngle);
 
         ctx.strokeStyle = baseColor;
         ctx.lineWidth = isHighlighted ? 3.2 : 2.8;
@@ -3106,6 +3268,122 @@ function drawDoorSwings(ctx, doors, footprint, highlightedDoorId = null) {
         ctx.fill();
     });
 
+    ctx.restore();
+}
+
+/* Dessine une porte accordéon (bi-fold) — typiquement utilisée pour
+ * fermer un garde-robe. Deux jeux de deux panneaux pliés en V se
+ * rejoignent au centre de l'ouverture. */
+function drawBifoldDoorPanels(ctx, door, footprint, axes, baseColor, isHighlighted) {
+    const deltaX = door.x2 - door.x1;
+    const deltaY = door.y2 - door.y1;
+    const doorLength = Math.hypot(deltaX, deltaY);
+    if (doorLength < 1) return;
+    const unit = { x: deltaX / doorLength, y: deltaY / doorLength };
+    // Détermine la normale qui pointe vers l'intérieur de la pièce
+    const midpoint = { x: (door.x1 + door.x2) / 2, y: (door.y1 + door.y2) / 2 };
+    const centroid = footprint.length >= 3 ? buildPolygonCentroid(footprint) : null;
+    const normalA = { x: -unit.y, y: unit.x };
+    const normalB = { x: unit.y, y: -unit.x };
+    const inwardNormal = centroid
+        ? (distanceBetweenPoints({ x: midpoint.x + (normalA.x * 24), y: midpoint.y + (normalA.y * 24) }, centroid)
+            <= distanceBetweenPoints({ x: midpoint.x + (normalB.x * 24), y: midpoint.y + (normalB.y * 24) }, centroid)
+            ? normalA
+            : normalB)
+        : normalA;
+    // Chaque côté plie deux panneaux de longueur ≈ leafLen = doorLength/4
+    const leafLen = doorLength / 4;
+    const foldDepth = leafLen * 0.9; // hauteur du V
+    const start = { x: door.x1, y: door.y1 };
+    const end = { x: door.x2, y: door.y2 };
+    const mid = { x: midpoint.x, y: midpoint.y };
+    // Pointes des V (à mi-largeur de chaque demi-ouverture, projetées vers l'intérieur)
+    const quarter1 = { x: start.x + unit.x * (doorLength / 4), y: start.y + unit.y * (doorLength / 4) };
+    const quarter3 = { x: start.x + unit.x * (3 * doorLength / 4), y: start.y + unit.y * (3 * doorLength / 4) };
+    const tip1 = { x: quarter1.x + inwardNormal.x * foldDepth, y: quarter1.y + inwardNormal.y * foldDepth };
+    const tip2 = { x: quarter3.x + inwardNormal.x * foldDepth, y: quarter3.y + inwardNormal.y * foldDepth };
+
+    ctx.save();
+    ctx.strokeStyle = baseColor;
+    ctx.lineWidth = isHighlighted ? 2.6 : 2.2;
+    ctx.lineJoin = "round";
+    // Demi-gauche : start → tip1 → mid
+    ctx.beginPath();
+    ctx.moveTo(start.x, start.y);
+    ctx.lineTo(tip1.x, tip1.y);
+    ctx.lineTo(mid.x, mid.y);
+    ctx.stroke();
+    // Demi-droite : mid → tip2 → end
+    ctx.beginPath();
+    ctx.moveTo(mid.x, mid.y);
+    ctx.lineTo(tip2.x, tip2.y);
+    ctx.lineTo(end.x, end.y);
+    ctx.stroke();
+    // Petits points aux charnières
+    ctx.fillStyle = isHighlighted ? "rgba(254, 240, 138, 0.98)" : "rgba(184, 126, 73, 0.74)";
+    [start, tip1, mid, tip2, end].forEach((p) => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+    });
+    ctx.restore();
+}
+
+/* Dessine une porte coulissante (sliding) ou à galandage (pocket).
+ * Représentation : deux panneaux superposés le long du linteau, avec
+ * un trait pointillé indiquant la course du rail. Le pocket ajoute un
+ * cadre creux montrant la cavité dans la cloison. */
+function drawSlidingDoorPanels(ctx, door, axes, baseColor, frameColor, isPocket, isHighlighted) {
+    const deltaX = door.x2 - door.x1;
+    const deltaY = door.y2 - door.y1;
+    const doorLength = Math.hypot(deltaX, deltaY);
+    if (doorLength < 1) return;
+    const unit = { x: deltaX / doorLength, y: deltaY / doorLength };
+    const panelThickness = 3.6;
+    const offset = panelThickness * 0.6;
+    // Deux panneaux décalés perpendiculairement
+    const offsetA = { x: axes.normal.x * offset, y: axes.normal.y * offset };
+    const offsetB = { x: -axes.normal.x * offset, y: -axes.normal.y * offset };
+    // Panneau A : moitié gauche
+    const aStart = { x: door.x1 + offsetA.x, y: door.y1 + offsetA.y };
+    const aEnd = { x: door.x1 + unit.x * (doorLength * 0.55) + offsetA.x, y: door.y1 + unit.y * (doorLength * 0.55) + offsetA.y };
+    // Panneau B : moitié droite
+    const bStart = { x: door.x1 + unit.x * (doorLength * 0.45) + offsetB.x, y: door.y1 + unit.y * (doorLength * 0.45) + offsetB.y };
+    const bEnd = { x: door.x2 + offsetB.x, y: door.y2 + offsetB.y };
+
+    ctx.save();
+    ctx.strokeStyle = baseColor;
+    ctx.lineWidth = isHighlighted ? 3.4 : 2.8;
+    ctx.beginPath();
+    ctx.moveTo(aStart.x, aStart.y); ctx.lineTo(aEnd.x, aEnd.y);
+    ctx.moveTo(bStart.x, bStart.y); ctx.lineTo(bEnd.x, bEnd.y);
+    ctx.stroke();
+
+    // Trait pointillé représentant le rail
+    ctx.strokeStyle = frameColor;
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(door.x1, door.y1);
+    ctx.lineTo(door.x2, door.y2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (isPocket) {
+        // Cavité dans la cloison : prolonge le rail au-delà du jambage gauche
+        const pocketLen = doorLength * 0.85;
+        const pocketStart = { x: door.x1 - unit.x * pocketLen, y: door.y1 - unit.y * pocketLen };
+        ctx.strokeStyle = frameColor;
+        ctx.lineWidth = 1.0;
+        ctx.setLineDash([2, 3]);
+        ctx.beginPath();
+        ctx.moveTo(pocketStart.x + axes.normal.x * panelThickness, pocketStart.y + axes.normal.y * panelThickness);
+        ctx.lineTo(door.x1 + axes.normal.x * panelThickness, door.y1 + axes.normal.y * panelThickness);
+        ctx.moveTo(pocketStart.x - axes.normal.x * panelThickness, pocketStart.y - axes.normal.y * panelThickness);
+        ctx.lineTo(door.x1 - axes.normal.x * panelThickness, door.y1 - axes.normal.y * panelThickness);
+        ctx.stroke();
+        ctx.setLineDash([]);
+    }
     ctx.restore();
 }
 
@@ -4180,11 +4458,24 @@ function computeScaledEndPoint(startPoint, targetPoint, lengthFeet, pixelsPerFoo
 }
 
 function getNextSegmentId(plan = {}) {
+    // nextIdRef is shared between segment ids (numeric) AND symbol ids
+    // (strings like "sym-7"). We must also scan plannerSymbols and pick the
+    // numeric tail, otherwise reloading a plan resets the counter low and
+    // new symbols collide with existing ones (causing several symbols to
+    // light up as "selected" because they share the same id).
+    const symbolNums = (plan.plannerSymbols || []).map((item) => {
+        if (typeof item?.id === "string") {
+            const m = item.id.match(/(\d+)\s*$/);
+            return m ? Number(m[1]) : 0;
+        }
+        return Number(item?.id) || 0;
+    });
     return Math.max(
         0,
         ...(plan.walls || []).map((item) => Number(item.id) || 0),
         ...(plan.doors || []).map((item) => Number(item.id) || 0),
-        ...(plan.windows || []).map((item) => Number(item.id) || 0)
+        ...(plan.windows || []).map((item) => Number(item.id) || 0),
+        ...symbolNums
     ) + 1;
 }
 
@@ -4192,7 +4483,7 @@ function getNextCameraId(cameras = []) {
     return Math.max(0, ...cameras.map((camera) => Number(camera.id) || 0)) + 1;
 }
 
-function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance = null, plan: initialPlan, requestAiJson = null }) {
+function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance = null, plan: initialPlan, requestAiJson = null, onPrepareEstimateFromPlan = null }) {
     const [isPlannerAideOpen, setIsPlannerAideOpen] = useState(false);
     const normalizedIncomingPlan = useMemo(() => normalizePlanState(initialPlan), [initialPlan]);
     const tx = (value) => translateUiLabel(language, value);
@@ -4292,6 +4583,42 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
     // the 2D planner board. Helps the user pick the correct room number in
     // the per-room floor target chips and in promenade mode. Default ON.
     const [showRoomNumbers, setShowRoomNumbers] = useState(true);
+    // Bulk room-kind picker next to the Plan 2D / Volume 3D toggle. Lets the
+    // user mark every room currently on the canvas as the same kind in one
+    // click (typical use: tag every room of a basement floor as "Sous-sol"
+    // so the C-28 R-14 acoustique ceiling kit kicks in everywhere).
+    const [floorPickerOpen, setFloorPickerOpen] = useState(false);
+    // Current floor level for the visible canvas. Affects ceiling insulation
+    // and structural framing: basement → R-14 acoustique + foam wall + hopper
+    // windows; 1er/2e étage → standard inter-floor assembly; sous-toit →
+    // attic R-50+ batt + roof framing. Stored locally for now (single value
+    // per plan, since multi-floor plans aren't yet supported).
+    const [plannerFloorLevel, setPlannerFloorLevel] = useState(() => {
+        const raw = normalizedIncomingPlan?.plannerFloorLevel;
+        return typeof raw === "string" ? raw : "";
+    });
+    // Floor-level options (impact insulation + structure).
+    const FLOOR_LEVEL_OPTIONS = useMemo(() => ([
+        { id: "basement", labelFr: "Sous-sol",    labelEn: "Basement",   icon: "🏚️" },
+        { id: "floor1",   labelFr: "1er étage",   labelEn: "1st floor",  icon: "🏠" },
+        { id: "floor2",   labelFr: "2e étage",    labelEn: "2nd floor",  icon: "🏢" },
+        { id: "attic",    labelFr: "Sous-toit",   labelEn: "Attic",      icon: "🔺" }
+    ]), []);
+    const activeFloorLevelMeta = useMemo(
+        () => FLOOR_LEVEL_OPTIONS.find((opt) => opt.id === plannerFloorLevel) || null,
+        [FLOOR_LEVEL_OPTIONS, plannerFloorLevel]
+    );
+    useEffect(() => {
+        if (!floorPickerOpen) return undefined;
+        const handler = (event) => {
+            if (event.target && typeof event.target.closest === "function" && event.target.closest(".planner-floor-picker-wrap")) {
+                return;
+            }
+            setFloorPickerOpen(false);
+        };
+        document.addEventListener("mousedown", handler);
+        return () => document.removeEventListener("mousedown", handler);
+    }, [floorPickerOpen]);
     /* Symbol trade filter — restricts which planner symbol categories
        render on the 2D canvas. Lets the user (and the PDF export) split a
        single plan into per-trade views (electricity+heating vs plumbing)
@@ -4377,10 +4704,6 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
     const [gizmoScreenPos, setGizmoScreenPos] = useState(null); // { x, y, topEdgeX, topEdgeY, bottomX, bottomY, pxPerFt } | null
     const heightResizeDragRef = useRef(null); // { handle:'top'|'bottom', startY, startH, startBaseY, pxPerFt }
     const [constructionView, setConstructionView] = useState(true); // drywall finish by default (chantier look)
-    // When ON, all windows on the plan are rendered with basement
-    // proportions: short height (~18-22"), sill high on the wall (~6.5-7 ft
-    // off the floor). The 2D plan length isn't changed — only the 3D look.
-    const [basementWindowMode, setBasementWindowMode] = useState(false);
     // Hour of day driving the sun position/color in the 3D scene
     // (0 = midnight, 6 = sunrise, 13 = early afternoon, 18 = sunset, 22 = night).
     const [sunHour, setSunHour] = useState(13);
@@ -4400,6 +4723,25 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
         normalizedIncomingPlan.bomExcludedRooms && typeof normalizedIncomingPlan.bomExcludedRooms === "object"
             ? { ...normalizedIncomingPlan.bomExcludedRooms } : {}
     ));
+    const [roomFloorFinishes, setRoomFloorFinishes] = useState(() => (
+        normalizedIncomingPlan.roomFloorFinishes && typeof normalizedIncomingPlan.roomFloorFinishes === "object"
+            ? { ...normalizedIncomingPlan.roomFloorFinishes } : {}
+    ));
+    // Option opt-in par pièce sous-sol : refaire la dalle de béton existante
+    // (démo + reconstruction avec isolation R10 + treillis + béton coulé).
+    const [basementSlabRedo, setBasementSlabRedo] = useState(() => (
+        normalizedIncomingPlan.basementSlabRedo && typeof normalizedIncomingPlan.basementSlabRedo === "object"
+            ? { ...normalizedIncomingPlan.basementSlabRedo } : {}
+    ));
+    const [bomItemOverrides, setBomItemOverrides] = useState(() => (
+        normalizedIncomingPlan.bomItemOverrides && typeof normalizedIncomingPlan.bomItemOverrides === "object"
+            ? { ...normalizedIncomingPlan.bomItemOverrides } : {}
+    ));
+    const [bomCustomItems, setBomCustomItems] = useState(() => (
+        Array.isArray(normalizedIncomingPlan.bomCustomItems)
+            ? normalizedIncomingPlan.bomCustomItems.map((ci) => ({ ...ci })) : []
+    ));
+    const [isBomCustomizerOpen, setIsBomCustomizerOpen] = useState(false);
     const [activeSymbolKind, setActiveSymbolKind] = useState(null);
     const [plannerLayoutFeedback, setPlannerLayoutFeedback] = useState("");
     const [autoLayoutRoomNumber, setAutoLayoutRoomNumber] = useState("");
@@ -4491,9 +4833,23 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
         cameras: plannerCameras,
         planner3DVisualMode: plannerVisualMode,
         plannerSymbols,
+        plannerFloorLevel,
         roomKinds: bomRoomKinds,
-        bomExcludedRooms
-    }), [planScale, walls, doors, windows, roomMeta, elementSemantics, plannerCameras, plannerVisualMode, plannerSymbols, bomRoomKinds, bomExcludedRooms]);
+        bomExcludedRooms,
+        roomFloorFinishes,
+        basementSlabRedo,
+        bomItemOverrides,
+        bomCustomItems
+    }), [planScale, walls, doors, windows, roomMeta, elementSemantics, plannerCameras, plannerVisualMode, plannerSymbols, plannerFloorLevel, bomRoomKinds, bomExcludedRooms, roomFloorFinishes, basementSlabRedo, bomItemOverrides, bomCustomItems]);
+    /* Set des `window.id` qui appartiennent à une pièce de type
+     * "basement". Sert au rendu 3D pour transformer automatiquement
+     * ces fenêtres en hopper sous-sol (court + appui haut), sans toggle
+     * manuel. Reflète aussi la sélection de l'isolation de plafond. */
+    const basementWindowIds = useMemo(() => {
+        const faces = getRoomFloorFaces(planSnapshot);
+        const numbering = computeRoomNumbering(faces.length, roomGroups);
+        return computeBasementWindowIds(planSnapshot, faces, numbering);
+    }, [planSnapshot, roomGroups]);
     const persistedPlanSnapshot = useMemo(() => normalizePlanState({
         ...planSnapshot,
         planner3DSnapshot,
@@ -4724,9 +5080,67 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
         windows,
         cameras: plannerCameras
     }, {
-        canvasWidth: 800,
-        canvasHeight: 600
+        // Doit suivre les attributs `width`/`height` du <canvas> rendu plus
+        // bas (1600×1200 — back-buffer doublé). L'auto-fit utilise ces
+        // dimensions pour centrer le plan et calculer le facteur d'échelle ;
+        // si on laisse 800×600 ici le plan se retrouve coincé dans le coin
+        // supérieur gauche du canvas et utilise seulement un quart de la
+        // surface disponible.
+        canvasWidth: 1600,
+        canvasHeight: 1200,
+        // Marges réduites pour que le plan remplisse la planche — les
+        // valeurs par défaut (88/74) étaient calibrées pour 800×600 et
+        // laissaient trop de vide une fois la planche doublée à
+        // 1600×1200, donnant un effet « zoomé out » illisible.
+        paddingX: 32,
+        paddingY: 32
     }), [walls, doors, windows, plannerCameras]);
+
+    // Position absolue (en pixels viewport) de la barre « Direction de
+    // l'escalier ». Sur demande utilisateur, elle est ancrée au-dessus du
+    // bouton « Annuler » (ref direct sur ce bouton) plutôt que sur
+    // l'escalier lui-même — toujours au même endroit donc plus facile à
+    // localiser. Recalculée sur changement de sélection, resize/scroll.
+    const undoButtonRef = useRef(null);
+    const [stairToolbarScreenPos, setStairToolbarScreenPos] = useState(null);
+
+    useLayoutEffect(() => {
+        if (!selectedPlacementFixture) {
+            setStairToolbarScreenPos(null);
+            return undefined;
+        }
+        const kind = String(selectedPlacementFixture.kind || "").toLowerCase();
+        const isStair = kind.startsWith("stair") || kind === "escalier" || kind === "staircase";
+        if (!isStair) {
+            setStairToolbarScreenPos(null);
+            return undefined;
+        }
+
+        function compute() {
+            const undoBtn = undoButtonRef.current
+                || document.querySelector('[data-planner-history-key="undo"]');
+            if (!undoBtn) {
+                setStairToolbarScreenPos(null);
+                return;
+            }
+            const rect = undoBtn.getBoundingClientRect();
+            // Centre horizontal du bouton, juste au-dessus.
+            setStairToolbarScreenPos({
+                left: rect.left + rect.width / 2,
+                top: rect.top - 20
+            });
+        }
+
+        compute();
+        window.addEventListener("resize", compute);
+        window.addEventListener("scroll", compute, true);
+        const interval = window.setInterval(compute, 250);
+        return () => {
+            window.removeEventListener("resize", compute);
+            window.removeEventListener("scroll", compute, true);
+            window.clearInterval(interval);
+        };
+    }, [selectedPlacementFixture]);
 
     useEffect(() => {
         setResolvedPhotoGuidance(sourcePhotoGuidance || null);
@@ -5251,7 +5665,8 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
     const selectedDoorMeta = selectedItem?.type === "door"
         ? {
             hingeSide: getDoorHingeSide(selectedItem.item),
-            swingDirection: getDoorSwingDirection(selectedItem.item)
+            swingDirection: getDoorSwingDirection(selectedItem.item),
+            doorStyle: getDoorStyle(selectedItem.item)
         }
         : null;
 
@@ -5598,7 +6013,8 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
             ...(type === "door"
                 ? {
                     hingeSide: DEFAULT_DOOR_HINGE_SIDE,
-                    swingDirection: DEFAULT_DOOR_SWING_DIRECTION
+                    swingDirection: DEFAULT_DOOR_SWING_DIRECTION,
+                    doorStyle: DEFAULT_DOOR_STYLE
                 }
                 : {})
         };
@@ -5957,6 +6373,57 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
             const margin = 14;
             const titleY = 16;
             const captionH = 10;
+
+            /* jsPDF (Helvetica WinAnsi) corrompt toute la chaîne dès
+               qu'un caractère est hors Latin-1 : il bascule en UTF-16BE
+               et chaque caractère se retrouve préfixé d'un faux « & ».
+               On normalise donc TOUS les textes envoyés à pdf.text via
+               un wrap-around. Cela couvre titres, captions, footers,
+               BOM, etc. sans avoir à modifier chaque appel. */
+            const sanitizePdfText = (raw) => {
+                if (raw == null) return "";
+                let s = String(raw);
+                s = s
+                    .replace(/\u2033/g, '"')
+                    .replace(/\u2032/g, "'")
+                    .replace(/\u2014/g, "-")
+                    .replace(/\u2013/g, "-")
+                    .replace(/\u2212/g, "-")
+                    .replace(/\u2026/g, "...")
+                    .replace(/\u00A0/g, " ")
+                    .replace(/\u2009/g, " ")
+                    .replace(/\u202F/g, " ")
+                    .replace(/\u2018|\u2019/g, "'")
+                    .replace(/\u201C|\u201D/g, '"')
+                    .replace(/\u2248/g, "~")     // ≈ approx
+                    .replace(/\u00D7/g, "x")     // × multiplication
+                    .replace(/\u00B7/g, "-")     // · middle dot
+                    .replace(/\u2022/g, "-")     // • bullet
+                    .replace(/\u215B/g, "1/8").replace(/\u215C/g, "3/8")
+                    .replace(/\u215D/g, "5/8").replace(/\u215E/g, "7/8")
+                    .replace(/\u2153/g, "1/3").replace(/\u2154/g, "2/3")
+                    .replace(/\u2155/g, "1/5").replace(/\u2156/g, "2/5")
+                    .replace(/\u2157/g, "3/5").replace(/\u2158/g, "4/5")
+                    .replace(/\u2159/g, "1/6").replace(/\u215A/g, "5/6")
+                    .replace(/\u00BC/g, "1/4").replace(/\u00BD/g, "1/2")
+                    .replace(/\u00BE/g, "3/4");
+                // Remplace tout caractère restant > U+00FF par '?'
+                s = s.replace(/[^\x00-\xFF]/g, "?");
+                return s;
+            };
+            // Monkey-patch pdf.text pour appliquer le sanitizer
+            // automatiquement à TOUTES les chaînes (string, array, ...).
+            const _origPdfText = pdf.text.bind(pdf);
+            pdf.text = function patchedText(text, ...rest) {
+                let safe;
+                if (Array.isArray(text)) {
+                    safe = text.map(sanitizePdfText);
+                } else {
+                    safe = sanitizePdfText(text);
+                }
+                return _origPdfText(safe, ...rest);
+            };
+
             const projectLabel = (planSnapshot?.name || planSnapshot?.title || (language === "en" ? "Renovation plan" : "Plan de rénovation")).toString();
             const generatedOn = new Date().toLocaleDateString(language === "en" ? "en-CA" : "fr-CA", {
                 year: "numeric", month: "long", day: "numeric"
@@ -6054,6 +6521,133 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
                     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
                     await new Promise((r) => setTimeout(r, 30));
                     return canvas.toDataURL("image/png");
+                }
+
+                // Per-page legend strip: under each trade-filtered 2D plan
+                // we render a compact, room-by-room recap of the symbols
+                // visible on that page (icon disc + count × label). The
+                // goal is that the contractor (electrician, plumber, …)
+                // can work from a single page without flipping back to
+                // the inventory section at the end of the PDF.
+                function drawTradeLegendStrip(filterValue, regionY, regionH) {
+                    if (!plannerSymbols || plannerSymbols.length === 0) return;
+                    const filterList = Array.isArray(filterValue) ? filterValue : [filterValue];
+                    const matchesFilter = (def) => !!def && (filterList.includes(def.category) || filterList.includes(def.subCategory));
+                    const faces = getRoomFloorFaces({ walls }) || [];
+                    const numbering = computeRoomNumbering(faces.length, roomGroups);
+                    // Group symbols: room -> kind -> count.
+                    const byRoom = new Map();
+                    plannerSymbols.forEach((sym) => {
+                        const def = getSymbolDef(sym.kind);
+                        if (!matchesFilter(def)) return;
+                        // Skip symbols that don't fall inside any room face.
+                        // The user reported orphan entries appearing as
+                        // "Hors pièce" in the PDF even though no symbol was
+                        // actually visible on the plan, so we drop them
+                        // from the legend rather than showing a confusing
+                        // outside-rooms bucket.
+                        let label = null;
+                        let order = 9999;
+                        for (let i = 0; i < faces.length; i += 1) {
+                            if (isPointInPolygon({ x: sym.x, y: sym.y }, faces[i])) {
+                                const rn = (numbering && numbering[i]?.displayNumber) || (i + 1);
+                                label = `${language === "en" ? "Room" : "Pièce"} ${rn}`;
+                                order = rn;
+                                break;
+                            }
+                        }
+                        if (!label) return;
+                        if (!byRoom.has(label)) byRoom.set(label, { order, kinds: new Map() });
+                        const km = byRoom.get(label).kinds;
+                        km.set(sym.kind, (km.get(sym.kind) || 0) + 1);
+                    });
+                    if (byRoom.size === 0) return;
+                    // Title above the legend block.
+                    pdf.setFont("helvetica", "bold");
+                    pdf.setFontSize(9.5);
+                    pdf.setTextColor(40, 50, 65);
+                    pdf.text(
+                        language === "en" ? "Symbols on this page — by room" : "Symboles sur cette page — par pièce",
+                        margin,
+                        regionY
+                    );
+                    // Thin separator line.
+                    pdf.setDrawColor(180, 190, 205);
+                    pdf.setLineWidth(0.15);
+                    pdf.line(margin, regionY + 1.6, pageW - margin, regionY + 1.6);
+                    // 3-column flow.
+                    const cols = 3;
+                    const colGap = 4;
+                    const colW = (pageW - margin * 2 - colGap * (cols - 1)) / cols;
+                    const colStates = [];
+                    for (let i = 0; i < cols; i += 1) {
+                        colStates.push({ x: margin + i * (colW + colGap), y: regionY + 4.8 });
+                    }
+                    let ci = 0;
+                    const lineH = 3.4;
+                    const bottom = regionY + regionH - 1;
+                    // Local hex -> rgb (helper hexToRgbTuple is defined
+                    // later in the function scope and not hoisted).
+                    const hexRgb = (hex) => {
+                        if (typeof hex !== "string") return [120, 130, 150];
+                        const m = hex.trim().replace("#", "");
+                        if (m.length !== 6) return [120, 130, 150];
+                        const n = parseInt(m, 16);
+                        if (Number.isNaN(n)) return [120, 130, 150];
+                        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+                    };
+                    const roomKeys = Array.from(byRoom.entries())
+                        .sort((a, b) => a[1].order - b[1].order)
+                        .map(([k]) => k);
+                    for (const roomLabel of roomKeys) {
+                        const { kinds } = byRoom.get(roomLabel);
+                        const entries = Array.from(kinds.entries())
+                            .map(([kind, count]) => ({ def: getSymbolDef(kind), count }))
+                            .filter((e) => e.def)
+                            .sort((a, b) =>
+                                (language === "en" ? a.def.labelEn : a.def.labelFr)
+                                    .localeCompare(language === "en" ? b.def.labelEn : b.def.labelFr, language === "en" ? "en" : "fr")
+                            );
+                        const blockH = lineH * (entries.length + 1) + 1;
+                        // If current column overflows, advance — give up if all full.
+                        if (colStates[ci].y + blockH > bottom) {
+                            let placed = false;
+                            for (let off = 1; off < cols; off += 1) {
+                                const cand = (ci + off) % cols;
+                                if (colStates[cand].y + blockH <= bottom) {
+                                    ci = cand;
+                                    placed = true;
+                                    break;
+                                }
+                            }
+                            if (!placed) {
+                                // No space left — drop remaining rooms silently;
+                                // the full per-room inventory page at the end
+                                // still covers them.
+                                break;
+                            }
+                        }
+                        const col = colStates[ci];
+                        pdf.setFont("helvetica", "bold");
+                        pdf.setFontSize(8.5);
+                        pdf.setTextColor(25, 35, 50);
+                        pdf.text(roomLabel, col.x, col.y);
+                        col.y += lineH;
+                        pdf.setFont("helvetica", "normal");
+                        pdf.setFontSize(8.5);
+                        pdf.setTextColor(55, 65, 80);
+                        for (const { def, count } of entries) {
+                            if (col.y > bottom) break;
+                            const rgb = hexRgb(def.color);
+                            pdf.setFillColor(rgb[0], rgb[1], rgb[2]);
+                            pdf.circle(col.x + 1.2, col.y - 0.9, 1.0, "F");
+                            const txt = `${count} × ${language === "en" ? def.labelEn : def.labelFr}`;
+                            pdf.text(txt, col.x + 3.4, col.y);
+                            col.y += lineH;
+                        }
+                        col.y += 1;
+                        ci = (ci + 1) % cols;
+                    }
                 }
 
                 const tradePages = hasSymbols
@@ -6156,8 +6750,18 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
                     const dataUrl = await captureWithFilter(page.filter);
                     newPage(page.title);
                     const imgY = titleY + 8;
-                    const imgH = pageH - imgY - margin - captionH;
+                    // For trade-filtered pages with matching symbols we
+                    // reserve a strip under the plan to print the legend
+                    // and quantities specific to that trade — the
+                    // contractor reads quantities directly under the plan
+                    // instead of flipping to the inventory page.
+                    const isTradeFiltered = Array.isArray(page.filter) && page.filter.length > 0;
+                    const legendStripH = isTradeFiltered ? 46 : 0;
+                    const imgH = pageH - imgY - margin - captionH - legendStripH;
                     await placeImageFit(dataUrl, margin, imgY, pageW - margin * 2, imgH);
+                    if (isTradeFiltered) {
+                        drawTradeLegendStrip(page.filter, imgY + imgH + 4, legendStripH - 4);
+                    }
                     drawCaption(page.caption, pageH - margin);
                 }
 
@@ -6183,6 +6787,7 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
                             const roomNumber = entry?.displayNumber || (idx + 1);
                             let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
                             let twiceArea = 0;
+                            const edges = [];
                             for (let i = 0; i < face.length; i += 1) {
                                 const a = face[i];
                                 const b = face[(i + 1) % face.length];
@@ -6191,19 +6796,22 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
                                 if (a.y < minY) minY = a.y;
                                 if (a.y > maxY) maxY = a.y;
                                 twiceArea += (a.x * b.y) - (b.x * a.y);
+                                const lenFt = Math.hypot(b.x - a.x, b.y - a.y) / Math.max(ppf, 1);
+                                if (lenFt > 0.25) edges.push(lenFt);
                             }
                             const widthFt = (maxX - minX) / ppf;
                             const lengthFt = (maxY - minY) / ppf;
                             const areaSqFt = Math.abs(twiceArea) / 2 / (ppf ** 2);
                             const existing = dimsByRoom.get(roomNumber);
                             if (existing) {
-                                // Merged group: keep max bbox, sum area.
+                                // Merged group: keep max bbox, sum area, concat edges.
                                 existing.widthFt = Math.max(existing.widthFt, widthFt);
                                 existing.lengthFt = Math.max(existing.lengthFt, lengthFt);
                                 existing.areaSqFt += areaSqFt;
                                 existing.parts += 1;
+                                existing.edges.push(...edges);
                             } else {
-                                dimsByRoom.set(roomNumber, { widthFt, lengthFt, areaSqFt, parts: 1 });
+                                dimsByRoom.set(roomNumber, { widthFt, lengthFt, areaSqFt, parts: 1, edges });
                             }
                         });
 
@@ -6230,8 +6838,13 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
                         };
                         dimRoomNumbers.forEach((rn) => {
                             const d = dimsByRoom.get(rn);
+                            // Estimate lines: header + 3 base lines + 1-2 lines of walls.
+                            const wallLineEstimate = d.edges && d.edges.length > 0
+                                ? Math.ceil(d.edges.length / 4) + 1
+                                : 0;
+                            const linesNeeded = 4 + wallLineEstimate;
                             const col = dimCols[dimColIdx];
-                            if (col.y + dimLineH * 4 > pageH - margin - 6) {
+                            if (col.y + dimLineH * linesNeeded > pageH - margin - 6) {
                                 if (dimColIdx === 0) {
                                     dimColIdx = 1;
                                 } else {
@@ -6256,9 +6869,424 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
                             pdf.text(`  ${language === "en" ? "Length" : "Longueur"} : ${fmtFt(d.lengthFt)}`, c.x, c.y);
                             c.y += dimLineH;
                             pdf.text(`  ${language === "en" ? "Area" : "Superficie"} : ${d.areaSqFt.toFixed(1)} ${areaUnit}`, c.x, c.y);
-                            c.y += dimLineH + 2;
+                            c.y += dimLineH;
+                            // Wall-by-wall perimeter: list each wall segment
+                            // length so the contractor can verify the plan
+                            // against site measurements piece by piece.
+                            if (Array.isArray(d.edges) && d.edges.length > 0) {
+                                pdf.setFont("helvetica", "bold");
+                                pdf.setFontSize(9.5);
+                                pdf.setTextColor(45, 55, 70);
+                                pdf.text(`  ${language === "en" ? "Walls" : "Murs"} :`, c.x, c.y);
+                                c.y += dimLineH;
+                                pdf.setFont("helvetica", "normal");
+                                pdf.setFontSize(9.5);
+                                pdf.setTextColor(60, 70, 85);
+                                // 4 wall segments per line, prefixed M1, M2 …
+                                const perLine = 4;
+                                for (let wi = 0; wi < d.edges.length; wi += perLine) {
+                                    const chunk = d.edges.slice(wi, wi + perLine).map((len, k) => `M${wi + k + 1} ${fmtFt(len)}`);
+                                    pdf.text(`     ${chunk.join("  ·  ")}`, c.x, c.y);
+                                    c.y += dimLineH;
+                                }
+                            }
+                            c.y += 2;
                         });
                     }
+                }
+
+                /* Métré — Surfaces & matériaux. Reprend les données du
+                   panneau « Métré » (BomPanel) : surfaces planchers /
+                   murs / plafond par pièce, total et liste détaillée des
+                   matériaux par catégorie avec quantité, perte et qté à
+                   commander. Utile pour l'entrepreneur et le client qui
+                   reçoivent le PDF du plan. */
+                try {
+                    const bomFaces = getRoomFloorFaces({ walls });
+                    if (bomFaces.length > 0) {
+                        const bomEntries = computeRoomNumbering(bomFaces.length, roomGroups);
+                        const bomResult = computeBom({
+                            plan: planSnapshot,
+                            faces: bomFaces,
+                            roomEntries: bomEntries,
+                            language: language === "en" ? "en" : "fr"
+                        });
+                        if (bomResult && Array.isArray(bomResult.rooms) && bomResult.rooms.length > 0) {
+                            const bomLang = language === "en" ? "en" : "fr";
+                            const areaUnitBom = bomLang === "en" ? "sq ft" : "pi²";
+                            const lenUnitBom = bomLang === "en" ? "ft" : "pi";
+                            /* jsPDF (Helvetica WinAnsi) corrompt toute la chaîne
+                               dès qu'un caractère est hors Latin-1 : il bascule
+                               en UTF-16BE et chaque caractère se retrouve
+                               préfixé d'un faux « & ». On normalise donc en
+                               équivalents ASCII-safe avant chaque pdf.text. */
+                            const sanitizePdf = (raw) => {
+                                if (raw == null) return "";
+                                let s = String(raw);
+                                s = s
+                                    .replace(/\u2033/g, '"')   // ″ double prime → "
+                                    .replace(/\u2032/g, "'")   // ′ prime → '
+                                    .replace(/\u2014/g, "-")   // — em dash
+                                    .replace(/\u2013/g, "-")   // – en dash
+                                    .replace(/\u2212/g, "-")   // − minus
+                                    .replace(/\u2026/g, "...") // …
+                                    .replace(/\u00A0/g, " ")   // nbsp
+                                    .replace(/\u2009/g, " ")   // thin space
+                                    .replace(/\u202F/g, " ")   // narrow nbsp
+                                    .replace(/\u2018|\u2019/g, "'") // ’ ‘
+                                    .replace(/\u201C|\u201D/g, '"') // “ ”
+                                    .replace(/\u215B/g, "1/8")
+                                    .replace(/\u215C/g, "3/8")
+                                    .replace(/\u215D/g, "5/8")
+                                    .replace(/\u215E/g, "7/8")
+                                    .replace(/\u2153/g, "1/3")
+                                    .replace(/\u2154/g, "2/3")
+                                    .replace(/\u2155/g, "1/5")
+                                    .replace(/\u2156/g, "2/5")
+                                    .replace(/\u2157/g, "3/5")
+                                    .replace(/\u2158/g, "4/5")
+                                    .replace(/\u2159/g, "1/6")
+                                    .replace(/\u215A/g, "5/6")
+                                    .replace(/\u00BC/g, "1/4")
+                                    .replace(/\u00BD/g, "1/2")
+                                    .replace(/\u00BE/g, "3/4");
+                                // Remplace tout caractère restant > U+00FF par '?'
+                                s = s.replace(/[^\x00-\xFF]/g, "?");
+                                return s;
+                            };
+                            const fmtNum = (v) => {
+                                if (!Number.isFinite(v)) return "-";
+                                return Math.round(v * 10) / 10;
+                            };
+                            const fmtInt = (v) => {
+                                if (!Number.isFinite(v)) return "-";
+                                return Math.round(v);
+                            };
+
+                            newPage(bomLang === "en" ? "Surfaces & materials" : "Métré — Surfaces & matériaux");
+
+                            // ── Section 1 : surfaces par pièce (deux colonnes) ──
+                            const bomStartY = titleY + 12;
+                            const bomBottomY = pageH - margin - 6;
+                            const bomColW = (pageW - margin * 2 - 8) / 2;
+                            const bomCols = [
+                                { x: margin, y: bomStartY },
+                                { x: margin + bomColW + 8, y: bomStartY }
+                            ];
+                            let bomColIdx = 0;
+                            // Hauteur de ligne agrandie pour lecture entrepreneur
+                            // (anciennement 4.8 / 9.5pt → 5.6 / 10.5pt).
+                            const bomLineH = 5.6;
+
+                            const ensureBomFits = (neededLines) => {
+                                const col = bomCols[bomColIdx];
+                                if (col.y + neededLines * bomLineH > bomBottomY) {
+                                    if (bomColIdx === 0) {
+                                        bomColIdx = 1;
+                                    } else {
+                                        pdf.addPage();
+                                        drawHeader(bomLang === "en" ? "Surfaces & materials (continued)" : "Métré — Surfaces & matériaux (suite)");
+                                        bomCols[0].y = bomStartY;
+                                        bomCols[1].y = bomStartY;
+                                        bomColIdx = 0;
+                                    }
+                                }
+                            };
+
+                            const writeBomLine = (text, options = {}) => {
+                                ensureBomFits(1);
+                                const c = bomCols[bomColIdx];
+                                pdf.setFont("helvetica", options.bold ? "bold" : (options.italic ? "italic" : "normal"));
+                                pdf.setFontSize(options.size || 10.5);
+                                if (options.color) pdf.setTextColor(options.color[0], options.color[1], options.color[2]);
+                                else pdf.setTextColor(40, 50, 65);
+                                const wrapped = pdf.splitTextToSize(sanitizePdf(text), bomColW - 2);
+                                wrapped.forEach((ln) => {
+                                    pdf.text(ln, c.x, c.y);
+                                    c.y += bomLineH;
+                                });
+                            };
+
+                            // Heading
+                            writeBomLine(bomLang === "en" ? "Per-room surfaces" : "Surfaces par pièce", { bold: true, size: 13.5, color: [20, 30, 40] });
+                            bomCols[0].y += 2;
+                            bomCols[1].y = bomCols[0].y;
+
+                            // Per-room block
+                            bomResult.rooms.forEach((room) => {
+                                const linesNeeded = room.excluded ? 4 : 7;
+                                ensureBomFits(linesNeeded);
+                                const headLabel = `${bomLang === "en" ? "Room" : "Pièce"} ${room.number} — ${room.kindLabel || ""}${room.excluded ? (bomLang === "en" ? "  · excluded" : "  · exclue") : ""}`;
+                                writeBomLine(headLabel, { bold: true, size: 11.5, color: room.excluded ? [140, 145, 155] : [25, 35, 50] });
+                                if (!room.excluded) {
+                                    writeBomLine(`  ${bomLang === "en" ? "Floor" : "Plancher"} : ${fmtNum(room.floorSf)} ${areaUnitBom}`);
+                                    writeBomLine(`  ${bomLang === "en" ? "Ceiling" : "Plafond"} : ${fmtNum(room.ceilingSf)} ${areaUnitBom}`);
+                                    writeBomLine(`  ${bomLang === "en" ? "Walls (total)" : "Murs (total)"} : ${fmtNum(room.wallSfTotal)} ${areaUnitBom}`);
+                                    writeBomLine(`  ${bomLang === "en" ? "Perimeter" : "Périmètre"} : ${fmtInt(room.perimeterFt)} ${lenUnitBom}  ·  ${bomLang === "en" ? "baseboard" : "plinthes"} ${fmtInt(room.baseboardFt)} ${lenUnitBom}`);
+                                    writeBomLine(`  ${bomLang === "en" ? "Doors / Windows" : "Portes / Fenêtres"} : ${room.doorCount} / ${room.windowCount}`);
+                                }
+                                bomCols[bomColIdx].y += 2;
+                            });
+
+                            // Totals
+                            ensureBomFits(6);
+                            bomCols[bomColIdx].y += 2;
+                            writeBomLine(bomLang === "en" ? "Totals (included rooms)" : "Totaux (pièces incluses)", { bold: true, size: 12, color: [20, 30, 40] });
+                            writeBomLine(`  ${bomLang === "en" ? "Total floor" : "Plancher total"} : ${fmtNum(bomResult.totals.floorSf)} ${areaUnitBom}`);
+                            writeBomLine(`  ${bomLang === "en" ? "Total ceiling" : "Plafond total"} : ${fmtNum(bomResult.totals.ceilingSf)} ${areaUnitBom}`);
+                            writeBomLine(`  ${bomLang === "en" ? "Total walls" : "Murs total"} : ${fmtNum(bomResult.totals.wallSfTotal)} ${areaUnitBom}`);
+                            writeBomLine(`  ${bomLang === "en" ? "Total perimeter" : "Périmètre total"} : ${fmtInt(bomResult.totals.perimeterFt)} ${lenUnitBom}`);
+                            writeBomLine(`  ${bomLang === "en" ? "Doors / Windows" : "Portes / Fenêtres"} : ${bomResult.totals.doorCount} / ${bomResult.totals.windowCount}`);
+
+                            // ── Section 2 : matériaux par PHASE de chantier ──
+                            //
+                            // Réorganisation 2026-05 : au lieu d'une simple
+                            // liste alphabétique de catégories, on regroupe
+                            // les matériaux par PHASE d'exécution (démolition →
+                            // rough-in → enveloppe → fermeture → finitions →
+                            // pièces spécialisées). L'entrepreneur peut ainsi
+                            // faire ses commandes / voyages quincaillerie dans
+                            // l'ordre logique du chantier. Polices agrandies,
+                            // bandeaux colorés par phase et lignes zébrées
+                            // pour rester lisible sur le site.
+                            if (Array.isArray(bomResult.byCategory) && bomResult.byCategory.length > 0) {
+                                // Index byCategory pour lookup rapide par nom de cat.
+                                const byCat = new Map(bomResult.byCategory.map((g) => [g.category, g]));
+                                // Compose la liste des phases à rendre :
+                                // chaque phase ne contient que les catégories
+                                // qui ont effectivement des items, plus
+                                // catch-all pour toute catégorie hors phases.
+                                const usedCats = new Set();
+                                const phases = BOM_PHASES.map((phase) => {
+                                    const groups = phase.categories
+                                        .map((cat) => byCat.get(cat))
+                                        .filter((g) => g && g.items && g.items.length > 0);
+                                    groups.forEach((g) => usedCats.add(g.category));
+                                    return { ...phase, groups };
+                                }).filter((p) => p.groups.length > 0);
+                                // Catégories orphelines (non listées dans BOM_PHASES)
+                                const orphans = bomResult.byCategory.filter((g) => !usedCats.has(g.category));
+                                if (orphans.length > 0) {
+                                    phases.push({
+                                        id: "extras",
+                                        labelFr: "Autres matériaux",
+                                        labelEn: "Other materials",
+                                        color: [110, 115, 130],
+                                        groups: orphans
+                                    });
+                                }
+
+                                pdf.addPage();
+                                drawHeader(bomLang === "en" ? "Material take-off — by construction phase" : "Liste des matériaux — par phase de chantier");
+
+                                // Géométrie de la table (A4 paysage, ~269 mm utiles)
+                                const matX = margin;
+                                const tableRight = pageW - margin;
+                                const tableW = tableRight - matX;
+                                const matRowH = 6.8;        // ↑ de 5.2 → 6.8 pour lisibilité
+                                const headerRowH = 7.5;
+                                const phaseBannerH = 9.5;
+                                let matY = titleY + 10;
+
+                                // Positions des colonnes (px depuis matX)
+                                const colsX = {
+                                    name: matX + 4,        // libellé matériau (gauche)
+                                    qty: matX + 152,       // quantité brute (droite, fin = 174)
+                                    unit: matX + 178,      // unité (gauche)
+                                    waste: matX + 210,     // perte % (droite, fin = 224)
+                                    order: matX + 256      // à commander (droite, fin = tableRight - 2)
+                                };
+
+                                /* Petit utilitaire : texte aligné à droite. */
+                                const textRight = (str, xRight, y) => {
+                                    const s = sanitizePdf(str);
+                                    const w = pdf.getTextWidth(s);
+                                    pdf.text(s, xRight - w, y);
+                                };
+
+                                const drawMatHeader = () => {
+                                    // Fond de l'entête
+                                    pdf.setFillColor(232, 237, 244);
+                                    pdf.rect(matX, matY - 4, tableW, headerRowH, "F");
+                                    pdf.setDrawColor(190, 200, 215);
+                                    pdf.setLineWidth(0.25);
+                                    pdf.line(matX, matY - 4 + headerRowH, matX + tableW, matY - 4 + headerRowH);
+                                    pdf.setFont("helvetica", "bold");
+                                    pdf.setFontSize(10.5);
+                                    pdf.setTextColor(25, 35, 55);
+                                    pdf.text(sanitizePdf(bomLang === "en" ? "Material" : "Matériau"), colsX.name, matY);
+                                    textRight(bomLang === "en" ? "Qty" : "Qté",     matX + 174, matY);
+                                    pdf.text(sanitizePdf(bomLang === "en" ? "Unit" : "Unité"), colsX.unit, matY);
+                                    textRight(bomLang === "en" ? "Waste" : "Perte", matX + 224, matY);
+                                    textRight(bomLang === "en" ? "To order" : "À commander", tableRight - 4, matY);
+                                    matY += headerRowH;
+                                };
+
+                                const ensureMatRow = (rowsNeeded = 1) => {
+                                    if (matY + rowsNeeded * matRowH > pageH - margin - 8) {
+                                        pdf.addPage();
+                                        drawHeader(bomLang === "en"
+                                            ? "Material take-off — by construction phase (continued)"
+                                            : "Liste des matériaux — par phase de chantier (suite)");
+                                        matY = titleY + 10;
+                                        drawMatHeader();
+                                    }
+                                };
+
+                                const fmtMat = (value, unit) => {
+                                    if (!Number.isFinite(value)) return "-";
+                                    const discrete = isDiscreteUnit(unit);
+                                    const rounded = discrete ? Math.ceil(value) : Math.round(value * 10) / 10;
+                                    return rounded.toLocaleString(bomLang === "en" ? "en-CA" : "fr-CA");
+                                };
+
+                                /* Bandeau de phase coloré pleine largeur, avec
+                                   numérotation, libellé et compte d'items. */
+                                const drawPhaseBanner = (phase) => {
+                                    ensureMatRow(3);
+                                    matY += 2;
+                                    const itemCount = phase.groups.reduce((n, g) => n + g.items.length, 0);
+                                    const [r, g, b] = phase.color;
+                                    pdf.setFillColor(r, g, b);
+                                    pdf.rect(matX, matY - 5, tableW, phaseBannerH, "F");
+                                    pdf.setFont("helvetica", "bold");
+                                    pdf.setFontSize(12.5);
+                                    pdf.setTextColor(255, 255, 255);
+                                    const label = bomLang === "en" ? phase.labelEn : phase.labelFr;
+                                    pdf.text(sanitizePdf(label), matX + 4, matY + 1);
+                                    pdf.setFont("helvetica", "normal");
+                                    pdf.setFontSize(9.5);
+                                    const countLbl = bomLang === "en"
+                                        ? `${itemCount} item${itemCount > 1 ? "s" : ""}`
+                                        : `${itemCount} article${itemCount > 1 ? "s" : ""}`;
+                                    textRight(countLbl, tableRight - 4, matY + 1);
+                                    matY += phaseBannerH + 1;
+                                };
+
+                                /* Sous-titre de catégorie : pastille couleur de
+                                   phase + nom de la catégorie + compte. */
+                                const drawCategoryHeader = (categoryName, count, phaseColor) => {
+                                    ensureMatRow(3);
+                                    matY += 1.5;
+                                    const [pr, pg, pb] = phaseColor;
+                                    // pastille
+                                    pdf.setFillColor(pr, pg, pb);
+                                    pdf.circle(matX + 4, matY - 1.4, 1.6, "F");
+                                    pdf.setFont("helvetica", "bold");
+                                    pdf.setFontSize(11.5);
+                                    pdf.setTextColor(30, 40, 55);
+                                    pdf.text(sanitizePdf(`${categoryName}`), matX + 9, matY);
+                                    pdf.setFont("helvetica", "normal");
+                                    pdf.setFontSize(9);
+                                    pdf.setTextColor(110, 120, 135);
+                                    pdf.text(sanitizePdf(`(${count})`), matX + 9 + pdf.getTextWidth(sanitizePdf(categoryName)) + 2, matY);
+                                    matY += matRowH;
+                                    drawMatHeader();
+                                };
+
+                                phases.forEach((phase) => {
+                                    drawPhaseBanner(phase);
+                                    phase.groups.forEach((group) => {
+                                        drawCategoryHeader(group.category, group.items.length, phase.color);
+                                        let zebra = false;
+                                        group.items.forEach((item) => {
+                                            // Hauteur de ligne : 1 si pas de pack,
+                                            // sinon 2 (ligne pack + couverture brute).
+                                            const hasPack = item.pack && item.pack.count > 0;
+                                            const lineH = hasPack ? matRowH * 1.7 : matRowH;
+                                            // Wrap name
+                                            const nameLines = pdf.splitTextToSize(
+                                                sanitizePdf(item.name),
+                                                colsX.qty - colsX.name - 6
+                                            );
+                                            const rowH = Math.max(lineH, nameLines.length * matRowH);
+                                            ensureMatRow(Math.ceil(rowH / matRowH));
+                                            // Zebra fond
+                                            if (zebra) {
+                                                pdf.setFillColor(246, 248, 251);
+                                                pdf.rect(matX, matY - 4.6, tableW, rowH, "F");
+                                            }
+                                            zebra = !zebra;
+                                            // Nom du matériau
+                                            pdf.setFont("helvetica", "normal");
+                                            pdf.setFontSize(10.5);
+                                            pdf.setTextColor(40, 50, 65);
+                                            nameLines.forEach((ln, li) => {
+                                                pdf.text(ln, colsX.name, matY + li * matRowH);
+                                            });
+                                            // Qté brute (droite)
+                                            pdf.setTextColor(60, 70, 85);
+                                            textRight(`${fmtMat(item.quantity, item.unit)}`, matX + 174, matY);
+                                            // Unité
+                                            pdf.setTextColor(95, 105, 120);
+                                            pdf.text(sanitizePdf(String(item.unit || "")), colsX.unit, matY);
+                                            // Perte
+                                            textRight(`${Math.round(((item.wasteFactor || 1) - 1) * 100)}%`, matX + 224, matY);
+                                            // À commander (gras)
+                                            pdf.setFont("helvetica", "bold");
+                                            pdf.setFontSize(11);
+                                            pdf.setTextColor(20, 30, 45);
+                                            if (hasPack) {
+                                                const packLbl = bomLang === "en" ? item.pack.labelEn : item.pack.labelFr;
+                                                textRight(`${item.pack.count} ${packLbl}`, tableRight - 4, matY);
+                                                pdf.setFont("helvetica", "italic");
+                                                pdf.setFontSize(8.8);
+                                                pdf.setTextColor(120, 128, 140);
+                                                textRight(
+                                                    `(${fmtMat(item.orderedQuantity, item.unit)} ${item.unit || ""})`,
+                                                    tableRight - 4,
+                                                    matY + matRowH - 0.2
+                                                );
+                                            } else {
+                                                textRight(`${fmtMat(item.orderedQuantity, item.unit)} ${item.unit || ""}`, tableRight - 4, matY);
+                                            }
+                                            matY += rowH;
+                                        });
+                                        matY += 1.5;
+                                    });
+                                });
+
+                                // Bas de page : disclaimer + légende colonnes
+                                ensureMatRow(4);
+                                matY += 4;
+                                pdf.setDrawColor(200, 210, 220);
+                                pdf.setLineWidth(0.3);
+                                pdf.line(matX, matY - 2, tableRight, matY - 2);
+                                pdf.setFont("helvetica", "bold");
+                                pdf.setFontSize(9);
+                                pdf.setTextColor(60, 70, 85);
+                                pdf.text(sanitizePdf(bomLang === "en" ? "Reading the table" : "Lecture du tableau"), matX, matY + 2);
+                                pdf.setFont("helvetica", "normal");
+                                pdf.setFontSize(8.8);
+                                pdf.setTextColor(95, 105, 120);
+                                const legendLines = bomLang === "en"
+                                    ? [
+                                        "• Qty = raw take-off from the plan (before waste).",
+                                        "• Waste = built-in waste factor (cuts, breakage, layout).",
+                                        "• To order = rounded up quantity, in packaging units when applicable (boxes, rolls, sheets)."
+                                    ]
+                                    : [
+                                        "• Qté = relevé brut tiré du plan (avant perte).",
+                                        "• Perte = facteur de perte intégré (coupes, casse, mise en œuvre).",
+                                        "• À commander = quantité arrondie au supérieur, en unités d'emballage quand applicable (boîtes, rouleaux, panneaux)."
+                                    ];
+                                legendLines.forEach((ln, li) => {
+                                    pdf.text(sanitizePdf(ln), matX, matY + 6.5 + li * 4.2);
+                                });
+                                const disclaimerY = matY + 6.5 + legendLines.length * 4.2 + 2;
+                                pdf.setFont("helvetica", "italic");
+                                pdf.setFontSize(8.5);
+                                pdf.setTextColor(140, 60, 60);
+                                const disclaimer = bomLang === "en"
+                                    ? "Quantities are estimates — verify with a licensed contractor before purchase."
+                                    : "Quantités estimées — à valider avec un entrepreneur licencié avant l'achat.";
+                                pdf.text(sanitizePdf(disclaimer), matX, disclaimerY);
+                            }
+                        }
+                    }
+                } catch (bomErr) {
+                    // Le métré ne doit jamais bloquer l'export PDF.
+                    console.warn("Plan PDF: BOM section skipped:", bomErr);
                 }
 
                 /* Per-room symbol inventory — grouped by trade — so the
@@ -6413,22 +7441,14 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
                         col.y += 2;
                     });
 
-                    if (orphanSymbols.length > 0) {
-                        const byCat = buildRoomSection(orphanSymbols);
-                        const totalLines = 1 + Array.from(byCat.values()).reduce((acc, kindMap) => acc + 1 + kindMap.size, 0) + 1;
-                        ensureRoomFits(totalLines);
-                        writeLine(language === "en" ? "Outside rooms" : "Hors pièce", { bold: true, size: 11 });
-                        ["elec", "chauff", "plomb", "vent"].forEach((catId) => {
-                            const kindMap = byCat.get(catId);
-                            if (!kindMap) return;
-                            writeLine(`  • ${tradeLabel(catId)}`, { bold: true, size: 10, color: [60, 70, 80] });
-                            const sortedEntries = Array.from(kindMap.entries())
-                                .map(([kindId, count]) => ({ def: getSymbolDef(kindId), count }))
-                                .filter((e) => e.def)
-                                .sort((a, b) => symbolLabel(a.def).localeCompare(symbolLabel(b.def), language === "en" ? "en" : "fr"));
-                            sortedEntries.forEach(({ def, count }) => writeSymbolItem(def, count));
-                        });
-                    }
+                    // Orphan symbols (no enclosing room face) used to be
+                    // listed under "Hors pièce" / "Outside rooms", but the
+                    // user reported entries (e.g. a shower drain) appearing
+                    // there without being visible on the actual plan. We
+                    // now drop the orphan bucket from the inventory PDF —
+                    // any symbol that falls outside every room polygon is
+                    // simply omitted from the take-off list.
+                    void orphanSymbols;
                 }
             }
 
@@ -8631,8 +9651,11 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
 
         // Symbols sit on top of walls in z-order: test them first so the user
         // can grab and drag a placed symbol without accidentally selecting a
-        // wall underneath. Same hit tolerance as click-selection (~14px).
-        const symbolHit = plannerSymbols.find((sym) => Math.hypot(sym.x - rawPoint.x, sym.y - rawPoint.y) <= 14);
+        // wall underneath. Use the fan-out-aware picker so the click matches
+        // the badge actually drawn under the cursor (clustered symbols are
+        // spread on a ring, so their visual centre ≠ raw sym.x/sym.y) and
+        // respects the active trade filter.
+        const symbolHit = pickSymbolHit(plannerSymbols, rawPoint, plannerCanvasViewport, symbolTradeFilter);
         if (symbolHit) {
             symbolDragRef.current = {
                 pointerId: event.pointerId,
@@ -8888,7 +9911,9 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
 
         if (isEditMode) {
             // Symbols sit on top of walls in z-order, so test them first.
-            const symbolHit = plannerSymbols.find((sym) => Math.hypot(sym.x - rawPoint.x, sym.y - rawPoint.y) <= 14);
+            // Fan-out-aware picker keeps selection in sync with the visible
+            // badge after collision spreading and respects the trade filter.
+            const symbolHit = pickSymbolHit(plannerSymbols, rawPoint, plannerCanvasViewport, symbolTradeFilter);
             if (symbolHit) {
                 setSelectedItem({ type: "symbol", item: symbolHit });
                 setSelectedPlacementFixtureId(null);
@@ -9435,6 +10460,22 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
                                 return next;
                             });
                         }}
+                        onChangeRoomFloorFinish={(roomNumber, finishId) => {
+                            setRoomFloorFinishes((prev) => {
+                                const next = { ...prev };
+                                if (!finishId || finishId === "auto") delete next[roomNumber];
+                                else next[roomNumber] = finishId;
+                                return next;
+                            });
+                        }}
+                        onToggleBasementSlabRedo={(roomNumber, enabled) => {
+                            setBasementSlabRedo((prev) => {
+                                const next = { ...prev };
+                                if (enabled) next[roomNumber] = true;
+                                else delete next[roomNumber];
+                                return next;
+                            });
+                        }}
                     />
                 );
             })()}
@@ -9734,9 +10775,20 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
                         </p>
                         {selectedItem.type === "door" ? (
                             <p className="planner-inspector-note planner-door-swing-summary">
-                                {language === "en"
-                                    ? `Current opening: ${selectedDoorMeta?.hingeSide === "right" ? "right hinge" : "left hinge"}, ${selectedDoorMeta?.swingDirection === "outward" ? "opens outward" : "opens inward"}.`
-                                    : `Ouverture actuelle : charnière ${selectedDoorMeta?.hingeSide === "right" ? "droite" : "gauche"}, ouverture ${selectedDoorMeta?.swingDirection === "outward" ? "vers l'extérieur" : "vers l'intérieur"}.`}
+                                {(() => {
+                                    const styleOption = DOOR_STYLE_OPTIONS.find((opt) => opt.id === selectedDoorMeta?.doorStyle);
+                                    const styleLabel = styleOption
+                                        ? (language === "en" ? styleOption.labelEn : styleOption.labelFr)
+                                        : "";
+                                    if (selectedDoorMeta?.doorStyle && selectedDoorMeta.doorStyle !== "swing") {
+                                        return language === "en"
+                                            ? `Current opening: ${styleLabel.toLowerCase()} door (ideal for closets and storage).`
+                                            : `Ouverture actuelle : porte ${styleLabel.toLowerCase()} (idéale pour garde-robes et rangements).`;
+                                    }
+                                    return language === "en"
+                                        ? `Current opening: ${styleLabel} — ${selectedDoorMeta?.hingeSide === "right" ? "right hinge" : "left hinge"}, ${selectedDoorMeta?.swingDirection === "outward" ? "opens outward" : "opens inward"}.`
+                                        : `Ouverture actuelle : ${styleLabel.toLowerCase()} — charnière ${selectedDoorMeta?.hingeSide === "right" ? "droite" : "gauche"}, ouverture ${selectedDoorMeta?.swingDirection === "outward" ? "vers l'extérieur" : "vers l'intérieur"}.`;
+                                })()}
                             </p>
                         ) : null}
                         <div className="selected-item-controls">
@@ -9772,6 +10824,22 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
                             {selectedItem.type === "door" ? (
                                 <div className="planner-door-swing-controls">
                                     <div className="planner-door-swing-group">
+                                        <span className="planner-door-swing-label">{language === "en" ? "Door style" : "Type de porte"}</span>
+                                        <div className="planner-surface-role-grid">
+                                            {DOOR_STYLE_OPTIONS.map((option) => (
+                                                <button
+                                                    className={selectedDoorMeta?.doorStyle === option.id ? "planner-surface-role-chip is-active" : "planner-surface-role-chip"}
+                                                    key={option.id}
+                                                    onClick={() => updateSelectedDoorSwing({ doorStyle: option.id })}
+                                                    type="button"
+                                                >
+                                                    {language === "en" ? option.labelEn : option.labelFr}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    {selectedDoorMeta?.doorStyle === "swing" ? (
+                                    <div className="planner-door-swing-group">
                                         <span className="planner-door-swing-label">{language === "en" ? "Hinge side" : "Côté charnière"}</span>
                                         <div className="planner-surface-role-grid">
                                             <button
@@ -9790,6 +10858,8 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
                                             </button>
                                         </div>
                                     </div>
+                                    ) : null}
+                                    {selectedDoorMeta?.doorStyle === "swing" ? (
                                     <div className="planner-door-swing-group">
                                         <span className="planner-door-swing-label">{language === "en" ? "Opening direction" : "Sens d'ouverture"}</span>
                                         <div className="planner-surface-role-grid">
@@ -9809,6 +10879,7 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
                                             </button>
                                         </div>
                                     </div>
+                                    ) : null}
                                 </div>
                             ) : null}
                             <div className="selected-item-actions">
@@ -9861,6 +10932,86 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
                                                 {language === "en" ? "Volume 3D" : "Volume 3D"}
                                             </button>
                                         </div>
+                                        <div className="planner-floor-picker-wrap">
+                                            <button
+                                                type="button"
+                                                className={floorPickerOpen ? "planner-floor-picker-button is-open" : (activeFloorLevelMeta ? "planner-floor-picker-button is-set" : "planner-floor-picker-button")}
+                                                onClick={(e) => { e.stopPropagation(); setFloorPickerOpen((v) => !v); }}
+                                                title={language === "en" ? "Select the floor level (affects ceiling insulation & framing)" : "Sélectionner l'étage (influe sur isolation plafond et charpente)"}
+                                            >
+                                                <span aria-hidden="true">{activeFloorLevelMeta ? activeFloorLevelMeta.icon : "🏚️"}</span>
+                                                <strong>
+                                                    {activeFloorLevelMeta
+                                                        ? (language === "en" ? activeFloorLevelMeta.labelEn : activeFloorLevelMeta.labelFr)
+                                                        : (language === "en" ? "Floor" : "Étage")}
+                                                </strong>
+                                                <span className="planner-floor-picker-caret" aria-hidden="true">▾</span>
+                                            </button>
+                                            {floorPickerOpen ? (
+                                                <div className="planner-floor-picker-menu" role="menu" onMouseDown={(e) => e.stopPropagation()}>
+                                                    <p className="planner-floor-picker-hint">
+                                                        {language === "en"
+                                                            ? "Floor level (affects ceiling insulation & framing):"
+                                                            : "Étage du plan (isolation plafond & charpente) :"}
+                                                    </p>
+                                                    <button
+                                                        type="button"
+                                                        role="menuitem"
+                                                        className={plannerFloorLevel === "" ? "planner-floor-picker-option is-auto is-active" : "planner-floor-picker-option is-auto"}
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            setPlannerFloorLevel("");
+                                                            setBomRoomKinds({});
+                                                            setFloorPickerOpen(false);
+                                                        }}
+                                                    >
+                                                        {language === "en" ? "— Auto (clear) —" : "— Auto (effacer) —"}
+                                                    </button>
+                                                    {FLOOR_LEVEL_OPTIONS.map((opt) => (
+                                                        <button
+                                                            key={opt.id}
+                                                            type="button"
+                                                            role="menuitem"
+                                                            className={opt.id === plannerFloorLevel ? "planner-floor-picker-option is-active" : "planner-floor-picker-option"}
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                setPlannerFloorLevel(opt.id);
+                                                                // Bridge to existing per-room kindId system: a basement
+                                                                // floor tags every room kindId="basement" so the C-28
+                                                                // R-14 acoustique ceiling kit + foam wall + hopper
+                                                                // windows kick in automatically. Other levels clear
+                                                                // the basement tag (other ceiling / framing impacts
+                                                                // are wired downstream in a follow-up).
+                                                                const faces = getRoomFloorFaces(planSnapshot);
+                                                                const numbering = computeRoomNumbering(faces.length, roomGroups);
+                                                                if (opt.id === "basement") {
+                                                                    const next = {};
+                                                                    faces.forEach((_, idx) => {
+                                                                        const entry = numbering[idx];
+                                                                        if (entry && !entry.isGroupAnchor) return;
+                                                                        const displayNumber = entry ? entry.displayNumber : idx + 1;
+                                                                        next[displayNumber] = "basement";
+                                                                    });
+                                                                    setBomRoomKinds(next);
+                                                                } else {
+                                                                    setBomRoomKinds((prev) => {
+                                                                        const next = { ...prev };
+                                                                        Object.keys(next).forEach((k) => {
+                                                                            if (next[k] === "basement") delete next[k];
+                                                                        });
+                                                                        return next;
+                                                                    });
+                                                                }
+                                                                setFloorPickerOpen(false);
+                                                            }}
+                                                        >
+                                                            <span aria-hidden="true" style={{ marginRight: 6 }}>{opt.icon}</span>
+                                                            {language === "en" ? opt.labelEn : opt.labelFr}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            ) : null}
+                                        </div>
                                     </div>
                                     <div className="planner-header-group planner-header-group-actions">
                                         <button
@@ -9893,59 +11044,77 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
                                             <span aria-hidden="true">⊢⊣</span>
                                             <strong>{language === "en" ? "Outer dims" : "Cotation"}</strong>
                                         </button>
-                                        {plannerSymbols.length > 0 && (
-                                            <div
-                                                className="planner-trade-filter-group"
-                                                role="group"
-                                                aria-label={language === "en" ? "Trade filter" : "Filtre par corps de métier"}
-                                                style={{ display: "inline-flex", gap: "4px", marginLeft: "6px", padding: "3px", borderRadius: "8px", background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}
-                                            >
-                                                {[
-                                                    { key: "all",    labelFr: "Tous",     labelEn: "All",       icon: "◉", color: "#94a3b8" },
-                                                    { key: "elec",   labelFr: "Élec",     labelEn: "Elec",      icon: "⚡", color: "#2563eb" },
-                                                    { key: "chauff", labelFr: "Chauff",   labelEn: "Heat",      icon: "♨",  color: "#dc2626" },
-                                                    { key: "plomb",  labelFr: "Plomb",    labelEn: "Plumb",     icon: "⌒", color: "#0891b2" },
-                                                    { key: "vent",   labelFr: "Vent",     labelEn: "Vent",      icon: "⌬", color: "#0f766e" },
-                                                    /* Fine-grained electrical sub-filters — one plan per
-                                                       type of trade work so the electrician sees lights,
-                                                       switches, outlets and thermostats on separate
-                                                       overlays. They activate the same filter machinery
-                                                       (matches `subCategory`). */
-                                                    { key: "elec-lights",     labelFr: "Lum.",   labelEn: "Lights",   icon: "✺", color: "#f59e0b" },
-                                                    { key: "elec-controls",   labelFr: "Inter.", labelEn: "Switch",   icon: "S", color: "#0ea5e9" },
-                                                    { key: "elec-outlets",    labelFr: "Prises", labelEn: "Outlets",  icon: "⏚", color: "#2563eb" }
-                                                ].map((opt) => {
-                                                    const isActive = symbolTradeFilter === opt.key;
-                                                    return (
-                                                        <button
-                                                            key={opt.key}
-                                                            type="button"
-                                                            aria-pressed={isActive ? "true" : "false"}
-                                                            title={language === "en"
-                                                                ? `Show ${opt.labelEn} symbols only`
-                                                                : `Afficher les symboles ${opt.labelFr}`}
-                                                            onClick={() => setSymbolTradeFilter(opt.key)}
-                                                            style={{
-                                                                display: "inline-flex",
-                                                                alignItems: "center",
-                                                                gap: "4px",
-                                                                padding: "4px 8px",
-                                                                borderRadius: "6px",
-                                                                border: isActive ? `1px solid ${opt.color}` : "1px solid rgba(255,255,255,0.06)",
-                                                                background: isActive ? hexToRgba(opt.color, 0.2) : "transparent",
-                                                                color: isActive ? "#ffffff" : "#cbd5e1",
-                                                                fontSize: "0.72rem",
-                                                                fontWeight: 600,
-                                                                cursor: "pointer"
-                                                            }}
-                                                        >
-                                                            <span aria-hidden="true" style={{ color: opt.color }}>{opt.icon}</span>
-                                                            <span>{language === "en" ? opt.labelEn : opt.labelFr}</span>
-                                                        </button>
-                                                    );
-                                                })}
-                                            </div>
-                                        )}
+                                        {plannerSymbols.length > 0 && (() => {
+                                            const tradeFilterOptions = [
+                                                { key: "all",    labelFr: "Tous",     labelEn: "All",       icon: "◉", color: "#94a3b8" },
+                                                { key: "elec",   labelFr: "Élec",     labelEn: "Elec",      icon: "⚡", color: "#2563eb" },
+                                                { key: "chauff", labelFr: "Chauff",   labelEn: "Heat",      icon: "♨",  color: "#dc2626" },
+                                                { key: "plomb",  labelFr: "Plomb",    labelEn: "Plumb",     icon: "⌒", color: "#0891b2" },
+                                                { key: "vent",   labelFr: "Vent",     labelEn: "Vent",      icon: "⌬", color: "#0f766e" },
+                                                { key: "elec-lights",   labelFr: "Lum.",   labelEn: "Lights",  icon: "✺", color: "#f59e0b" },
+                                                { key: "elec-controls", labelFr: "Inter.", labelEn: "Switch",  icon: "S", color: "#0ea5e9" },
+                                                { key: "elec-outlets",  labelFr: "Prises", labelEn: "Outlets", icon: "⏚", color: "#2563eb" }
+                                            ];
+                                            const activeOpt = tradeFilterOptions.find((o) => o.key === symbolTradeFilter) || tradeFilterOptions[0];
+                                            const activeLabel = language === "en" ? activeOpt.labelEn : activeOpt.labelFr;
+                                            return (
+                                                <label
+                                                    className="planner-trade-filter-select"
+                                                    aria-label={language === "en" ? "Trade filter" : "Filtre par corps de métier"}
+                                                    style={{
+                                                        display: "inline-flex",
+                                                        alignItems: "center",
+                                                        gap: "6px",
+                                                        marginLeft: "6px",
+                                                        padding: "3px 8px 3px 8px",
+                                                        borderRadius: "8px",
+                                                        background: symbolTradeFilter === "all" ? "rgba(255,255,255,0.04)" : hexToRgba(activeOpt.color, 0.18),
+                                                        border: symbolTradeFilter === "all" ? "1px solid rgba(255,255,255,0.08)" : `1px solid ${activeOpt.color}`,
+                                                        color: "#e2e8f0",
+                                                        fontSize: "0.72rem",
+                                                        fontWeight: 600,
+                                                        cursor: "pointer",
+                                                        position: "relative"
+                                                    }}
+                                                    title={language === "en" ? `Filter: ${activeOpt.labelEn}` : `Filtre : ${activeOpt.labelFr}`}
+                                                >
+                                                    <span aria-hidden="true" style={{ color: activeOpt.color }}>{activeOpt.icon}</span>
+                                                    <span>{language === "en" ? "Filter" : "Filtre"}: {activeLabel}</span>
+                                                    <span aria-hidden="true" style={{ opacity: 0.6, marginLeft: "2px" }}>▾</span>
+                                                    <select
+                                                        value={symbolTradeFilter}
+                                                        onChange={(e) => setSymbolTradeFilter(e.target.value)}
+                                                        aria-label={language === "en" ? "Trade filter" : "Filtre par corps de métier"}
+                                                        style={{
+                                                            position: "absolute",
+                                                            inset: 0,
+                                                            width: "100%",
+                                                            height: "100%",
+                                                            opacity: 0,
+                                                            cursor: "pointer",
+                                                            border: "none"
+                                                        }}
+                                                    >
+                                                        {tradeFilterOptions.map((opt) => (
+                                                            <option key={opt.key} value={opt.key}>
+                                                                {opt.icon} {language === "en" ? opt.labelEn : opt.labelFr}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                </label>
+                                            );
+                                        })()}
+                                        <button
+                                            className="planner-inspector-toggle"
+                                            onClick={() => setIsBomCustomizerOpen(true)}
+                                            title={language === "en"
+                                                ? "Pick variants and edit each BOM line before generating the PDF"
+                                                : "Choisir les variantes et ajuster chaque ligne du métré avant de générer le PDF"}
+                                            type="button"
+                                        >
+                                            <span aria-hidden="true">🧰</span>
+                                            <strong>{language === "en" ? "Customize materials" : "Personnaliser matériaux"}</strong>
+                                        </button>
                                         <button
                                             className="planner-inspector-toggle"
                                             onClick={exportPlannerToPdf}
@@ -9960,6 +11129,54 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
                                                 ? (language === "en" ? "Generating…" : "Génération…")
                                                 : (language === "en" ? "PDF plan" : "PDF du plan")}</strong>
                                         </button>
+                                        {onPrepareEstimateFromPlan ? (
+                                            <button
+                                                className="planner-inspector-toggle"
+                                                onClick={() => {
+                                                    /* On reproduit EXACTEMENT le même chemin que le PDF du plan :
+                                                       getRoomFloorFaces({ walls }) → computeRoomNumbering(roomGroups)
+                                                       → computeBom(planSnapshot, faces, entries). On passe ensuite
+                                                       le bomResult tel quel à App.jsx pour que chaque ligne du PDF
+                                                       devienne une ligne d'estimé avec prix + main d'oeuvre. */
+                                                    try {
+                                                        const bomFaces = getRoomFloorFaces({ walls });
+                                                        if (!Array.isArray(bomFaces) || bomFaces.length === 0) {
+                                                            window.alert(language === "en"
+                                                                ? "The plan has no closed rooms yet — draw walls before estimating."
+                                                                : "Le plan ne contient pas encore de pièce fermée — trace des murs avant d'estimer.");
+                                                            return;
+                                                        }
+                                                        const bomEntries = computeRoomNumbering(bomFaces.length, roomGroups);
+                                                        const bomResult = computeBom({
+                                                            plan: planSnapshot,
+                                                            faces: bomFaces,
+                                                            roomEntries: bomEntries,
+                                                            language: language === "en" ? "en" : "fr"
+                                                        });
+                                                        if (!bomResult || !Array.isArray(bomResult.materials) || bomResult.materials.length === 0) {
+                                                            window.alert(language === "en"
+                                                                ? "The plan has rooms but no materials could be extracted — make sure walls/ceiling/floor are defined."
+                                                                : "Des pièces sont définies mais aucun matériau n'a pu être extrait — vérifie murs/plafond/plancher.");
+                                                            return;
+                                                        }
+                                                        onPrepareEstimateFromPlan({ bomResult, plan: planSnapshot });
+                                                    } catch (err) {
+                                                        console.warn("[planner→estimate] failed to build BOM", err);
+                                                        window.alert(language === "en"
+                                                            ? "Could not build the estimate from the plan. See console."
+                                                            : "Impossible de construire l'estimé depuis le plan. Voir la console.");
+                                                    }
+                                                }}
+                                                disabled={isPlanBoardEmpty}
+                                                title={language === "en"
+                                                    ? "Transpose each material line from the plan into a priced estimate (same list as the PDF)"
+                                                    : "Transposer chaque ligne matériaux du plan en estimé chiffré (même liste que le PDF)"}
+                                                type="button"
+                                            >
+                                                <span aria-hidden="true">📊</span>
+                                                <strong>{language === "en" ? "Estimate from plan" : "Estimer depuis le plan"}</strong>
+                                            </button>
+                                        ) : null}
                                         <button
                                             aria-controls="planner-overlay-inspector"
                                             aria-expanded={isPlannerInspectorOpen ? "true" : "false"}
@@ -10194,9 +11411,11 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
                                             {plannerHistoryTools.map((tool) => (
                                                 <button
                                                     className="planner-tool-button planner-tool-button-board planner-tool-button-secondary"
+                                                    data-planner-history-key={tool.key}
                                                     disabled={tool.disabled}
                                                     key={tool.key}
                                                     onClick={tool.onClick}
+                                                    ref={tool.key === "undo" ? undoButtonRef : undefined}
                                                     title={tool.title}
                                                     type="button"
                                                 >
@@ -11035,16 +12254,6 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
                                                                     >
                                                                         <span aria-hidden="true">🏗️</span>
                                                                     </button>
-                                                                    <button
-                                                                        className={basementWindowMode ? "planner-quick-rail-icon is-active" : "planner-quick-rail-icon"}
-                                                                        type="button"
-                                                                        title={language === "en" ? "Basement: convert all windows to short, high-sill basement format" : "Sous-sol : transforme toutes les fenêtres au format sous-sol (courtes, hautes)"}
-                                                                        aria-label={language === "en" ? "Basement windows" : "Fenêtres sous-sol"}
-                                                                        aria-pressed={basementWindowMode}
-                                                                        onClick={() => setBasementWindowMode((v) => !v)}
-                                                                    >
-                                                                        <span aria-hidden="true">🏚️</span>
-                                                                    </button>
                                                                     <div className={isSunPickerOpen ? "planner-quick-rail-sun is-open" : "planner-quick-rail-sun"}>
                                                                         <button
                                                                             className={sunHour < 6 || sunHour > 19 ? "planner-quick-rail-icon is-active" : "planner-quick-rail-icon"}
@@ -11106,7 +12315,7 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
                                                                         <span aria-hidden="true">🐞</span>
                                                                     </button>
                                                                 </div>
-                                                                <PlannerRoomScene3D additionalPlacementFixtures={additionalPlacementFixtures} className={plannerVisualMode === "schematic" ? "planner-room-scene-3d is-schematic" : "planner-room-scene-3d is-presentation"} hiddenFixtureIds={hiddenPlacementFixtureIds} interiorView={previewNavigationMode === "walk"} onGizmoScreenPos={stableGizmoScreenPos} onMultiViewSnapshotsChange={setMultiViewSnapshots} onSelectFixture={stableSelectFixture} onSnapshotChange={setPlanner3DSnapshot} onUpdateFixtureOverride={stableUpdateOverride} onWallClick={stableWallClick} orbit={previewOrbit} photoGuidance={isPhotoGuidanceEnabled ? activePhotoGuidance : null} placementAssist={isPlacementEditorOpen ? selectedPlacementAssist : null} placementModeEnabled={isPlacementEditorOpen} placementOverrides={effectivePlacementOverrides} plan={planSnapshot} selectedFixtureId={isPlacementEditorOpen ? selectedPlacementFixtureId : null} showRoomNumbers={showRoomNumbers} roomGroups={roomGroups} basementWindowMode={basementWindowMode} sunHour={sunHour} snapshotCaptureNonce={snapshotCaptureNonce} surfaceOverrides={plannerSurfaceColors} visualMode={plannerVisualMode} wallFinish={constructionView ? "drywall" : "paint"} />
+                                                                <PlannerRoomScene3D additionalPlacementFixtures={additionalPlacementFixtures} className={plannerVisualMode === "schematic" ? "planner-room-scene-3d is-schematic" : "planner-room-scene-3d is-presentation"} hiddenFixtureIds={hiddenPlacementFixtureIds} interiorView={previewNavigationMode === "walk"} onGizmoScreenPos={stableGizmoScreenPos} onMultiViewSnapshotsChange={setMultiViewSnapshots} onSelectFixture={stableSelectFixture} onSnapshotChange={setPlanner3DSnapshot} onUpdateFixtureOverride={stableUpdateOverride} onWallClick={stableWallClick} orbit={previewOrbit} photoGuidance={isPhotoGuidanceEnabled ? activePhotoGuidance : null} placementAssist={isPlacementEditorOpen ? selectedPlacementAssist : null} placementModeEnabled={isPlacementEditorOpen} placementOverrides={effectivePlacementOverrides} plan={planSnapshot} selectedFixtureId={isPlacementEditorOpen ? selectedPlacementFixtureId : null} showRoomNumbers={showRoomNumbers} roomGroups={roomGroups} basementWindowIds={basementWindowIds} sunHour={sunHour} snapshotCaptureNonce={snapshotCaptureNonce} surfaceOverrides={plannerSurfaceColors} visualMode={plannerVisualMode} wallFinish={constructionView ? "drywall" : "paint"} />
                                                                 {isPlacementEditorOpen && selectedPlacementFixture && gizmoScreenPos ? (
                                                                     <div
                                                                         className="planner-fixture-gizmo"
@@ -11532,7 +12741,7 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
                                             <>
                                                 <canvas
                                                     className={openingDragRef.current?.startedDragging ? "drawing-canvas is-dragging" : pendingPoint ? "drawing-canvas is-drawing" : hoveredItem ? "drawing-canvas is-hovering" : "drawing-canvas"}
-                                                    height="600"
+                                                    height="1200"
                                                     onClick={handleCanvasClick}
                                                     onMouseLeave={handleCanvasMouseLeave}
                                                     onMouseMove={handleCanvasMouseMove}
@@ -11540,8 +12749,79 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
                                                     onPointerMove={handleCanvasPointerMove}
                                                     onPointerUp={handleCanvasPointerUp}
                                                     ref={canvasRef}
-                                                    width="800"
+                                                    width="1600"
                                                 ></canvas>
+
+                                                {/* 2D stair direction toolbar — petit popup ancré pile au-dessus
+                                                    de l'escalier sélectionné. Position calculée en pixels écran
+                                                    via getBoundingClientRect (position: fixed → indépendant des
+                                                    parents). N'apparaît qu'en mode édition lorsqu'un escalier
+                                                    est sélectionné. Chaque clic sur une rotation applique la
+                                                    direction puis désélectionne → la barre disparaît. */}
+                                                {selectedPlacementFixture && /stair|escalier|staircase/i.test(String(selectedPlacementFixture.kind || "")) && stairToolbarScreenPos
+                                                    ? createPortal((
+                                                        <div
+                                                            className="planner-2d-stair-toolbar"
+                                                            style={{
+                                                                position: "fixed",
+                                                                left: `${stairToolbarScreenPos.left}px`,
+                                                                top: `${stairToolbarScreenPos.top}px`,
+                                                                transform: "translate(-50%, -100%)",
+                                                                zIndex: 99999,
+                                                                display: "inline-flex",
+                                                                flexDirection: "row",
+                                                                alignItems: "center",
+                                                                gap: "4px",
+                                                                padding: "3px 5px",
+                                                                background: "rgba(20,24,30,0.95)",
+                                                                border: "1px solid rgba(245,158,11,0.55)",
+                                                                borderRadius: "999px",
+                                                                boxShadow: "0 4px 12px rgba(0,0,0,0.5)",
+                                                                backdropFilter: "blur(6px)",
+                                                                color: "#f5f5f5",
+                                                                pointerEvents: "auto",
+                                                                whiteSpace: "nowrap",
+                                                                animation: "none"
+                                                            }}
+                                                            onPointerDown={(event) => event.stopPropagation()}
+                                                            onClick={(event) => event.stopPropagation()}
+                                                        >
+                                                            <button
+                                                                className="planner-fixture-gizmo-btn"
+                                                                type="button"
+                                                                style={{ width: "22px", height: "22px", fontSize: "12px", lineHeight: 1, display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "0 0 auto" }}
+                                                                title={language === "en" ? "Rotate -90°" : "Tourner -90°"}
+                                                                aria-label={language === "en" ? "Rotate -90°" : "Tourner -90°"}
+                                                                onClick={() => {
+                                                                    rotateManualPlacementFixture(selectedPlacementFixture.id, -Math.PI / 2);
+                                                                    setSelectedPlacementFixtureId(null);
+                                                                }}
+                                                            >↺</button>
+                                                            <button
+                                                                className="planner-fixture-gizmo-btn"
+                                                                type="button"
+                                                                style={{ width: "22px", height: "22px", fontSize: "12px", lineHeight: 1, display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "0 0 auto" }}
+                                                                title={language === "en" ? "Flip 180°" : "Inverser 180°"}
+                                                                aria-label={language === "en" ? "Flip 180°" : "Inverser 180°"}
+                                                                onClick={() => {
+                                                                    rotateManualPlacementFixture(selectedPlacementFixture.id, Math.PI);
+                                                                    setSelectedPlacementFixtureId(null);
+                                                                }}
+                                                            >⇅</button>
+                                                            <button
+                                                                className="planner-fixture-gizmo-btn"
+                                                                type="button"
+                                                                style={{ width: "22px", height: "22px", fontSize: "12px", lineHeight: 1, display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "0 0 auto" }}
+                                                                title={language === "en" ? "Rotate +90°" : "Tourner +90°"}
+                                                                aria-label={language === "en" ? "Rotate +90°" : "Tourner +90°"}
+                                                                onClick={() => {
+                                                                    rotateManualPlacementFixture(selectedPlacementFixture.id, Math.PI / 2);
+                                                                    setSelectedPlacementFixtureId(null);
+                                                                }}
+                                                            >↻</button>
+                                                        </div>
+                                                    ), document.body)
+                                                    : null}
 
                                                 {pendingPoint && floatingEditorPosition ? (
                                                     <div
@@ -11586,6 +12866,25 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
                     </div>
                 </div>
             </div>
+            <BomCustomizerModal
+                isOpen={isBomCustomizerOpen}
+                onClose={() => setIsBomCustomizerOpen(false)}
+                onSave={(next) => {
+                    if (next && typeof next === "object" && !Array.isArray(next) && ("overrides" in next || "customItems" in next)) {
+                        setBomItemOverrides(next.overrides || {});
+                        setBomCustomItems(Array.isArray(next.customItems) ? next.customItems : []);
+                    } else {
+                        /* Backward-compat: legacy callers pass plain overrides map. */
+                        setBomItemOverrides(next || {});
+                    }
+                }}
+                plan={planSnapshot}
+                faces={getRoomFloorFaces(planSnapshot || {})}
+                roomEntries={computeRoomNumbering(getRoomFloorFaces(planSnapshot || {}).length, roomGroups)}
+                language={language}
+                initialOverrides={bomItemOverrides}
+                initialCustomItems={bomCustomItems}
+            />
         </section>
     );
 }

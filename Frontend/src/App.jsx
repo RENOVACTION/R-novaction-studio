@@ -13,6 +13,7 @@ import {
     sortSupplierIdsByLocality
 } from "./quebecMerchantDirectory.js";
 import AppSidebar from "./components/AppSidebar.jsx";
+import BackToTopButton from "./components/BackToTopButton.jsx";
 const AccountSettings = lazy(() => import("./components/AccountSettings.jsx"));
 const ShareProjectModal = lazy(() => import("./components/ShareProjectModal.jsx"));
 const InboxPanel = lazy(() => import("./components/InboxPanel.jsx"));
@@ -163,6 +164,7 @@ import { buildGenerationExperienceMetadata } from "./generationPolicy.js";
 import { buildEstimatePhotoQualityAssessment, buildGenerationQualityAssessment } from "./generationQualityPolicy.js";
 import { buildGenerationDriftAssessment } from "./generationDriftPolicy.js";
 import { buildPlannerOpeningLayoutSummary, getRoomFloorFaces, normalizePlanState } from "./plannerModel.js";
+import { buildEstimateFromPlan } from "./bom/estimateFromPlan.js";
 import {
     estimateSerializedPayloadBytes,
     normalizeImageFile,
@@ -324,7 +326,7 @@ function getDefaultModifyModelProfile({ roomKind = "kitchen", targetElement = ""
         : DEFAULT_MODIFY_MODEL_PROFILE;
 
     if (import.meta.env.DEV) {
-        console.log("[model-routing] target=%s detected=%o surface=%s → %s", normalizedTargetElement, detectedElements, hasHighFidelitySurfaceTarget, resolvedProfile);
+        if (import.meta.env.DEV) console.log("[model-routing] target=%s detected=%o surface=%s → %s", normalizedTargetElement, detectedElements, hasHighFidelitySurfaceTarget, resolvedProfile);
     }
 
     return resolvedProfile;
@@ -15193,6 +15195,7 @@ function App() {
     const [cabinetMeasurements, setCabinetMeasurements] = useState(() => normalizeCabinetMeasurementState(initialUiPreferences.cabinetMeasurements));
     const [tileMeasurements, setTileMeasurements] = useState(() => normalizeTileMeasurementState(initialUiPreferences.tileMeasurements));
     const [contractorPricingDraftsByRoom, setContractorPricingDraftsByRoom] = useState(() => normalizeContractorPricingDraftState(initialUiPreferences.contractorPricingDraftsByRoom));
+    const [bomDerivedEstimateByRoom, setBomDerivedEstimateByRoom] = useState({});
     const [projectExclusions, setProjectExclusions] = useState(() => normalizeProjectExclusionState());
     const [commercialAdjustmentsByRoom, setCommercialAdjustmentsByRoom] = useState(() => normalizeCommercialAdjustmentState());
     const [propertyContextByRoom, setPropertyContextByRoom] = useState(() => normalizePropertyContextState(initialUiPreferences.propertyContextByRoom));
@@ -17211,7 +17214,12 @@ function App() {
             options,
             activeApiBaseUrl,
             storedBaseUrl: getStoredApiBaseUrl(),
-            allowBroadScan: true,
+            // Broad-scan iterates 12 fallback ports (5001-5011) with a 1.5 s
+            // health probe each. That's useful at first startup, but once the
+            // active backend URL is locked in it just masks real errors with
+            // ~18 s of probe timeouts. Only allow broad scan when we don't
+            // yet have an active URL different from the bare default.
+            allowBroadScan: !activeApiBaseUrl || activeApiBaseUrl === DEFAULT_API_BASE_URL,
             defaultApiBaseUrl: DEFAULT_API_BASE_URL,
             setApiBaseUrl,
             unavailableMessage: "Impossible de contacter le service projet."
@@ -17993,7 +18001,7 @@ function App() {
             // --- End product reference conditioning ---
 
             if (resolvedProductReference && import.meta.env.DEV) {
-                console.log("[executeImageEdit] product-reference applied: target=%s conditioning=%s", promptTargetElement, Boolean(productReferenceConditioningImage));
+                if (import.meta.env.DEV) console.log("[executeImageEdit] product-reference applied: target=%s conditioning=%s", promptTargetElement, Boolean(productReferenceConditioningImage));
             }
 
             const hasProductReferenceConditioning = Boolean(productReferenceConditioningImage);
@@ -18545,7 +18553,7 @@ function App() {
 
             if (import.meta.env.DEV) {
                 const sectionLabel = sectionName === "kitchen" ? "Cuisine" : "Salle de bain";
-                console.log(`[${sectionLabel}] ${categoryName}: ${value}`);
+                if (import.meta.env.DEV) console.log(`[${sectionLabel}] ${categoryName}: ${value}`);
             }
 
             return nextSelections;
@@ -20828,8 +20836,10 @@ function App() {
                 && Boolean(roomInspirationImage?.dataUrl);
 
             if (import.meta.env.DEV) {
-                console.log("[room-inspiration] ENTRY enabled=%s mode=%s hasInspirationImage=%s → earlyHasRoomInspirationTransfer=%s", ROOM_INSPIRATION_TRANSFER_ENABLED, requestedMode, Boolean(roomInspirationImage?.dataUrl), earlyHasRoomInspirationTransfer);
-                console.log("[room-inspiration] promptText=%s", (overridePhotoEditPrompt || photoEditPrompt.trim() || "").slice(0, 120) || "(vide)");
+                if (import.meta.env.DEV) {
+                    console.log("[room-inspiration] ENTRY enabled=%s mode=%s hasInspirationImage=%s → earlyHasRoomInspirationTransfer=%s", ROOM_INSPIRATION_TRANSFER_ENABLED, requestedMode, Boolean(roomInspirationImage?.dataUrl), earlyHasRoomInspirationTransfer);
+                    console.log("[room-inspiration] promptText=%s", (overridePhotoEditPrompt || photoEditPrompt.trim() || "").slice(0, 120) || "(vide)");
+                }
             }
 
             // Launch product reference + room inspiration analysis in parallel to cut latency
@@ -21538,9 +21548,11 @@ function App() {
 
             if (requestedMode === "inpaint" && useRoomInspirationEditPipeline) {
                 if (import.meta.env.DEV) {
-                    console.log("[room-inspiration] PIPELINE ACTIVE model=%s", roomInspirationTransferModelProfile);
-                    console.log("[room-inspiration] sourcePhoto=%s inspirationImage=%s", Boolean(activeSourcePhoto?.dataUrl), Boolean(resolvedRoomInspirationImage?.dataUrl));
-                    console.log("[room-inspiration] fixturePromptLen=%d finishPromptLen=%d fallbackPromptLen=%d", (roomInspirationFixturePassPrompt || "").length, (roomInspirationFinishPassPrompt || "").length, (effectiveInpaintPrompt || "").length);
+                    if (import.meta.env.DEV) {
+                        console.log("[room-inspiration] PIPELINE ACTIVE model=%s", roomInspirationTransferModelProfile);
+                        console.log("[room-inspiration] sourcePhoto=%s inspirationImage=%s", Boolean(activeSourcePhoto?.dataUrl), Boolean(resolvedRoomInspirationImage?.dataUrl));
+                        console.log("[room-inspiration] fixturePromptLen=%d finishPromptLen=%d fallbackPromptLen=%d", (roomInspirationFixturePassPrompt || "").length, (roomInspirationFinishPassPrompt || "").length, (effectiveInpaintPrompt || "").length);
+                    }
                 }
                 const inspirationPayload = resolvedRoomInspirationImage?.dataUrl
                     ? buildImageTransportPayload(resolvedRoomInspirationImage, resolvedRoomInspirationImage?.name || "Photo modèle")
@@ -21548,7 +21560,7 @@ function App() {
                 const runRoomInspirationEditPass = async (passPrompt, baseImageUrl, includeInspirationRef = false) => {
                     const passReferenceImage = includeInspirationRef && inspirationPayload ? inspirationPayload : null;
                     if (import.meta.env.DEV) {
-                        console.log("[room-inspiration] PASS prompt=%d chars, baseImage=%s, referenceImage=%s, model=%s", passPrompt.length, Boolean(baseImageUrl), Boolean(passReferenceImage), roomInspirationTransferModelProfile);
+                        if (import.meta.env.DEV) console.log("[room-inspiration] PASS prompt=%d chars, baseImage=%s, referenceImage=%s, model=%s", passPrompt.length, Boolean(baseImageUrl), Boolean(passReferenceImage), roomInspirationTransferModelProfile);
                     }
                     const { response: passResponse, result: passResult } = await requestAiJson(
                         "/api/ai/edit",
@@ -23407,7 +23419,7 @@ function App() {
     const deferredCabinetMeasurements = useDeferredValue(cabinetMeasurements);
     const deferredTileMeasurements = useDeferredValue(tileMeasurements);
     const deferredRoomDimensions = useDeferredValue(roomDimensionsByRoom);
-    const activeEstimate = useMemo(() => estimateProjectCost({
+    const activeEstimateBase = useMemo(() => estimateProjectCost({
         roomKind: targetRoomKind,
         plan,
         selections: effectiveImageDrivenSelections,
@@ -23442,6 +23454,86 @@ function App() {
         activePropertyContext,
         aiInfo
     ]);
+    // Auto-dérivation BOM : dès qu'un plan a des symboles ou des pièces
+    // peuplées, on construit l'estimé BOM-derived AUTOMATIQUEMENT — plus
+    // besoin de cliquer "📊 Estimer depuis le plan". L'utilisateur garde
+    // la priorité s'il a explicitement généré un snapshot (cache).
+    const activeBomDerivedEstimate = useMemo(() => {
+        const cached = bomDerivedEstimateByRoom?.[targetRoomKind] || bomDerivedEstimateByRoom?.__fromPlan;
+        if (cached) return cached;
+        // Auto-build si le plan contient au moins 1 symbole OU 1 pièce avec dimensions
+        const hasSymbols = Array.isArray(plan?.plannerSymbols) && plan.plannerSymbols.length > 0;
+        const hasFixtures = Array.isArray(plan?.additionalFixtures) && plan.additionalFixtures.length > 0;
+        const hasRooms = Array.isArray(plan?.rooms) && plan.rooms.some((r) => Number(r?.widthFt) > 0 && Number(r?.lengthFt) > 0);
+        if (!hasSymbols && !hasFixtures && !hasRooms) return null;
+        try {
+            const derived = buildEstimateFromPlan({ plan, language, includeLabor: true });
+            if (!derived) return null;
+            if ((derived.materialItems?.length || 0) === 0 && (derived.laborItems?.length || 0) === 0) return null;
+            return {
+                materialItems: derived.materialItems,
+                laborItems: derived.laborItems,
+                low: derived.low,
+                high: derived.high,
+                mid: derived.mid,
+                summary: derived.summary,
+                bomSource: derived.bomSource,
+                bomResult: derived.bomResult,
+                generatedAt: new Date().toISOString(),
+                autoDerived: true
+            };
+        } catch (err) {
+            console.warn("[activeBomDerivedEstimate] auto-derive failed", err);
+            return null;
+        }
+    }, [bomDerivedEstimateByRoom, targetRoomKind, plan, language]);
+    const activeEstimate = useMemo(() => {
+        if (!activeBomDerivedEstimate) return activeEstimateBase;
+        const materialItems = Array.isArray(activeBomDerivedEstimate.materialItems) ? activeBomDerivedEstimate.materialItems : [];
+        const laborItems = Array.isArray(activeBomDerivedEstimate.laborItems) ? activeBomDerivedEstimate.laborItems : [];
+        const low = Math.max(0, Math.round(Number(activeBomDerivedEstimate.low || 0)));
+        const high = Math.max(low, Math.round(Number(activeBomDerivedEstimate.high || 0)));
+        // Reconstruit categoryBudgetItems à partir du BOM pour que l'Éditeur
+        // de prix poste par poste affiche TOUTES les lignes (matériaux + main
+        // d'œuvre) au lieu des ~20 postes regroupés legacy.
+        const tagItem = (it, categoryType) => ({
+            label: it?.label || "",
+            note: it?.note || "",
+            source: it?.source || "",
+            low: Math.max(0, Math.round(Number(it?.low || 0))),
+            high: Math.max(0, Math.round(Number(it?.high || it?.low || 0))),
+            categoryType,
+            // Préserve les champs BOM structurés pour que l'éditeur de prix
+            // poste par poste et la conversion vers soumission puissent
+            // afficher qty/unit/category exactement comme dans le métré.
+            bomQty: it?.bomQty,
+            bomQtyDisplay: it?.bomQtyDisplay,
+            bomUnit: it?.bomUnit,
+            bomCategory: it?.bomCategory,
+            bomUnitPriceLow: it?.bomUnitPriceLow,
+            bomUnitPriceHigh: it?.bomUnitPriceHigh,
+            bomSources: it?.bomSources,
+            bomName: it?.bomName
+        });
+        const bomCategoryBudgetItems = [
+            ...laborItems.map((it) => tagItem(it, "labor")),
+            ...materialItems.map((it) => tagItem(it, "materials"))
+        ];
+        return {
+            ...activeEstimateBase,
+            materialItems,
+            laborItems,
+            categoryBudgetItems: bomCategoryBudgetItems,
+            low,
+            high,
+            mid: Math.round((low + high) / 2),
+            scopeLabel: language === "en" ? "Estimate from the plan (BOM)" : "Estimé depuis le plan (BOM)",
+            sourceLabel: language === "en" ? "Plan + BOM" : "Plan + métré",
+            metricSourceSummary: activeBomDerivedEstimate.summary || "",
+            bomResult: activeBomDerivedEstimate.bomResult || activeEstimateBase?.bomResult || null,
+            bomDerived: true
+        };
+    }, [activeEstimateBase, activeBomDerivedEstimate, language]);
     const activeOptimizedEstimate = useMemo(() => estimateProjectCost({
         roomKind: targetRoomKind,
         plan,
@@ -24213,6 +24305,57 @@ function App() {
         handleOpenGenerateSubview("retouch");
     }
 
+    function handlePrepareEstimateFromPlan(payload = null) {
+        const roomKind = targetRoomKind || "kitchen";
+        // Heavy synchronous build (BOM derivation + pricing + labor): defer
+        // through startTransition so the click handler returns immediately and
+        // the UI thread stays responsive while React schedules the update.
+        startTransition(() => {
+            // Si le planner nous passe son propre bomResult (même chemin que
+            // le PDF du plan), on l'utilise tel quel — ça garantit l'alignement
+            // EXACT entre la liste matériaux du PDF et l'estimé chiffré.
+            // Sinon (appel depuis Studio sans planner ouvert), on dérive depuis
+            // le `plan` global.
+            const providedBom = payload?.bomResult || null;
+            const planForBuild = payload?.plan || plan;
+            const derived = buildEstimateFromPlan({
+                plan: planForBuild,
+                language,
+                includeLabor: true,
+                bomResult: providedBom
+            });
+            if (!derived || (derived.materialItems.length === 0 && derived.laborItems.length === 0)) {
+                window.alert(language === "en"
+                    ? "The plan is empty — add rooms and symbols in the plan editor before estimating from the plan."
+                    : "Le plan est vide — ajoute des pièces et des symboles dans l'éditeur de plan avant d'estimer depuis le plan.");
+                return;
+            }
+            const snapshot = {
+                materialItems: derived.materialItems,
+                laborItems: derived.laborItems,
+                low: derived.low,
+                high: derived.high,
+                mid: derived.mid,
+                summary: derived.summary,
+                bomSource: derived.bomSource,
+                bomResult: derived.bomResult,
+                generatedAt: new Date().toISOString()
+            };
+            // On stocke à la fois sous la pièce active ET sous une clé
+            // sentinelle `__fromPlan` qui sert de fallback global — ainsi,
+            // même si l'utilisateur change de pièce dans le Studio, l'estimé
+            // depuis le plan reste visible (un plan multi-pièces n'a pas de
+            // sens d'être confiné à un seul roomKind).
+            setBomDerivedEstimateByRoom((current) => ({
+                ...(current || {}),
+                __fromPlan: snapshot,
+                [roomKind]: snapshot
+            }));
+            handleBypassSubmissionAnalysis();
+            setActiveWorkspacePanel("studio");
+        });
+    }
+
     useEffect(() => {
         if (activeWorkspacePanel !== "prepare-estimate" || activeRecommendations.length === 0) {
             return;
@@ -24531,7 +24674,8 @@ function App() {
         onUseAnalyzedProductReferenceChange: setUseAnalyzedProductReference,
         onUseHistoryImageAsBase: handleUseHistoryImageAsBase,
         onUseReferencePhotoChange: setUseReferencePhoto,
-        onBypassSubmissionAnalysis: handleBypassSubmissionAnalysis
+        onBypassSubmissionAnalysis: handleBypassSubmissionAnalysis,
+        onPrepareEstimateFromPlan: handlePrepareEstimateFromPlan
     });
     const generationSectionHelpers = useMemo(() => ({
         buildGenerationRoomType,
@@ -24967,6 +25111,7 @@ function App() {
         onTrackedMaterialProductDraftChange: (fieldName, value) => handleTrackedMaterialProductDraftChange(targetRoomKind, fieldName, value),
         onOpenBudgetAnalysisPanel: handleOpenBudgetAnalysisSubview,
         onBypassSubmissionAnalysis: handleBypassSubmissionAnalysis,
+        onPrepareEstimateFromPlan: handlePrepareEstimateFromPlan,
         onUseRetainedDecisionAsBudgetModel: () => handleUseGenerationDecisionAsBudgetModel(activeRetainedGenerationDecisionEntry),
         onViewModeChange: setViewMode,
         onOpenGeneratePanel: () => handleOpenGenerateSubview("retouch"),
@@ -25053,13 +25198,20 @@ function App() {
        exactly ONE autosave version row that gets overwritten in place
        (UPSERT), instead of creating a new version every few seconds. The
        manual "Sauvegarder" button still produces fresh milestone versions.
-       Debounce 8 s after the last change to avoid hammering Supabase.
+       Debounce 2 s after the last change — lowered from 8 s in May 2026
+       after repeated user reports of losing freshly placed symbols
+       (chauffage / prises 202 / GFCI) when the page was reloaded or the
+       project was switched before the long timer fired.
        ─────────────────────────────────────────────────────────────── */
     const autosaveDirtyRef = useRef(false);
     const autosaveTimerRef = useRef(null);
     const autosaveSlotIdRef = useRef("");
     const autosaveInitialSkipRef = useRef(true);
     const autosaveLastProjectIdRef = useRef("");
+    // Prevents overlapping autosave POSTs. With 1 MB+ payloads, stacked saves
+    // serialize at Supabase and increase the chance of one timing out — the
+    // visible symptom was "silent save failed" cascading after rapid edits.
+    const autosaveInFlightRef = useRef(false);
 
     // Reset slot when the active project changes
     useEffect(() => {
@@ -25092,6 +25244,12 @@ function App() {
         if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
         autosaveTimerRef.current = setTimeout(async () => {
             if (!autosaveDirtyRef.current) return;
+            // Skip if a previous autosave is still in flight. The dirty flag
+            // stays true, so the next state change will reschedule a save.
+            if (autosaveInFlightRef.current) {
+                console.log("[autosave] skipped — previous save still in flight");
+                return;
+            }
             // ── SAFETY GUARD ─────────────────────────────────────────
             // NEVER overwrite an existing autosave slot with an "empty"
             // snapshot. If the plan has no walls, no symbols, no doors,
@@ -25127,12 +25285,15 @@ function App() {
                 } catch (_e) {}
             }
             try {
+                autosaveInFlightRef.current = true;
                 await handleSaveProjectVersionRef.current?.({ silent: true, overrideVersionId: slotId });
                 autosaveDirtyRef.current = false;
             } catch (_e) {
                 // silent — the save function already logs to console
+            } finally {
+                autosaveInFlightRef.current = false;
             }
-        }, 8000);
+        }, 2000);
         return () => {
             if (autosaveTimerRef.current) {
                 clearTimeout(autosaveTimerRef.current);
@@ -25190,7 +25351,20 @@ function App() {
             } catch (_e) {}
         };
         window.addEventListener("beforeunload", onBeforeUnload);
-        return () => window.removeEventListener("beforeunload", onBeforeUnload);
+        // Same flush on visibility change → catches the much more common
+        // "switched tab / minimized window / locked phone" case which never
+        // triggers beforeunload. Pairs with the 2 s debounce so a user who
+        // adds symbols then alt-tabs out won't lose them on the next
+        // hard reload.
+        const onVisibility = () => {
+            if (document.visibilityState !== "hidden") return;
+            onBeforeUnload();
+        };
+        document.addEventListener("visibilitychange", onVisibility);
+        return () => {
+            window.removeEventListener("beforeunload", onBeforeUnload);
+            document.removeEventListener("visibilitychange", onVisibility);
+        };
     }, [activeProjectUserId, activeProjectRecordId]);
 
     const handleOpenGenerateSubviewRef = useRef(handleOpenGenerateSubview);
@@ -25207,6 +25381,12 @@ function App() {
         return {
             activeEstimate: hasActiveProject ? (activeStudioModificationPresentationEstimate || activeStudioModificationEstimate || activeStudioEstimate) : null,
             contractorPricingRows: hasActiveProject ? activeContractorPricingDraft.rows : [],
+            /* Plan brut + language : permet à convertFromEstimate de
+             * recalculer le BOM à chaud (computeBomFromPlan) à CHAQUE clic,
+             * pour refléter toutes les modifications récentes au plan
+             * sans dépendre du snapshot mémorisé dans activeEstimate. */
+            plan: hasActiveProject ? plan : null,
+            language,
             companyProfile,
             activeProjectUser,
             currentProjectName: hasActiveProject ? projectName : "",
@@ -25235,7 +25415,7 @@ function App() {
             invoices,
             onInvoicesChange: setInvoices
         };
-    }, [activeProjectRecordId, activeStudioModificationPresentationEstimate, activeStudioModificationEstimate, activeStudioEstimate, activeContractorPricingDraft, companyProfile, activeProjectUser, projectName, targetRoomKind, generationResult, activeResolvedReferencePhoto, activeAnalyzedMaterialBoard, activeTrackedMaterialProducts, activeTrackedMaterialProductsState, selections, submissionDraft, handleSaveSubmissionContractorDefaults, activeApiBaseUrl, blankSubmissionToken, invoices]);
+    }, [activeProjectRecordId, activeStudioModificationPresentationEstimate, activeStudioModificationEstimate, activeStudioEstimate, activeContractorPricingDraft, companyProfile, activeProjectUser, projectName, targetRoomKind, generationResult, activeResolvedReferencePhoto, activeAnalyzedMaterialBoard, activeTrackedMaterialProducts, activeTrackedMaterialProductsState, selections, submissionDraft, handleSaveSubmissionContractorDefaults, activeApiBaseUrl, blankSubmissionToken, invoices, plan, language]);
 
     const sidebarAccountWorkspace = useMemo(() => ({
         activeProjectUser,
@@ -25395,7 +25575,7 @@ function App() {
                     <div className="workspace-content">
                         {activeWorkspacePanel === "planner" ? (
                             <Suspense fallback={<section className="editor-section editor-loading-shell"><p className="status-text">{translateUiLabel(language, "Chargement de l'éditeur de plan...")}</p></section>}>
-                                <RoomEditor key={plannerSessionKey} language={language} onPlanChange={handlePlanChange} onSelectionChange={handleEditorSelectionChange} photoGuidance={plannerPhotoGuidance} plan={plan} requestAiJson={requestAiJson} />
+                                <RoomEditor key={plannerSessionKey} language={language} onPlanChange={handlePlanChange} onPrepareEstimateFromPlan={handlePrepareEstimateFromPlan} onSelectionChange={handleEditorSelectionChange} photoGuidance={plannerPhotoGuidance} plan={plan} requestAiJson={requestAiJson} />
                             </Suspense>
                         ) : null}
 
@@ -25709,6 +25889,7 @@ function App() {
                     />
                 </Suspense>
             ) : null}
+            <BackToTopButton language={language} />
         </main>
     );
 }

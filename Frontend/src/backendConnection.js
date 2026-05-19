@@ -361,6 +361,12 @@ export async function requestApiWithBaseUrlFallback({
     ].filter(Boolean)));
     const shouldProbeCandidates = baseUrlCandidates.length > 1 && endpoint !== "/api/health";
     let lastError = null;
+    // Preserve the FIRST candidate's substantive error (real backend / network
+    // problem) so we don't end up reporting a downstream probe-timeout instead.
+    // Without this, a 500 on the active backend gets masked by 1.5 s × N probe
+    // timeouts on alternate ports, surfacing the misleading "Le backend n'a pas
+    // répondu dans le délai imparti." instead of the actual server error.
+    let primaryError = null;
 
     for (let candidateIndex = 0; candidateIndex < baseUrlCandidates.length; candidateIndex++) {
         const baseUrlCandidate = baseUrlCandidates[candidateIndex];
@@ -407,6 +413,9 @@ export async function requestApiWithBaseUrlFallback({
             return { response, result, baseUrl: baseUrlCandidate };
         } catch (error) {
             lastError = error;
+            if (candidateIndex === 0 && !primaryError) {
+                primaryError = error;
+            }
 
             if (error.statusCode >= 400 && error.statusCode < 500 && error.statusCode !== 404) {
                 throw error;
@@ -416,11 +425,20 @@ export async function requestApiWithBaseUrlFallback({
                 throw error;
             }
 
-            if (baseUrlCandidate === baseUrlCandidates[baseUrlCandidates.length - 1]) {
+            // If the active backend gave us a real server-side error (5xx) or
+            // any error WITH an HTTP status code, don't waste 1.5 s × N probing
+            // unrelated fallback ports — just surface the real error.
+            if (candidateIndex === 0 && typeof error?.statusCode === "number" && error.statusCode >= 500) {
                 throw error;
+            }
+
+            if (baseUrlCandidate === baseUrlCandidates[baseUrlCandidates.length - 1]) {
+                // Prefer the FIRST candidate's substantive error over a trailing
+                // probe TimeoutError so the user sees the actual cause.
+                throw primaryError || error;
             }
         }
     }
 
-    throw lastError || new Error(unavailableMessage);
+    throw primaryError || lastError || new Error(unavailableMessage);
 }

@@ -11,17 +11,24 @@
  * Conventions :
  * - "Pièce" = groupe d'une ou plusieurs faces (cf. roomGroups dans
  *   RoomEditor) qui partagent le même numéro de badge.
- * - `perimeterNetFt` retire la largeur des portes/fenêtres (estimée à
- *   partir de la longueur du segment d'ouverture).
+ * - Chaque pièce comptabilise la SURFACE DE MUR VISIBLE DEPUIS L'INTÉRIEUR
+ *   de la pièce : pour un mur mitoyen entre 2 pièces, chacune compte la
+ *   pleine longueur (une face de gypse par côté).
+ * - Les portes/fenêtres sont soustraites du seau (intérieur/extérieur) du
+ *   mur qui les porte, avec une hauteur réaliste (6'8" portes, ~3'6"
+ *   fenêtres).
  * - `floorSf` correspond à la somme des aires des faces (DCEL).
- * - `wallSfInterior/Exterior` répartit la surface de murs de la pièce
- *   selon le drapeau `isWallExterior`. Un mur partagé par DEUX pièces
- *   contribue à 50 % pour chacune (surface comptée une seule fois).
  */
 
 import { getPlannerRoomHeightFeet, isWallExterior, getClosedRoomFootprint } from "../plannerModel.js";
 
 const POINT_TOLERANCE_PX = 6;
+/* Hauteurs « standard » d'ouvertures pour soustraire la bonne surface
+ * du métré de gypse / peinture. Une porte intérieure préfabriquée mesure
+ * 6'8" (≈ 6,83 pi) et une fenêtre courante de chambre mesure ~42" (3,5
+ * pi) de haut. */
+const DOOR_OPENING_HEIGHT_FT = 6.83;
+const WINDOW_OPENING_HEIGHT_FT = 3.5;
 
 function getPixelsPerFoot(plan) {
     const px = Number(plan?.scale?.pixelsPerFoot);
@@ -101,31 +108,16 @@ function segmentLiesOnEdgeOfFace(seg, face, tolerance) {
     return false;
 }
 
-/* Détermine combien de pièces partagent un mur donné. Sert à diviser la
-   surface de mur intérieur 50/50 entre voisins. */
-function countFacesSharingWall(wall, faces) {
-    let count = 0;
-    for (let i = 0; i < faces.length; i += 1) {
-        if (segmentLiesOnEdgeOfFace(wall, faces[i], POINT_TOLERANCE_PX)) count += 1;
-    }
-    return count;
-}
-
 /* Calcule la géométrie d'une pièce (groupe de faces).
    - faceIndexes : liste d'index dans le tableau `faces` correspondant à
      cette pièce.
    - displayNumber : numéro affiché par le badge sur le plan.
    - footprint : polygone-enveloppe du plan complet (pour la détection
-     mur ext.).
-   - sharedWallFaceCounts : map wallId → nb de faces qui touchent ce mur
-     (calculée 1 fois pour tout le plan). */
-function computeRoomGeometry({ displayNumber, faceIndexes, faces, plan, footprint, sharedWallFaceCounts }) {
+     mur ext.). */
+function computeRoomGeometry({ displayNumber, faceIndexes, faces, plan, footprint }) {
     const pxPerFt = getPixelsPerFoot(plan);
     const heightFt = getPlannerRoomHeightFeet(plan, 8);
     let floorPx = 0;
-    let perimeterPx = 0;
-    let exteriorPerimeterPx = 0;
-    let interiorPerimeterPx = 0;
 
     const walls = Array.isArray(plan?.walls) ? plan.walls : [];
     const doors = Array.isArray(plan?.doors) ? plan.doors : [];
@@ -135,63 +127,186 @@ function computeRoomGeometry({ displayNumber, faceIndexes, faces, plan, footprin
         const face = faces[idx];
         if (!Array.isArray(face) || face.length < 3) return;
         floorPx += polygonAreaPx(face);
-        perimeterPx += polygonPerimeterPx(face);
     });
 
-    // Pour chaque mur du plan, vérifie s'il borde une face de cette pièce.
-    // Si oui : contribue à exterior ou interior perimeter selon le drapeau,
-    // et la part attribuée à la pièce dépend du nombre de faces partagées.
-    walls.forEach((wall) => {
-        let touchesRoom = false;
-        for (let i = 0; i < faceIndexes.length; i += 1) {
-            if (segmentLiesOnEdgeOfFace(wall, faces[faceIndexes[i]], POINT_TOLERANCE_PX)) {
-                touchesRoom = true; break;
-            }
+    /* Attribution par ARÊTE DE FACE (pas par mur complet) — un mur long
+     * traversant plusieurs pièces (couloir, espace ouvert) sera découpé
+     * par la DCEL en plusieurs arêtes de face. Pour chaque arête on
+     * cherche le mur qui la couvre (endpoints de l'arête ≤ tolérance du
+     * segment du mur). La longueur de l'arête est attribuée à la pièce,
+     * pas la longueur du mur entier — sinon le mur n'est jamais
+     * « possédé » par les pièces qu'il traverse. */
+    let interiorPerimeterPx = 0;
+    let exteriorPerimeterPx = 0;
+    const findWallCoveringEdge = (a, b) => {
+        for (let i = 0; i < walls.length; i += 1) {
+            const w = walls[i];
+            const dA = pointSegmentDistance(a.x, a.y, w.x1, w.y1, w.x2, w.y2);
+            const dB = pointSegmentDistance(b.x, b.y, w.x1, w.y1, w.x2, w.y2);
+            if (dA <= POINT_TOLERANCE_PX && dB <= POINT_TOLERANCE_PX) return w;
         }
-        if (!touchesRoom) return;
-        const shared = Math.max(1, sharedWallFaceCounts.get(wall.id) || 1);
-        const wallLenPx = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1);
-        const sharePx = wallLenPx / shared; // surface comptée 1 seule fois côté pièce
-        if (isWallExterior(wall, plan, footprint)) {
-            exteriorPerimeterPx += sharePx;
-        } else {
-            interiorPerimeterPx += sharePx;
+        return null;
+    };
+    faceIndexes.forEach((idx) => {
+        const face = faces[idx];
+        if (!Array.isArray(face) || face.length < 2) return;
+        for (let i = 0; i < face.length; i += 1) {
+            const a = face[i];
+            const b = face[(i + 1) % face.length];
+            const edgeLenPx = Math.hypot(b.x - a.x, b.y - a.y);
+            if (edgeLenPx < 1) continue;
+            const hostWall = findWallCoveringEdge(a, b);
+            if (!hostWall) continue; // arête sans mur : frontière virtuelle entre deux faces de la même pièce
+            if (isWallExterior(hostWall, plan, footprint)) exteriorPerimeterPx += edgeLenPx;
+            else interiorPerimeterPx += edgeLenPx;
         }
     });
 
-    // Net perimeter : retire les ouvertures (portes + fenêtres) qui sont
-    // sur un mur de la pièce. La plinthe occupe le périmètre - portes
-    // (pas - fenêtres, qui démarrent au-dessus de la plinthe).
+    /* Comptage des coins de gypse — distinguer les coins INTÉRIEURS
+     * (concaves vus de la pièce ; les feuilles de gypse se rejoignent
+     * en « V » et reçoivent du ruban à joints papier) des coins
+     * EXTÉRIEURS (convexes vus de la pièce, le gypse s'enroule autour
+     * d'une arête saillante et reçoit une moulure métallique / corner
+     * bead). Sans ce comptage on ne peut pas commander la bonne
+     * quincaillerie : un L de pièce a 5 coins intérieurs et 1 coin
+     * extérieur, pas « 6 coins métalliques ».
+     *
+     * Un coin n'est compté que lorsque ses deux arêtes adjacentes sont
+     * de vrais murs (les arêtes virtuelles séparant deux sous-faces
+     * d'une même pièce ne sont pas des coins de gypse). */
+    let insideCornerCount = 0;
+    let outsideCornerCount = 0;
+    faceIndexes.forEach((idx) => {
+        const face = faces[idx];
+        if (!Array.isArray(face) || face.length < 3) return;
+        // Aire signée — détermine l'orientation du polygone (CW vs CCW)
+        // dans le repère canvas (y vers le bas). Le signe sert ensuite
+        // à interpréter le cross-product à chaque sommet.
+        let signedArea = 0;
+        for (let i = 0; i < face.length; i += 1) {
+            const a = face[i];
+            const b = face[(i + 1) % face.length];
+            signedArea += a.x * b.y - b.x * a.y;
+        }
+        if (signedArea === 0) return;
+        const orientation = signedArea > 0 ? 1 : -1;
+        for (let i = 0; i < face.length; i += 1) {
+            const prev = face[(i - 1 + face.length) % face.length];
+            const cur = face[i];
+            const next = face[(i + 1) % face.length];
+            const e1 = { x: cur.x - prev.x, y: cur.y - prev.y };
+            const e2 = { x: next.x - cur.x, y: next.y - cur.y };
+            const len1 = Math.hypot(e1.x, e1.y);
+            const len2 = Math.hypot(e2.x, e2.y);
+            if (len1 < 1 || len2 < 1) continue;
+            // Deux arêtes adjacentes doivent être de vrais murs.
+            const wallPrev = findWallCoveringEdge(prev, cur);
+            const wallNext = findWallCoveringEdge(cur, next);
+            if (!wallPrev || !wallNext) continue;
+            const cross = e1.x * e2.y - e1.y * e2.x;
+            // Sommet quasi-aligné — pas un coin réel.
+            if (Math.abs(cross) < (len1 * len2) * 0.05) continue;
+            // cross × orientation > 0 ⇒ angle convexe vu de l'intérieur
+            // de la pièce ⇒ coin INTÉRIEUR de gypse (paper tape).
+            // Sinon ⇒ coin EXTÉRIEUR (corner bead métallique).
+            if (cross * orientation > 0) insideCornerCount += 1;
+            else outsideCornerCount += 1;
+        }
+    });
+
+    /* On classe chaque ouverture (porte/fenêtre) en fonction du mur qui la
+     * porte, afin de soustraire sa surface au bon seau (intérieur vs
+     * extérieur). Si on ne trouve pas de mur hôte, on retombe sur
+     * "intérieur". */
+    const findHostWall = (seg) => {
+        let best = null;
+        let bestDist = Infinity;
+        const midX = (seg.x1 + seg.x2) / 2;
+        const midY = (seg.y1 + seg.y2) / 2;
+        for (let i = 0; i < walls.length; i += 1) {
+            const w = walls[i];
+            const d = pointSegmentDistance(midX, midY, w.x1, w.y1, w.x2, w.y2);
+            if (d < bestDist) { bestDist = d; best = w; }
+        }
+        return bestDist <= POINT_TOLERANCE_PX ? best : null;
+    };
+    let openingsSfInterior = 0;
+    let openingsSfExterior = 0;
     let openingDoorWidthPx = 0;
     let openingWindowWidthPx = 0;
+    let interiorDoorCount = 0;
+    let exteriorDoorCount = 0;
+    let interiorWindowCount = 0;
+    let exteriorWindowCount = 0;
+    const doorIndexes = [];
+    const windowIndexes = [];
+
     const openingTouchesRoom = (seg) => {
         for (let i = 0; i < faceIndexes.length; i += 1) {
             if (segmentLiesOnEdgeOfFace(seg, faces[faceIndexes[i]], POINT_TOLERANCE_PX)) return true;
         }
         return false;
     };
-    doors.forEach((d) => {
-        if (openingTouchesRoom(d)) {
-            openingDoorWidthPx += Math.hypot(d.x2 - d.x1, d.y2 - d.y1);
+    doors.forEach((d, idx) => {
+        if (!openingTouchesRoom(d)) return;
+        doorIndexes.push(idx);
+        const lenPx = Math.hypot(d.x2 - d.x1, d.y2 - d.y1);
+        openingDoorWidthPx += lenPx;
+        const wFt = lenPx / pxPerFt;
+        const area = wFt * DOOR_OPENING_HEIGHT_FT;
+        const host = findHostWall(d);
+        if (host && isWallExterior(host, plan, footprint)) {
+            openingsSfExterior += area;
+            exteriorDoorCount += 1;
+        } else {
+            openingsSfInterior += area;
+            interiorDoorCount += 1;
         }
     });
-    windows.forEach((w) => {
-        if (openingTouchesRoom(w)) {
-            openingWindowWidthPx += Math.hypot(w.x2 - w.x1, w.y2 - w.y1);
+    windows.forEach((w, idx) => {
+        if (!openingTouchesRoom(w)) return;
+        windowIndexes.push(idx);
+        const lenPx = Math.hypot(w.x2 - w.x1, w.y2 - w.y1);
+        openingWindowWidthPx += lenPx;
+        const wFt = lenPx / pxPerFt;
+        const area = wFt * WINDOW_OPENING_HEIGHT_FT;
+        const host = findHostWall(w);
+        if (host && isWallExterior(host, plan, footprint)) {
+            openingsSfExterior += area;
+            exteriorWindowCount += 1;
+        } else {
+            openingsSfInterior += area;
+            interiorWindowCount += 1;
         }
     });
 
     const sf = (px2) => px2 / (pxPerFt * pxPerFt);
     const ft = (px) => px / pxPerFt;
     const floorSf = sf(floorPx);
-    const perimeterFt = ft(exteriorPerimeterPx + interiorPerimeterPx);
-    const exteriorWallFt = ft(exteriorPerimeterPx);
     const interiorWallFt = ft(interiorPerimeterPx);
+    const exteriorWallFt = ft(exteriorPerimeterPx);
+    const perimeterFt = interiorWallFt + exteriorWallFt;
+    /* Périmètre de charpente : un mur mitoyen entre deux pièces n'a
+     * qu'une seule rangée de montants (alors que chaque pièce reçoit
+     * son propre gypse). On divise donc le côté intérieur par 2 pour
+     * ne pas doubler les studs au global. */
+    const framingPerimeterFt = exteriorWallFt + interiorWallFt / 2;
     const baseboardFt = Math.max(0, perimeterFt - ft(openingDoorWidthPx));
-    const openingsAreaSfTotal = (ft(openingDoorWidthPx) * (heightFt * 0.75)) +
-                                 (ft(openingWindowWidthPx) * (heightFt * 0.4));
-    const wallSfInterior = Math.max(0, interiorWallFt * heightFt - openingsAreaSfTotal * 0.5);
-    const wallSfExterior = Math.max(0, exteriorWallFt * heightFt - openingsAreaSfTotal * 0.5);
+    /* Linéaires de moulures totales : plinthes au bas des murs +
+     * cadrages de portes (≈17 pi par porte : 2 jambages 7 pi + tête 3 pi)
+     * + cadrages de fenêtres (≈14 pi par fenêtre : périmètre ~2×(4+3)).
+     * Reflète la demande utilisateur : « les plinthes doivent compter
+     * tous les bas de murs, cadrages de porte et de fenêtres ». */
+    const doorCasingFt = (interiorDoorCount + exteriorDoorCount) * 17;
+    const windowCasingFt = (interiorWindowCount + exteriorWindowCount) * 14;
+    const trimFt = baseboardFt + doorCasingFt + windowCasingFt;
+    const wallSfInterior = Math.max(0, interiorWallFt * heightFt - openingsSfInterior);
+    const wallSfExterior = Math.max(0, exteriorWallFt * heightFt - openingsSfExterior);
+    /* Surface de cavité pour l'isolation des murs intérieurs : un mur
+     * mitoyen reçoit UNE seule batte de laine, alors que chaque pièce
+     * compte sa propre face de gypse dans `wallSfInterior` (double).
+     * On divise donc par 2 pour ne pas doubler les sacs d'isolant. */
+    const wallSfInteriorCavity = Math.max(0, (interiorWallFt / 2) * heightFt - openingsSfInterior / 2);
 
     return {
         number: displayNumber,
@@ -200,21 +315,24 @@ function computeRoomGeometry({ displayNumber, faceIndexes, faces, plan, footprin
         floorSf: round(floorSf),
         ceilingSf: round(floorSf),
         perimeterFt: round(perimeterFt),
+        framingPerimeterFt: round(framingPerimeterFt),
         baseboardFt: round(baseboardFt),
+        doorCasingFt: round(doorCasingFt),
+        windowCasingFt: round(windowCasingFt),
+        trimFt: round(trimFt),
         exteriorWallFt: round(exteriorWallFt),
         interiorWallFt: round(interiorWallFt),
         wallSfInterior: round(wallSfInterior),
+        wallSfInteriorCavity: round(wallSfInteriorCavity),
         wallSfExterior: round(wallSfExterior),
         wallSfTotal: round(wallSfInterior + wallSfExterior),
-        doorCount: countOpenings(doors, openingTouchesRoom),
-        windowCount: countOpenings(windows, openingTouchesRoom)
+        doorCount: interiorDoorCount + exteriorDoorCount,
+        windowCount: interiorWindowCount + exteriorWindowCount,
+        doorIndexes,
+        windowIndexes,
+        insideCornerCount,
+        outsideCornerCount
     };
-}
-
-function countOpenings(openings, predicate) {
-    let n = 0;
-    openings.forEach((o) => { if (predicate(o)) n += 1; });
-    return n;
 }
 
 function round(value) {
@@ -228,12 +346,6 @@ function round(value) {
 export function computeBomRoomGeometry({ plan, faces, roomEntries }) {
     if (!plan || !Array.isArray(faces) || faces.length === 0) return [];
     const footprint = getClosedRoomFootprint(plan);
-    const walls = Array.isArray(plan?.walls) ? plan.walls : [];
-    // Pre-compute shared-wall counts once
-    const sharedWallFaceCounts = new Map();
-    walls.forEach((wall) => {
-        sharedWallFaceCounts.set(wall.id, countFacesSharingWall(wall, faces));
-    });
     // Group face indexes by displayNumber
     const groups = new Map();
     faces.forEach((_, idx) => {
@@ -251,8 +363,7 @@ export function computeBomRoomGeometry({ plan, faces, roomEntries }) {
             faceIndexes,
             faces,
             plan,
-            footprint,
-            sharedWallFaceCounts
+            footprint
         }));
     });
     return result;

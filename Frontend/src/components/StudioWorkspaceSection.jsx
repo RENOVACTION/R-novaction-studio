@@ -7864,19 +7864,31 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                 <article className={`studio-card studio-card-wide estimate-card${normalizedStudioBoardView !== "budget" ? " studio-board-card-hidden" : ""}`} id="studio-budget-estimator">
                     <div className="studio-estimate-card-header">
                         <h3>{tx(isClientView ? "Budget et présentation" : "Estimateur de coûts")}</h3>
-                        {isStudioWorkspace ? (
-                            <button
-                                className="secondary-action-button studio-swap-photo-btn studio-swap-photo-btn--inline"
-                                onClick={() => swapPhotoInputRef.current?.click()}
-                                title={language === "en" ? "Replace the reference photo without resetting your analysis" : "Remplacer la photo de référence sans effacer l'analyse"}
-                                type="button"
-                            >
-                                {model.activeReferencePhotoDataUrl ? (
-                                    <img alt="" aria-hidden="true" className="studio-swap-photo-thumb" src={model.activeReferencePhotoDataUrl} />
-                                ) : null}
-                                {language === "en" ? "Change photo" : "Changer la photo"}
-                            </button>
-                        ) : null}
+                        <div className="studio-estimate-card-header-actions" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                            {!isClientView && actions.onPrepareEstimateFromPlan ? (
+                                <button
+                                    className="secondary-action-button"
+                                    onClick={actions.onPrepareEstimateFromPlan}
+                                    type="button"
+                                    title={language === "en" ? "Rebuild the estimate from current plan materials and quantities (every line stays editable)." : "Reconstruit l'estimé depuis les matériaux et quantités du plan (chaque ligne reste éditable)."}
+                                >
+                                    {language === "en" ? "↻ Re-estimate from plan" : "↻ Relancer l'estimation depuis le plan"}
+                                </button>
+                            ) : null}
+                            {isStudioWorkspace ? (
+                                <button
+                                    className="secondary-action-button studio-swap-photo-btn studio-swap-photo-btn--inline"
+                                    onClick={() => swapPhotoInputRef.current?.click()}
+                                    title={language === "en" ? "Replace the reference photo without resetting your analysis" : "Remplacer la photo de référence sans effacer l'analyse"}
+                                    type="button"
+                                >
+                                    {model.activeReferencePhotoDataUrl ? (
+                                        <img alt="" aria-hidden="true" className="studio-swap-photo-thumb" src={model.activeReferencePhotoDataUrl} />
+                                    ) : null}
+                                    {language === "en" ? "Change photo" : "Changer la photo"}
+                                </button>
+                            ) : null}
+                        </div>
                     </div>
                     <p className="estimate-contractor-context-note" style={{ borderLeftColor: "rgba(148,163,184,0.45)", background: "rgba(148,163,184,0.06)", color: "rgba(203,213,225,0.85)" }}>
                         {language === "en"
@@ -7961,6 +7973,11 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                                 <button className="secondary-action-button" onClick={actions.onBypassSubmissionAnalysis} type="button">
                                     {language === "en" ? "Quick estimate without photo" : "Estimation rapide sans photo"}
                                 </button>
+                                {actions.onPrepareEstimateFromPlan ? (
+                                    <button className="secondary-action-button" onClick={actions.onPrepareEstimateFromPlan} type="button" title={language === "en" ? "Build the estimate directly from materials and quantities of the plan (every line stays editable)." : "Construit l'estimé directement depuis les matériaux et quantités du plan (chaque ligne reste éditable)."}>
+                                        {language === "en" ? "Estimate from the plan" : "Estimer depuis le plan"}
+                                    </button>
+                                ) : null}
                                 <button className="secondary-action-button studio-swap-photo-btn" onClick={() => swapPhotoInputRef.current?.click()} type="button">
                                     {model.activeReferencePhotoDataUrl
                                         ? (language === "en" ? "Change reference photo" : "Changer la photo de référence")
@@ -8592,6 +8609,22 @@ function StudioWorkspaceSection({ actions, config, helpers, model, viewModes, la
                                                                 originalLabel={item.label}
                                                             />
                                                         )}
+                                                        {/* Chips BOM : qty + unité + catégorie copiés EXACTEMENT depuis le métré du plan */}
+                                                        {item.bomQty && item.bomUnit ? (
+                                                            <div className="estimate-premium-bom-chips">
+                                                                <span className="estimate-premium-bom-chip estimate-premium-bom-chip-qty">
+                                                                    {item.bomQtyDisplay || item.bomQty} {item.bomUnit}
+                                                                </span>
+                                                                {item.bomUnitPriceLow > 0 || item.bomUnitPriceHigh > 0 ? (
+                                                                    <span className="estimate-premium-bom-chip estimate-premium-bom-chip-price">
+                                                                        {Number(item.bomUnitPriceLow).toFixed(2)}–{Number(item.bomUnitPriceHigh).toFixed(2)} $/{item.bomUnit}
+                                                                    </span>
+                                                                ) : null}
+                                                                {item.bomCategory ? (
+                                                                    <span className="estimate-premium-bom-chip estimate-premium-bom-chip-cat">{item.bomCategory}</span>
+                                                                ) : null}
+                                                            </div>
+                                                        ) : null}
                                                         {item.isCustom ? (
                                                             <ContractorNoteInput
                                                                 defaultNote={language === "en" ? "Custom line item added by contractor." : "Poste personnalisé ajouté par l'entrepreneur."}

@@ -587,6 +587,10 @@ export function buildPlannerSceneLayout(plan = {}, photoGuidance = null, placeme
     const normalizedPlacementConfig = normalizePlacementConfig(placementConfig);
     const placementOverrides = normalizedPlacementConfig.overrides;
     const additionalFixtures = normalizedPlacementConfig.additionalFixtures;
+    const basementWindowMode = Boolean(placementConfig?.basementWindowMode);
+    const basementWindowIds = placementConfig?.basementWindowIds instanceof Set
+        ? placementConfig.basementWindowIds
+        : null;
     const footprint = getClosedRoomFootprint(plan);
 
     /* DIAGNOSTIC — exposes the raw walls and computed footprint so we can
@@ -651,13 +655,110 @@ export function buildPlannerSceneLayout(plan = {}, photoGuidance = null, placeme
         start,
         end: footprint[(index + 1) % footprint.length]
     }));
+
+    /* ─── Interior partition walls (PIXEL + WORLD space) ─────────
+     * Hoisted before wallOpenings so doors/windows drawn ON
+     * interior walls in the 2D plan also extrude in 3D. Each
+     * interior wall keeps its pixel-space endpoints so the
+     * opening-matcher below can snap to them. */
+    const interiorWallsDetected = (() => {
+        const out = [];
+        const rawWalls = Array.isArray(plan?.walls) ? plan.walls : [];
+        if (rawWalls.length === 0 || footprint.length < 3) return out;
+        const pointInsidePolygon = (px, py) => {
+            let inside = false;
+            for (let i = 0, j = footprint.length - 1; i < footprint.length; j = i, i += 1) {
+                const xi = footprint[i].x, yi = footprint[i].y;
+                const xj = footprint[j].x, yj = footprint[j].y;
+                const intersect = ((yi > py) !== (yj > py))
+                    && (px < ((xj - xi) * (py - yi)) / ((yj - yi) || 1e-9) + xi);
+                if (intersect) inside = !inside;
+            }
+            return inside;
+        };
+        const perimeterSegments = footprint.map((p, idx) => ({
+            start: { x: p.x, y: p.y },
+            end: footprint[(idx + 1) % footprint.length]
+        }));
+        const distToPerimeter = (px, py) => {
+            let best = Infinity;
+            for (let i = 0; i < perimeterSegments.length; i += 1) {
+                const d = distanceToSegment2D({ x: px, y: py }, perimeterSegments[i]);
+                if (d < best) best = d;
+            }
+            return best;
+        };
+        const PERIMETER_TOL_PX = Math.max(6, pixelsPerFoot * 0.35);
+        const INSIDE_MIN_PX = Math.max(8, pixelsPerFoot * 0.4);
+        const seen = new Set();
+        rawWalls.forEach((wall) => {
+            const x1 = Number(wall?.x1), y1 = Number(wall?.y1);
+            const x2 = Number(wall?.x2), y2 = Number(wall?.y2);
+            if (![x1, y1, x2, y2].every(Number.isFinite)) return;
+            const lenPx = Math.hypot(x2 - x1, y2 - y1);
+            if (lenPx < pixelsPerFoot * 0.5) return;
+            const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+            const samples = [0.25, 0.5, 0.75].map((t) => ({
+                x: x1 + (x2 - x1) * t, y: y1 + (y2 - y1) * t
+            }));
+            if (!samples.every((s) => pointInsidePolygon(s.x, s.y))) return;
+            if (distToPerimeter(mx, my) < PERIMETER_TOL_PX) return;
+            if (distToPerimeter(mx, my) < INSIDE_MIN_PX) {
+                const aDeep = distToPerimeter(x1, y1) > INSIDE_MIN_PX;
+                const bDeep = distToPerimeter(x2, y2) > INSIDE_MIN_PX;
+                if (!aDeep && !bDeep) return;
+            }
+            const key = [x1, y1, x2, y2].map((n) => Math.round(n)).sort((a, b) => a - b).join(",");
+            if (seen.has(key)) return;
+            seen.add(key);
+            const sw = { x: (x1 - centerX) / pixelsPerFoot, z: (y1 - centerY) / pixelsPerFoot };
+            const ew = { x: (x2 - centerX) / pixelsPerFoot, z: (y2 - centerY) / pixelsPerFoot };
+            const dxW = ew.x - sw.x, dzW = ew.z - sw.z;
+            const lenW = Math.hypot(dxW, dzW);
+            out.push({
+                index: out.length,
+                start: sw,
+                end: ew,
+                length: lenW,
+                tangent: lenW > 0.0001 ? { x: dxW / lenW, z: dzW / lenW } : { x: 1, z: 0 },
+                angle: Math.atan2(dzW, dxW),
+                pxStart: { x: x1, y: y1 },
+                pxEnd: { x: x2, y: y2 },
+                rawId: wall?.id != null ? String(wall.id) : null
+            });
+        });
+        return out;
+    })();
+    const interiorWalls = interiorWallsDetected;
+    if (typeof window !== "undefined") {
+        window.__plannerInteriorWalls = { count: interiorWalls.length };
+    }
+
+    /* Build a unified list of candidate segments for opening matching.
+     * Perimeter segments come first (kind="perim"), interior walls
+     * after (kind="interior"). The opening loop snaps each door /
+     * window to the closest candidate within tolerance, so partition
+     * doors that 2D shows are no longer dropped on the 3D view. */
+    const interiorPxSegments = interiorWalls.map((iw) => ({
+        kind: "interior",
+        interiorIndex: iw.index,
+        wall: iw,
+        segment: { start: iw.pxStart, end: iw.pxEnd }
+    }));
+    const perimeterPxCandidates = orderedSegments2D.map((segment, index) => ({
+        kind: "perim",
+        perimIndex: index,
+        segment
+    }));
+    const allOpeningCandidates = [...perimeterPxCandidates, ...interiorPxSegments];
+
     const wallOpenings = [
         ...(Array.isArray(plan?.doors) ? plan.doors.map((opening) => ({ ...opening, kind: "door" })) : []),
         ...(Array.isArray(plan?.windows) ? plan.windows.map((opening) => ({ ...opening, kind: "window" })) : [])
     ].flatMap((opening) => {
-        const matchingSegment = orderedSegments2D.reduce((bestMatch, segment, index) => {
-            const startDistance = distanceToSegment2D({ x: opening.x1, y: opening.y1 }, segment);
-            const endDistance = distanceToSegment2D({ x: opening.x2, y: opening.y2 }, segment);
+        const matchingCandidate = allOpeningCandidates.reduce((bestMatch, candidate) => {
+            const startDistance = distanceToSegment2D({ x: opening.x1, y: opening.y1 }, candidate.segment);
+            const endDistance = distanceToSegment2D({ x: opening.x2, y: opening.y2 }, candidate.segment);
 
             if (startDistance > 4 || endDistance > 4) {
                 return bestMatch;
@@ -666,41 +767,55 @@ export function buildPlannerSceneLayout(plan = {}, photoGuidance = null, placeme
             const score = startDistance + endDistance;
 
             if (!bestMatch || score < bestMatch.score) {
-                return {
-                    index,
-                    segment,
-                    score
-                };
+                return { ...candidate, score };
             }
 
             return bestMatch;
         }, null);
 
-        if (!matchingSegment) {
+        if (!matchingCandidate) {
             return [];
         }
 
-        const startRatio = clampNumber(projectionRatio({ x: opening.x1, y: opening.y1 }, matchingSegment.segment), 0, 1);
-        const endRatio = clampNumber(projectionRatio({ x: opening.x2, y: opening.y2 }, matchingSegment.segment), 0, 1);
+        const startRatio = clampNumber(projectionRatio({ x: opening.x1, y: opening.y1 }, matchingCandidate.segment), 0, 1);
+        const endRatio = clampNumber(projectionRatio({ x: opening.x2, y: opening.y2 }, matchingCandidate.segment), 0, 1);
         const ratioMin = Math.min(startRatio, endRatio);
         const ratioMax = Math.max(startRatio, endRatio);
-        const wall = walls[matchingSegment.index];
+        const wall = matchingCandidate.kind === "interior"
+            ? matchingCandidate.wall
+            : walls[matchingCandidate.perimIndex];
+        if (!wall) return [];
+        const matchingSegment = { index: matchingCandidate.perimIndex != null ? matchingCandidate.perimIndex : -1 };
         const openingLength = Math.max((ratioMax - ratioMin) * wall.length, 0.6);
         const openingCenter = {
             x: wall.start.x + ((wall.end.x - wall.start.x) * ((ratioMin + ratioMax) / 2)),
             z: wall.start.z + ((wall.end.z - wall.start.z) * ((ratioMin + ratioMax) / 2))
         };
 
+        const isWindow = opening.kind === "window";
+        const isBasementWindow = isWindow && (
+            (basementWindowIds && Number.isFinite(Number(opening.id)) && basementWindowIds.has(Number(opening.id)))
+            || basementWindowMode
+        );
+        const basementHopper = isBasementWindow;
+        const winHeight = basementHopper ? 1.5 : Math.min(heightFeet - 0.6, 3.2);
+        const winBaseY = basementHopper
+            ? Math.max(heightFeet - winHeight - 0.4, 4)
+            : Math.min(3, Math.max(heightFeet - 4, 2.4));
+        const finalOpeningLength = basementHopper ? Math.min(openingLength, 2.4) : openingLength;
+
         return [{
             kind: opening.kind,
-            wallIndex: matchingSegment.index,
+            wallIndex: matchingCandidate.kind === "perim" ? matchingCandidate.perimIndex : -1,
+            interiorWallIndex: matchingCandidate.kind === "interior" ? matchingCandidate.interiorIndex : -1,
+            isInterior: matchingCandidate.kind === "interior",
             center: openingCenter,
-            length: openingLength,
-            baseY: opening.kind === "door" ? 0 : Math.min(3, Math.max(heightFeet - 4, 2.4)),
-            height: opening.kind === "door" ? Math.min(heightFeet - 0.2, 7) : Math.min(heightFeet - 0.6, 3.2)
+            length: finalOpeningLength,
+            baseY: opening.kind === "door" ? 0 : winBaseY,
+            height: opening.kind === "door" ? Math.min(heightFeet - 0.2, 7) : winHeight
         }];
     });
-    const openingCoverage = walls.map((wall) => wallOpenings.filter((opening) => opening.wallIndex === wall.index).reduce((total, opening) => total + (opening.length / Math.max(wall.length, 1)), 0));
+    const openingCoverage = walls.map((wall) => wallOpenings.filter((opening) => !opening.isInterior && opening.wallIndex === wall.index).reduce((total, opening) => total + (opening.length / Math.max(wall.length, 1)), 0));
     const wallCandidates = walls.map((wall) => ({
         ...wall,
         score: (wall.length * 10) - (openingCoverage[wall.index] * 24)
@@ -1139,6 +1254,7 @@ export function buildPlannerSceneLayout(plan = {}, photoGuidance = null, placeme
         worldPoints,
         walls,
         wallOpenings,
+        interiorWalls,
         fixtures: applyPlacementOverridesToFixtures([...fixtures, ...ceilingAdjustedAdditional], placementOverrides),
         cameras: Array.isArray(plan?.cameras) ? plan.cameras.map((camera) => ({
             id: camera.id,
@@ -2567,6 +2683,120 @@ function createShelfFixtureEntry(scene, fixture, styleVariant = "standard") {
             root.add(shelfMesh); highlightMeshes.push(shelfMesh);
         });
     }
+
+    return finalizeGroupedFixtureEntry(scene, fixture, root, highlightMeshes, outlineMaterials);
+}
+
+function createStairFixtureEntry(scene, fixture, variant = "straight") {
+    /* Realistic straight staircase: rebuild from the fixture's
+       bounding box (width × depth × height = run × ... well let's
+       use depth as the run, width as the tread width, height as the
+       total rise). Steps march from the FRONT (low) along +z to the
+       BACK (high) along -z. Risers are skipped in "open" variant
+       (floating stair) and a central steel stringer is used instead
+       of side stringers. */
+    const root = buildFixtureRoot(fixture);
+    const treadMaterial = createMaterial("bench", fixture.materialVariant || "oakLight").clone();
+    const stringerMaterial = createMaterial("bench", variant === "open" ? "metal" : "walnut").clone();
+    const riserMaterial = createMaterial("trim", "bright").clone();
+    const highlightMeshes = [];
+    const outlineMaterials = [];
+
+    const runFt = Math.max(fixture.depth, 4);   // total horizontal run
+    const riseFt = Math.max(fixture.height, 4); // total vertical rise
+    const widthFt = Math.max(fixture.width, 2.5);
+    /* Code residentiel typique : contremarche ~7.5", tread ~10". */
+    const targetRise = 7.5 / 12;
+    const stepCount = Math.max(4, Math.round(riseFt / targetRise));
+    const riseEach = riseFt / stepCount;
+    const treadEach = runFt / stepCount;
+    const treadThickness = variant === "open" ? 0.18 : 0.1;
+
+    // Root y=0 is at half-height. Floor (y_local = -riseFt/2).
+    for (let i = 0; i < stepCount; i += 1) {
+        const treadCenterY = -(riseFt / 2) + (i * riseEach) + (riseEach - (treadThickness / 2));
+        const treadCenterZ = (runFt / 2) - (i * treadEach) - (treadEach / 2);
+        const treadGeo = new THREE.BoxGeometry(widthFt, treadThickness, treadEach * 1.02);
+        const treadMesh = new THREE.Mesh(treadGeo, treadMaterial.clone());
+        treadMesh.position.set(0, treadCenterY, treadCenterZ);
+        root.add(treadMesh);
+        highlightMeshes.push(treadMesh);
+
+        if (variant !== "open") {
+            const riserHeight = riseEach - treadThickness;
+            const riserY = -(riseFt / 2) + (i * riseEach) + (riserHeight / 2);
+            const riserZ = treadCenterZ + (treadEach / 2) - 0.04;
+            const riserGeo = new THREE.BoxGeometry(widthFt * 0.98, Math.max(riserHeight, 0.05), 0.06);
+            const riserMesh = new THREE.Mesh(riserGeo, riserMaterial.clone());
+            riserMesh.position.set(0, riserY, riserZ);
+            root.add(riserMesh);
+            highlightMeshes.push(riserMesh);
+        }
+    }
+
+    /* Stringers (côtés) ou limon central. */
+    if (variant === "open") {
+        const stringerGeo = new THREE.BoxGeometry(0.5, riseFt * 0.95, runFt * 0.98);
+        const stringerMesh = new THREE.Mesh(stringerGeo, stringerMaterial);
+        stringerMesh.position.set(0, 0, 0);
+        root.add(stringerMesh);
+        highlightMeshes.push(stringerMesh);
+    } else {
+        const stringerGeo = new THREE.BoxGeometry(0.18, Math.hypot(runFt, riseFt) * 0.55, 1.2);
+        /* Diagonal beam visualisation: two angled stringers on each side. */
+        const angle = Math.atan2(riseFt, runFt);
+        [-(widthFt / 2) + 0.1, (widthFt / 2) - 0.1].forEach((xOff) => {
+            const beam = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.0, Math.hypot(runFt, riseFt)), stringerMaterial.clone());
+            beam.position.set(xOff, 0, 0);
+            beam.rotation.x = angle;
+            root.add(beam);
+            highlightMeshes.push(beam);
+        });
+    }
+
+    /* Garde-corps simple côté ouvert / mur, pour donner une silhouette
+       d'escalier (pas un volume vide). */
+    const handrailGeo = new THREE.BoxGeometry(0.08, 0.08, Math.hypot(runFt, riseFt));
+    const handrailMat = createMaterial("hardware", "metal").clone();
+    [-(widthFt / 2) + 0.05, (widthFt / 2) - 0.05].forEach((xOff) => {
+        const rail = new THREE.Mesh(handrailGeo, handrailMat.clone());
+        rail.position.set(xOff, (riseFt / 2) - 0.1, 0);
+        rail.rotation.x = Math.atan2(riseFt, runFt);
+        root.add(rail);
+        highlightMeshes.push(rail);
+    });
+
+    return finalizeGroupedFixtureEntry(scene, fixture, root, highlightMeshes, outlineMaterials);
+}
+
+function createSpiralStairFixtureEntry(scene, fixture) {
+    const root = buildFixtureRoot(fixture);
+    const treadMaterial = createMaterial("bench", fixture.materialVariant || "metal").clone();
+    const poleMaterial = createMaterial("hardware", "metal").clone();
+    const highlightMeshes = [];
+    const outlineMaterials = [];
+
+    const radius = Math.max(fixture.width, fixture.depth) / 2;
+    const riseFt = Math.max(fixture.height, 4);
+    const stepCount = Math.max(10, Math.round(riseFt / 0.65));
+    const riseEach = riseFt / stepCount;
+    const totalSweep = Math.PI * 1.5; // 270°
+
+    for (let i = 0; i < stepCount; i += 1) {
+        const angle = (i / stepCount) * totalSweep;
+        const tread = new THREE.Mesh(
+            new THREE.CylinderGeometry(radius, radius, 0.08, 16, 1, false, 0, Math.PI / 8),
+            treadMaterial.clone()
+        );
+        tread.position.y = -(riseFt / 2) + (i * riseEach);
+        tread.rotation.y = angle;
+        root.add(tread);
+        highlightMeshes.push(tread);
+    }
+
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, riseFt, 16), poleMaterial);
+    root.add(pole);
+    highlightMeshes.push(pole);
 
     return finalizeGroupedFixtureEntry(scene, fixture, root, highlightMeshes, outlineMaterials);
 }
@@ -5725,6 +5955,12 @@ function createFixtureEntry(scene, fixture, cabinetConfig = null) {
         entry = createShelfFixtureEntry(scene, fixture, styleVariant);
     } else if (normalizedKind === "bench") {
         entry = createBenchFixtureEntry(scene, fixture);
+    } else if (normalizedKind === "stairStraight" || normalizedKind === "stairLanding") {
+        entry = createStairFixtureEntry(scene, fixture, "straight");
+    } else if (normalizedKind === "stairStraightOpen") {
+        entry = createStairFixtureEntry(scene, fixture, "open");
+    } else if (normalizedKind === "stairSpiral") {
+        entry = createSpiralStairFixtureEntry(scene, fixture);
     } else if (normalizedKind === "sofa") {
         entry = createSofaFixtureEntry(scene, fixture, styleVariant);
     } else if (normalizedKind === "bed") {
@@ -6016,7 +6252,7 @@ function applyPlacementAssistGuides(scene, guideObjectsRef, placementAssist) {
     guideObjectsRef.current = guideObjects;
 }
 
-function PlannerRoomScene3D({ className = "", plan, orbit, photoGuidance = null, placementOverrides = null, additionalPlacementFixtures = null, hiddenFixtureIds = null, placementAssist = null, placementModeEnabled = false, selectedFixtureId = null, onSelectFixture = null, onUpdateFixtureOverride = null, onSnapshotChange = null, onMultiViewSnapshotsChange = null, visualMode = "presentation", surfaceOverrides = null, onWallClick = null, onGizmoScreenPos = null, wallFinish = "paint", interiorView = false }) {
+function PlannerRoomScene3D({ className = "", plan, orbit, photoGuidance = null, placementOverrides = null, additionalPlacementFixtures = null, hiddenFixtureIds = null, placementAssist = null, placementModeEnabled = false, selectedFixtureId = null, onSelectFixture = null, onUpdateFixtureOverride = null, onSnapshotChange = null, onMultiViewSnapshotsChange = null, visualMode = "presentation", surfaceOverrides = null, onWallClick = null, onGizmoScreenPos = null, wallFinish = "paint", interiorView = false, basementWindowMode = false, basementWindowIds = null }) {
     const mountRef = useRef(null);
     const rendererRef = useRef(null);
     const cameraRef = useRef(null);
@@ -7137,7 +7373,9 @@ function PlannerRoomScene3D({ className = "", plan, orbit, photoGuidance = null,
 
         const layout = buildLayout(plan, photoGuidance, {
             overrides: placementOverrides || {},
-            additionalFixtures: additionalPlacementFixtures || []
+            additionalFixtures: additionalPlacementFixtures || [],
+            basementWindowMode,
+            basementWindowIds
         });
         const visualModeConfig = getPlannerVisualModeConfig(visualMode);
         const shellStyle = {
@@ -7334,19 +7572,70 @@ function PlannerRoomScene3D({ className = "", plan, orbit, photoGuidance = null,
         });
 
         layout.wallOpenings.forEach((opening) => {
-            const wall = layout.walls[opening.wallIndex];
+            const wall = opening.isInterior
+                ? (Array.isArray(layout.interiorWalls) ? layout.interiorWalls[opening.interiorWallIndex] : null)
+                : layout.walls[opening.wallIndex];
 
             if (!wall) {
                 return;
             }
 
             const openingGroup = createArchitecturalOpening(scene, wall, opening, shellStyle, visualModeConfig);
-            const wallEntry = envelopeObjectsRef.current.walls.find((entry) => entry.wall.index === opening.wallIndex);
-
-            if (wallEntry && openingGroup) {
-                wallEntry.openingEntries.push(buildEnvelopeEntry(openingGroup));
+            if (!opening.isInterior) {
+                const wallEntry = envelopeObjectsRef.current.walls.find((entry) => entry.wall.index === opening.wallIndex);
+                if (wallEntry && openingGroup) {
+                    wallEntry.openingEntries.push(buildEnvelopeEntry(openingGroup));
+                }
             }
         });
+
+        /* ─── Interior partition walls ───────────────────────────────
+         * Extrude every wall the user drew inside the room footprint
+         * (detected in buildPlannerSceneLayout) as its own slim box so
+         * multi-room plans show their separations in 3D. They share the
+         * same height + thickness as perimeter walls, get the same
+         * drywall finish when wallFinish==="drywall", and are tagged
+         * `isInteriorWallMesh` for downstream picking. */
+        if (Array.isArray(layout.interiorWalls) && layout.interiorWalls.length > 0) {
+            layout.interiorWalls.forEach((wall) => {
+                const geometry = new THREE.BoxGeometry(wall.length, layout.heightFeet, shellStyle.wallThickness);
+                const mesh = setMeshShadow(new THREE.Mesh(geometry, createMaterial("wall")), { castShadow: true, receiveShadow: true });
+
+                if (wallFinish === "drywall") {
+                    const drywallTex = getDrywallTexture();
+                    if (drywallTex && mesh.material) {
+                        const localTex = drywallTex.clone();
+                        localTex.needsUpdate = true;
+                        const tileFeet = 8;
+                        localTex.repeat.set(Math.max(0.5, wall.length / tileFeet), Math.max(0.5, layout.heightFeet / tileFeet));
+                        mesh.material.map = localTex;
+                        mesh.material.color = new THREE.Color(0xffffff);
+                        mesh.material.roughness = 0.96;
+                        mesh.material.clearcoat = 0;
+                        mesh.material.metalness = 0;
+                        mesh.material.needsUpdate = true;
+                    }
+                }
+
+                mesh.position.set((wall.start.x + wall.end.x) / 2, layout.heightFeet / 2, (wall.start.z + wall.end.z) / 2);
+                mesh.rotation.y = -wall.angle;
+                mesh.userData.isInteriorWallMesh = true;
+                mesh.userData.wallIndex = wall.index;
+                scene.add(mesh);
+
+                addEdges(scene, geometry, visualModeConfig.wallEdgeColor, mesh.position, mesh.rotation.y, 0.14 * visualModeConfig.edgeOpacityMultiplier);
+
+                envelopeObjectsRef.current.walls.push({
+                    wall,
+                    mesh,
+                    meshEntry: buildEnvelopeEntry(mesh),
+                    edgeEntry: null,
+                    baseboardEntry: null,
+                    openingEntries: [],
+                    interior: true
+                });
+            });
+        }
 
         const hiddenSet = hiddenFixtureIds instanceof Set && hiddenFixtureIds.size > 0 ? hiddenFixtureIds : null;
         const cabinetConfig = {
@@ -7847,7 +8136,7 @@ function PlannerRoomScene3D({ className = "", plan, orbit, photoGuidance = null,
             envelopeObjectsRef.current = { ceiling: null, walls: [] };
             mountNode.innerHTML = "";
         };
-    }, [plan, photoGuidance, additionalPlacementFixtures, hiddenFixtureIds, visualMode, overrideGeometryKey, wallFinish, interiorView]);
+    }, [plan, photoGuidance, additionalPlacementFixtures, hiddenFixtureIds, visualMode, overrideGeometryKey, wallFinish, interiorView, basementWindowMode, basementWindowIds]);
 
     useEffect(() => {
         const fixtureEntries = fixtureMeshesRef.current;

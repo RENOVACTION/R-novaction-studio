@@ -47102,3 +47102,403 @@ button.app-top-ribbon-project,
 
 .bom-disclaimer { font-style:italic; opacity:.55; font-size:11px; margin-top:6px; }
 
+
+/* === Metre (BOM) panel - maximize button + popup modal === */
+.bom-panel-head {
+    display:flex; align-items:flex-start; justify-content:space-between; gap:10px;
+}
+.bom-maximize-btn {
+    display:inline-flex; align-items:center; gap:6px;
+    padding:6px 10px;
+    background:linear-gradient(135deg, rgba(201,179,122,0.18), rgba(201,179,122,0.06));
+    border:1px solid rgba(201,179,122,0.45);
+    color:#f3ebd4;
+    border-radius:8px;
+    font-size:11.5px; font-weight:600; letter-spacing:.2px;
+    cursor:pointer;
+    transition:background .15s, border-color .15s, transform .1s;
+}
+.bom-maximize-btn:hover { background:rgba(201,179,122,0.28); border-color:rgba(201,179,122,0.70); }
+.bom-maximize-btn:active { transform:scale(0.97); }
+
+/* Overlay */
+.bom-modal-overlay {
+    position:fixed; inset:0;
+    z-index:9000;
+    background:rgba(6,9,15,0.78);
+    backdrop-filter:blur(6px);
+    -webkit-backdrop-filter:blur(6px);
+    display:flex; align-items:center; justify-content:center;
+    padding:24px;
+    animation:bomModalFade .18s ease-out;
+}
+@keyframes bomModalFade { from { opacity:0; } to { opacity:1; } }
+
+.bom-modal-shell {
+    width:min(1180px, 96vw);
+    height:min(900px, 92vh);
+    background:linear-gradient(160deg, rgba(20,24,32,0.98), rgba(12,16,22,0.99));
+    border:1px solid rgba(201,179,122,0.35);
+    border-radius:18px;
+    box-shadow:0 30px 80px -20px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.04) inset;
+    display:flex; flex-direction:column;
+    overflow:hidden;
+    color:#f0f3f9;
+}
+
+.bom-modal-head {
+    display:flex; align-items:center; justify-content:space-between;
+    gap:16px;
+    padding:16px 22px;
+    border-bottom:1px solid rgba(255,255,255,0.08);
+    background:linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0));
+    flex-shrink:0;
+}
+.bom-modal-title { display:flex; flex-direction:column; gap:2px; }
+.bom-modal-title .panel-eyebrow { margin:0; font-size:10.5px; letter-spacing:.18em; text-transform:uppercase; opacity:.6; }
+.bom-modal-title strong { font-size:18px; font-weight:600; color:#f3ebd4; }
+
+.bom-modal-actions {
+    display:flex; align-items:center; gap:10px;
+    flex-wrap:wrap;
+}
+.bom-modal-segment {
+    display:inline-flex;
+    background:rgba(255,255,255,0.04);
+    border:1px solid rgba(255,255,255,0.12);
+    border-radius:8px;
+    padding:2px;
+    gap:2px;
+}
+.bom-seg-btn {
+    padding:5px 11px;
+    background:transparent;
+    border:0;
+    color:#cfd5e1;
+    border-radius:6px;
+    font-size:11.5px; font-weight:600;
+    cursor:pointer;
+    transition:background .15s, color .15s;
+}
+.bom-seg-btn:hover { color:#f3ebd4; }
+.bom-seg-btn.is-active {
+    background:linear-gradient(135deg, rgba(201,179,122,0.30), rgba(201,179,122,0.12));
+    color:#f3ebd4;
+    box-shadow:0 1px 0 rgba(255,255,255,0.06) inset;
+}
+.bom-modal-check {
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:11.5px; font-weight:500;
+    color:#cfd5e1;
+    cursor:pointer;
+    user-select:none;
+}
+.bom-modal-check input { accent-color:#c9b37a; width:14px; height:14px; }
+.bom-modal-btn {
+    padding:6px 12px;
+    background:rgba(91,141,239,0.18);
+    border:1px solid rgba(91,141,239,0.45);
+    color:#e8edf5;
+    border-radius:8px;
+    font-size:11.5px; font-weight:600;
+    cursor:pointer;
+    transition:background .15s, border-color .15s;
+}
+.bom-modal-btn:hover { background:rgba(91,141,239,0.30); border-color:rgba(91,141,239,0.70); }
+.bom-modal-close {
+    width:34px; height:34px;
+    background:rgba(255,255,255,0.06);
+    border:1px solid rgba(255,255,255,0.14);
+    color:#f0f3f9;
+    border-radius:50%;
+    font-size:22px; line-height:1;
+    cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center;
+    transition:background .15s, border-color .15s, transform .1s;
+}
+.bom-modal-close:hover { background:rgba(244,67,54,0.25); border-color:rgba(244,67,54,0.55); }
+.bom-modal-close:active { transform:scale(0.95); }
+
+/* Body */
+.bom-modal-body {
+    flex:1;
+    overflow:auto;
+    padding:18px 22px 22px;
+    display:flex; flex-direction:column;
+    gap:18px;
+}
+.bom-modal-section {
+    background:linear-gradient(160deg, rgba(255,255,255,0.025), rgba(255,255,255,0));
+    border:1px solid rgba(255,255,255,0.07);
+    border-radius:14px;
+    padding:14px 16px;
+    display:flex; flex-direction:column; gap:12px;
+}
+.bom-modal-section-head {
+    display:flex; align-items:center; justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+}
+.bom-modal-section-head h3 {
+    margin:0;
+    font-size:13.5px; font-weight:600;
+    color:#f3ebd4;
+    letter-spacing:.4px;
+    text-transform:uppercase;
+}
+
+/* In modal: room cards spread out in a grid for wider screens */
+.bom-modal-section .bom-rooms-list[data-bom-compact="0"] {
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(320px, 1fr));
+    gap:12px;
+}
+.bom-modal-section .bom-rooms-list[data-bom-compact="0"] .bom-room-metrics {
+    display:grid;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap:6px;
+}
+
+/* Materials in modal: flat list shows full table; categories use existing styles */
+.bom-materials-flat .bom-category-table { width:100%; }
+
+/* Responsive: stack actions on narrow screens */
+@media (max-width: 900px) {
+    .bom-modal-head { flex-direction:column; align-items:flex-start; }
+    .bom-modal-actions { width:100%; }
+    .bom-modal-shell { height:96vh; width:96vw; }
+}
+
+/* === BOM panel — inline overflow fixes + prominent maximize banner === */
+.bom-panel-head { align-items:center; }
+.bom-panel-head-title { min-width:0; flex:1; }
+.bom-panel-head-title strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* Full-width prominent CTA replacing the small Expand button in inline view */
+.bom-maximize-banner {
+    display:flex; align-items:center; gap:12px;
+    width:100%;
+    padding:12px 14px;
+    background:linear-gradient(135deg, rgba(201,179,122,0.28), rgba(201,179,122,0.10));
+    border:1px solid rgba(201,179,122,0.55);
+    color:#f6ecd1;
+    border-radius:12px;
+    cursor:pointer;
+    text-align:left;
+    transition:background .15s, border-color .15s, transform .1s, box-shadow .15s;
+    box-shadow:0 4px 14px rgba(201,179,122,0.10);
+}
+.bom-maximize-banner:hover {
+    background:linear-gradient(135deg, rgba(201,179,122,0.40), rgba(201,179,122,0.16));
+    border-color:rgba(201,179,122,0.85);
+    box-shadow:0 6px 18px rgba(201,179,122,0.20);
+}
+.bom-maximize-banner:active { transform:scale(0.985); }
+.bom-maximize-banner-icon {
+    flex:0 0 auto;
+    display:inline-flex; align-items:center; justify-content:center;
+    width:32px; height:32px;
+    background:rgba(201,179,122,0.22);
+    border:1px solid rgba(201,179,122,0.55);
+    border-radius:8px;
+    font-size:16px;
+}
+.bom-maximize-banner-text {
+    flex:1 1 auto;
+    min-width:0;
+    display:flex; flex-direction:column; gap:2px;
+    overflow:hidden;
+}
+.bom-maximize-banner-text strong {
+    font-size:13.5px; font-weight:700; letter-spacing:.2px;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.bom-maximize-banner-text small {
+    font-size:11px; opacity:.78; font-weight:500;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.bom-maximize-banner-arrow {
+    flex:0 0 auto;
+    font-size:22px; line-height:1;
+    color:#c9b37a;
+    transition:transform .15s;
+}
+.bom-maximize-banner:hover .bom-maximize-banner-arrow { transform:translateX(3px); }
+
+/* Inline category accordion — keep name from clipping the count badge */
+.bom-category-head { gap:10px; min-width:0; }
+.bom-category-name {
+    flex:1 1 auto;
+    min-width:0;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    text-align:left;
+}
+.bom-category-count { flex-shrink:0; }
+
+/* Room cards inline — let metric chips wrap instead of overflow */
+.bom-room-card { min-width:0; }
+.bom-room-metrics { flex-wrap:wrap; }
+.bom-room-metric-chip { min-width:0; }
+.bom-room-metric-chip strong { overflow:hidden; text-overflow:ellipsis; }
+.bom-rooms-toolbar { flex-wrap:wrap; row-gap:8px; }
+/* BOM — sélecteur Fini de plancher (sous le sélecteur de type de pièce) */
+.bom-room-floor-finish { margin-top: 6px; }
+
+.bom-pack-detail { color: #6b7280; font-weight: 400; font-size: 0.85em; margin-left: 4px; }
+
+/* === Pastilles « Type de pièce » dans le plan 2D ===
+   Surcouche absolue alignée sur le canvas 800x600 (le canvas-stage est
+   en width: fit-content, donc inset:0 colle pile dessus). Les pastilles
+   sont positionnées en pourcentages pour rester alignées si le canvas
+   est réduit en responsive. */
+.planner-room-kind-overlay-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+}
+.planner-room-kind-chip-wrap {
+    position: absolute;
+    transform: translate(-50%, 0);
+    pointer-events: auto;
+}
+.planner-room-kind-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(15, 23, 42, 0.35);
+    background: rgba(248, 250, 252, 0.96);
+    color: rgba(15, 23, 42, 0.85);
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+    transition: background 120ms ease, transform 120ms ease, box-shadow 120ms ease;
+    white-space: nowrap;
+    max-width: 140px;
+}
+.planner-room-kind-chip:hover {
+    background: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.22);
+}
+.planner-room-kind-chip.is-set {
+    background: rgba(56, 132, 199, 0.96);
+    color: #fff;
+    border-color: rgba(15, 23, 42, 0.4);
+}
+.planner-room-kind-chip-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 110px;
+}
+.planner-room-kind-chip-caret {
+    font-size: 8px;
+    opacity: 0.85;
+}
+.planner-room-kind-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    min-width: 160px;
+    max-height: 280px;
+    overflow-y: auto;
+    background: rgba(255, 255, 255, 0.99);
+    border: 1px solid rgba(15, 23, 42, 0.18);
+    border-radius: 10px;
+    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.22);
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+.planner-room-kind-menu button {
+    text-align: left;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: rgba(15, 23, 42, 0.85);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+}
+.planner-room-kind-menu button:hover {
+    background: rgba(56, 132, 199, 0.12);
+}
+.planner-room-kind-menu button.is-active {
+    background: rgba(56, 132, 199, 0.96);
+    color: #fff;
+}
+
+/* === Planner floor-picker button (next to Plan 2D / Volume 3D toggle) === */
+.planner-floor-picker-wrap { position: relative; display: inline-flex; }
+.planner-floor-picker-button {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.18);
+    color: #e5edf6; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: background .15s, border-color .15s;
+}
+.planner-floor-picker-button:hover { background: rgba(56,132,199,0.18); border-color: rgba(56,132,199,0.55); }
+.planner-floor-picker-button.is-open { background: rgba(56,132,199,0.28); border-color: rgba(56,132,199,0.75); color: #ffffff; }
+.planner-floor-picker-caret { font-size: 10px; opacity: .75; }
+.planner-floor-picker-menu {
+    position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+    z-index: 30; min-width: 220px; max-height: 360px; overflow-y: auto;
+    background: #0f1a2c; border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 10px; box-shadow: 0 14px 38px rgba(0,0,0,0.5);
+    padding: 6px; display: flex; flex-direction: column; gap: 2px;
+}
+.planner-floor-picker-hint {
+    margin: 4px 8px 6px; font-size: 11px; color: rgba(229,237,246,0.7); font-weight: 500;
+}
+.planner-floor-picker-option {
+    text-align: left; padding: 7px 10px; border-radius: 6px;
+    background: transparent; border: 0; color: #e5edf6;
+    font-size: 12.5px; font-weight: 500; cursor: pointer;
+}
+.planner-floor-picker-option:hover { background: rgba(56,132,199,0.22); color: #ffffff; }
+.planner-floor-picker-option.is-auto { font-style: italic; opacity: .85; }
+
+/* === BOM chips inside the line-by-line estimate editor ===================
+   Affiche qty + unité + prix unitaire + catégorie copiés EXACTEMENT depuis
+   le métré du plan, en chips lisibles sous le label du poste. */
+.estimate-premium-bom-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+.estimate-premium-bom-chip {
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 999px;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+.estimate-premium-bom-chip-qty {
+    background: linear-gradient(135deg, rgba(200, 150, 12, 0.18), rgba(200, 150, 12, 0.08));
+    color: #6b4a05;
+    border: 1px solid rgba(200, 150, 12, 0.35);
+}
+.estimate-premium-bom-chip-price {
+    background: rgba(40, 90, 160, 0.10);
+    color: #1c4380;
+    border: 1px solid rgba(40, 90, 160, 0.25);
+}
+.estimate-premium-bom-chip-cat {
+    background: rgba(50, 110, 70, 0.10);
+    color: #1f5a36;
+    border: 1px solid rgba(50, 110, 70, 0.25);
+}

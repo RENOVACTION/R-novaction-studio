@@ -12,11 +12,11 @@ const headers = { apikey: KEY, Authorization: `Bearer ${KEY}` };
   // Find all Ryad projects
   const { data: projects } = await axios.get(`${URL}/${TBL_P}`, {
     headers,
-    params: { select: 'id,user_id,project_name,created_at,updated_at,latest_version_id' }
+    params: { select: 'id,user_id,project_name,created_at,updated_at' }
   });
   const ryadProjects = projects.filter(p => /ryad|riad/i.test((p.project_name || '') + ' ' + (p.user_id || '') + ' ' + (p.id || '')));
   console.log('=== Ryad projects ===');
-  ryadProjects.forEach(p => console.log(`  ${p.project_name} | id=${p.id} | user=${p.user_id} | updated=${p.updated_at} | latest=${p.latest_version_id}`));
+  ryadProjects.forEach(p => console.log(`  ${p.project_name} | id=${p.id} | user=${p.user_id} | updated=${p.updated_at}`));
 
   for (const proj of ryadProjects) {
     console.log(`\n=== Versions of ${proj.project_name} (${proj.id}) ===`);
@@ -38,16 +38,17 @@ const headers = { apikey: KEY, Authorization: `Bearer ${KEY}` };
       const symbols = Array.isArray(p?.plan?.plannerSymbols) ? p.plan.plannerSymbols.length : 0;
       const fixtures = Array.isArray(p?.plan?.additionalPlacementFixtures) ? p.plan.additionalPlacementFixtures.length : 0;
       const name = p?.projectName || m.project_name;
-      rows.push({ id: m.id, upd: m.updated_at, name, walls, symbols, fixtures, isLatest: m.id === proj.latest_version_id });
+      rows.push({ id: m.id, upd: m.updated_at, name, walls, symbols, fixtures, isLatest: false });
     }
+    // Latest = newest updated_at (first row since ordered desc)
+    if (rows[0]) rows[0].isLatest = true;
     rows.forEach(r => {
-      const marker = r.isLatest ? ' << LATEST' : '';
+      const marker = r.isLatest ? ' << LATEST (newest updated_at)' : '';
       console.log(`  ${r.upd} | ${r.id.slice(0, 30).padEnd(30)} | name="${(r.name || '').slice(0, 25)}" walls=${String(r.walls).padStart(3)} sym=${String(r.symbols).padStart(3)} fix=${String(r.fixtures).padStart(3)}${marker}`);
     });
 
     // Best candidate
     const best = [...rows].sort((a, b) => (b.walls + b.symbols * 2 + b.fixtures) - (a.walls + a.symbols * 2 + a.fixtures))[0];
-    console.log(`\nRichest version: ${best?.id} | walls=${best?.walls} symbols=${best?.symbols} fixtures=${best?.fixtures}`);
-    console.log(`Currently latest: ${proj.latest_version_id}`);
+    console.log(`\nRichest version: ${best?.id} | walls=${best?.walls} symbols=${best?.symbols} fixtures=${best?.fixtures} | updated=${best?.upd}`);
   }
 })().catch(e => { console.error(e.response?.data || e); process.exit(1); });

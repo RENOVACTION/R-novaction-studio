@@ -176,6 +176,75 @@ function normalizeBomRoomSelections(rawSelections) {
     return out;
 }
 
+/* Overrides personnalisés sur les lignes du métré (BOM).
+ * Clé = `${category}::${name}::${unit}` (l'item ORIGINAL avant override).
+ * Valeur = { include?: boolean, displayName?: string, quantityOverride?: number, unitOverride?: string }.
+ * Aucune valeur n'est obligatoire : un objet vide signifie « rien à changer ».
+ */
+function normalizeBomItemOverrides(rawMap) {
+    if (!rawMap || typeof rawMap !== "object") return {};
+    const out = {};
+    Object.keys(rawMap).forEach((key) => {
+        if (typeof key !== "string" || !key.includes("::")) return;
+        const raw = rawMap[key];
+        if (!raw || typeof raw !== "object") return;
+        const entry = {};
+        if (raw.include === false) entry.include = false;
+        if (typeof raw.displayName === "string" && raw.displayName.trim().length > 0) {
+            entry.displayName = raw.displayName.trim().slice(0, 200);
+        }
+        if (Number.isFinite(raw.quantityOverride) && raw.quantityOverride >= 0) {
+            entry.quantityOverride = Math.round(raw.quantityOverride * 100) / 100;
+        }
+        if (typeof raw.unitOverride === "string" && raw.unitOverride.trim().length > 0) {
+            entry.unitOverride = raw.unitOverride.trim().slice(0, 32);
+        }
+        if (Object.keys(entry).length > 0) {
+            out[key] = entry;
+        }
+    });
+    return out;
+}
+
+function normalizeBomCustomItems(rawList) {
+    if (!Array.isArray(rawList)) return [];
+    const out = [];
+    rawList.forEach((raw) => {
+        if (!raw || typeof raw !== "object") return;
+        const category = typeof raw.category === "string" ? raw.category.trim().slice(0, 60) : "";
+        const name = typeof raw.name === "string" ? raw.name.trim().slice(0, 200) : "";
+        const unit = typeof raw.unit === "string" ? raw.unit.trim().slice(0, 32) : "u";
+        const qty = Number(raw.quantity);
+        if (!category || !name) return;
+        if (!Number.isFinite(qty) || qty < 0) return;
+        out.push({
+            id: typeof raw.id === "string" && raw.id.trim().length > 0
+                ? raw.id.trim().slice(0, 64)
+                : `custom-${Date.now()}-${out.length}-${Math.random().toString(36).slice(2, 7)}`,
+            category,
+            name,
+            unit,
+            quantity: Math.round(qty * 100) / 100
+        });
+    });
+    return out;
+}
+
+const ALLOWED_FLOOR_FINISH_IDS = new Set(["auto", "laminate", "vinyl", "hardwood", "tile", "concrete"]);
+function normalizeRoomFloorFinishes(rawMap) {
+    if (!rawMap || typeof rawMap !== "object") return {};
+    const out = {};
+    Object.keys(rawMap).forEach((key) => {
+        const numericKey = Number(key);
+        if (!Number.isFinite(numericKey) || numericKey < 1) return;
+        const value = rawMap[key];
+        if (typeof value === "string" && ALLOWED_FLOOR_FINISH_IDS.has(value) && value !== "auto") {
+            out[String(numericKey)] = value;
+        }
+    });
+    return out;
+}
+
 export function parseRoomDimensionsInput(rawValue) {
     if (typeof rawValue !== "string") {
         return null;
@@ -389,6 +458,13 @@ function normalizeSegment(segment = {}, fallbackType = "wall") {
     if ((segment.type || fallbackType) === "door") {
         normalizedSegment.hingeSide = segment.hingeSide === "right" ? "right" : "left";
         normalizedSegment.swingDirection = segment.swingDirection === "outward" ? "outward" : "inward";
+        /* doorStyle = type de vantail :
+         *   - "swing"   : porte battante classique sur charnière (défaut)
+         *   - "bifold"  : porte accordéon / pliante (garde-robes)
+         *   - "sliding" : porte coulissante sur rail apparent
+         *   - "pocket"  : porte coulissante dans la cloison */
+        const allowedStyles = new Set(["swing", "bifold", "sliding", "pocket"]);
+        normalizedSegment.doorStyle = allowedStyles.has(segment.doorStyle) ? segment.doorStyle : "swing";
     };
 
     return normalizedSegment;
@@ -1740,6 +1816,78 @@ function sumTaggedLengths(segments, elementSemantics, type, roleId, pixelsPerFoo
     }, 0);
 }
 
+/* Point-in-polygon ray cast (returns true if (x,y) lies inside the
+   polygon described by an array of {x,y} vertices). Used to map a
+   window's interior side back to a room face. */
+function pointInPolygonLocal(x, y, polygon) {
+    let inside = false;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i, i += 1) {
+        const xi = polygon[i].x, yi = polygon[i].y;
+        const xj = polygon[j].x, yj = polygon[j].y;
+        const intersect = ((yi > y) !== (yj > y))
+            && (x < ((xj - xi) * (y - yi)) / ((yj - yi) || 1e-9) + xi);
+        if (intersect) inside = !inside;
+    }
+    return inside;
+}
+
+/* Renvoie un Set des `window.id` qui appartiennent à une pièce dont le
+ * `kindId` est "basement", en utilisant les faces du plancher pour
+ * d\u00e9terminer la pi\u00e8ce de chaque fen\u00eatre. Une fen\u00eatre est associ\u00e9e \u00e0
+ * la face qui contient un point l\u00e9g\u00e8rement d\u00e9cal\u00e9 vers l'int\u00e9rieur
+ * depuis son milieu (la fen\u00eatre est sur le mur, donc on s'\u00e9carte de
+ * quelques pixels perpendiculairement au segment).
+ *
+ * @param {object} plan         Plan normalis\u00e9 (contient `windows`, `roomKinds`).
+ * @param {Array}  faces        R\u00e9sultat de `getRoomFloorFaces(plan)`.
+ * @param {Array}  roomEntries  R\u00e9sultat de `computeRoomNumbering(...)`.
+ * @returns {Set<number>}       IDs des fen\u00eatres en pi\u00e8ce de type sous-sol.
+ */
+export function computeBasementWindowIds(plan = {}, faces = [], roomEntries = []) {
+    const result = new Set();
+    const windows = Array.isArray(plan?.windows) ? plan.windows : [];
+    const roomKinds = plan?.roomKinds || {};
+    if (!windows.length || !Array.isArray(faces) || !faces.length) return result;
+    // Map faceIndex → roomNumber via roomEntries
+    const faceToRoom = new Array(faces.length).fill(null);
+    for (let i = 0; i < faces.length; i += 1) {
+        const entry = roomEntries?.[i];
+        if (entry && Number.isFinite(entry.displayNumber)) {
+            faceToRoom[i] = entry.displayNumber;
+        }
+    }
+    const EPS = 4; // pixels — décalage perpendiculaire pour sortir du mur
+    windows.forEach((win) => {
+        const id = Number(win?.id);
+        if (!id) return;
+        const x1 = Number(win.x1), y1 = Number(win.y1);
+        const x2 = Number(win.x2), y2 = Number(win.y2);
+        const mx = (x1 + x2) / 2;
+        const my = (y1 + y2) / 2;
+        const dx = x2 - x1, dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 1e-3) return;
+        const nx = -dy / len, ny = dx / len;
+        const probes = [
+            { x: mx + nx * EPS, y: my + ny * EPS },
+            { x: mx - nx * EPS, y: my - ny * EPS }
+        ];
+        for (let p = 0; p < probes.length; p += 1) {
+            for (let f = 0; f < faces.length; f += 1) {
+                if (pointInPolygonLocal(probes[p].x, probes[p].y, faces[f])) {
+                    const roomNumber = faceToRoom[f];
+                    if (roomNumber != null && roomKinds[roomNumber] === "basement") {
+                        result.add(id);
+                        return; // déjà classé sous-sol, inutile de continuer
+                    }
+                    break; // face trouvée pour cette sonde, passe à la suivante
+                }
+            }
+        }
+    });
+    return result;
+}
+
 export function normalizePlanState(plan = {}) {
     const normalizedPlan = {
         scale: normalizeScale(plan.scale),
@@ -1771,16 +1919,52 @@ export function normalizePlanState(plan = {}) {
         // even though the canvas visibly showed them. We now accept both
         // string and finite-number ids and coerce them to a string here so
         // downstream code (filters, selection, draw) keeps using strings.
-        plannerSymbols: Array.isArray(plan.plannerSymbols)
-            ? plan.plannerSymbols
-                .filter((sym) => sym && typeof sym === "object" && (typeof sym.id === "string" || Number.isFinite(sym.id)))
-                .map((sym) => (typeof sym.id === "string" ? sym : { ...sym, id: String(sym.id) }))
-            : [],
+        plannerSymbols: (() => {
+            const raw = Array.isArray(plan.plannerSymbols)
+                ? plan.plannerSymbols
+                    .filter((sym) => sym && typeof sym === "object" && (typeof sym.id === "string" || Number.isFinite(sym.id)))
+                    .map((sym) => (typeof sym.id === "string" ? sym : { ...sym, id: String(sym.id) }))
+                : [];
+            // De-duplicate ids. Historically the symbol id counter
+            // (RoomEditor `nextIdRef`) was re-aligned to segments only on
+            // reload, so newly-placed symbols could mint `sym-N` values
+            // already used by previously-saved symbols. Two (or more) entries
+            // would then share the same id, which made `selectedItem.item.id`
+            // light up multiple badges at once when the user clicked one.
+            // We rewrite collisions to `sym-${max+1+k}` so every entry is
+            // guaranteed unique downstream.
+            const seen = new Set();
+            let maxNum = 0;
+            raw.forEach((sym) => {
+                const m = typeof sym.id === "string" ? sym.id.match(/(\d+)\s*$/) : null;
+                if (m) maxNum = Math.max(maxNum, Number(m[1]) || 0);
+            });
+            return raw.map((sym) => {
+                if (!seen.has(sym.id)) {
+                    seen.add(sym.id);
+                    return sym;
+                }
+                maxNum += 1;
+                const newId = `sym-${maxNum}`;
+                seen.add(newId);
+                return { ...sym, id: newId };
+            });
+        })(),
         /* Métré (BOM) — fondations pour la liste de matériaux
            automatique. Voir docs/bom-feature.md. */
         roomKinds: normalizeRoomKinds(plan.roomKinds),
         wallExteriorOverrides: normalizeWallExteriorOverrides(plan.wallExteriorOverrides),
-        bomExcludedRooms: normalizeBomRoomSelections(plan.bomExcludedRooms)
+        bomExcludedRooms: normalizeBomRoomSelections(plan.bomExcludedRooms),
+        /* Option par pièce sous-sol : refaire la dalle de béton
+           existante (démo + reconstruction avec isolation sous dalle +
+           treillis + béton coulé) avant la pose du sous-plancher. */
+        basementSlabRedo: normalizeBomRoomSelections(plan.basementSlabRedo),
+        /* Étage actif du plan (sous-sol / 1er / 2e / sous-toit).
+           Drive l'isolation plafond + charpente et l'icone du picker. */
+        plannerFloorLevel: typeof plan.plannerFloorLevel === "string" ? plan.plannerFloorLevel : "",
+        roomFloorFinishes: normalizeRoomFloorFinishes(plan.roomFloorFinishes),
+        bomItemOverrides: normalizeBomItemOverrides(plan.bomItemOverrides),
+        bomCustomItems: normalizeBomCustomItems(plan.bomCustomItems)
     };
 
     return {
