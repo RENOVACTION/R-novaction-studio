@@ -14,6 +14,7 @@ import {
     isPlannerStarterDemoPreset
 } from "./plannerDemoPresets.js";
 import { patchPdfTextWithSanitizer, sanitizePdfText } from "./pdf/pdfTextSanitizer.js";
+import { fmtNum, fmtInt } from "./pdf/pdfFormatters.js";
 import {
     buildPlannerFixturePack,
     buildPlannerLayoutRecommendations,
@@ -6875,14 +6876,6 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
                             // Conservé pour les appels via splitTextToSize / getTextWidth
                             // qui ne passent pas par le pdf.text monkey-patché.
                             const sanitizePdf = sanitizePdfText;
-                            const fmtNum = (v) => {
-                                if (!Number.isFinite(v)) return "-";
-                                return Math.round(v * 10) / 10;
-                            };
-                            const fmtInt = (v) => {
-                                if (!Number.isFinite(v)) return "-";
-                                return Math.round(v);
-                            };
 
                             newPage(bomLang === "en" ? "Surfaces & materials" : "Métré — Surfaces & matériaux");
 
