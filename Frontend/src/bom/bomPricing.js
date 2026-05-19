@@ -48,6 +48,7 @@ export const BOM_PRICE_BOOK = {
     "Joints de contrôle + cordon scellement":  { low: 6, high: 12 },        // u
     "Membrane de cure béton (3,78 L)":         { low: 28, high: 42 },       // boîte
     "Truelle / taloche + cordeau (kit)":       { low: 65, high: 110 },      // kit
+    "Pompe à béton (service forfait)":         { low: 600, high: 900 },     // forfait
     // ── Murs & Gypse / Plafond ─────────────────────────────────
     "Gypse régulier ½″ (4x8)":                 { low: 0.45, high: 0.70 },   // pi²
     "Gypse hydrofuge vert ½″ (4x8)":           { low: 0.65, high: 0.95 },   // pi²
@@ -207,7 +208,18 @@ export const LABOR_PRODUCTIVITY = {
      * granulaire + pose treillis + coulée + règle + truellage +
      * joints de contrôle + cure. Pas de chevauchement avec les
      * buckets demolitionPerSqFt (gypse/plancher fini) ni
-     * flooringPerSqFt (revêtement final). */
-    slabDemoPerSqFt:     { low: 0.15, high: 0.30 },  // h/pi² démo dalle 4″
-    slabRebuildPerSqFt:  { low: 0.20, high: 0.35 }   // h/pi² coulée + finition
+     * flooringPerSqFt (revêtement final).
+     *
+     * Calibration QC 2026 (mai) : pour une dalle 4″ de 1 400 pi²
+     * faite par une équipe de 3 hommes, démolition typique = 1,5
+     * jour × 3 × 8 h ≈ 36 h → 0,025 h/pi² (bas) ; reconstruction
+     * (granulaire + poly + treillis + coulée + finition + joints +
+     * cure) ≈ 2-2,5 jours × 3 × 8 h ≈ 48-60 h → 0,035 h/pi² (bas).
+     * Les bornes hautes couvrent dalle plus épaisse, accès difficile,
+     * sciage de joints supplémentaires, attente entre coulées. Combiné
+     * avec le taux concrete 65-95 $/h, donne ~5-7 $/pi² de main
+     * d'œuvre, conforme à la part labor d'un forfait clé en main
+     * 13-17 $/pi² (le reste = matériaux + équipement + disposal). */
+    slabDemoPerSqFt:     { low: 0.025, high: 0.05 },  // h/pi² démo dalle 4″
+    slabRebuildPerSqFt:  { low: 0.035, high: 0.065 }  // h/pi² coulée + finition
 };

@@ -322,7 +322,12 @@ export const BOM_KITS = [
             // 6. Accessoires de coulée
             { cat: "Plancher", name: "Joints de contrôle + cordon scellement", unit: "u",    qtyFrom: "perimeterFt", ratio: 1 / 20 },
             { cat: "Plancher", name: "Membrane de cure béton (3,78 L)",        unit: "boîte", qtyFrom: "floorSf",   ratio: 1 / 350 },
-            { cat: "Plancher", name: "Truelle / taloche + cordeau (kit)",      unit: "kit",  qtyFrom: "floorSf",    ratio: 1 / 500 }
+            { cat: "Plancher", name: "Truelle / taloche + cordeau (kit)",      unit: "kit",  qtyFrom: "floorSf",    ratio: 1 / 500 },
+            // 7. Service pompe à béton — requis dès qu'on coule plusieurs
+            // verges dans un sous-sol (accès limité, hauteur). Forfait
+            // unique pour une dalle typique (≤2 500 pi²), une 2e pompe
+            // se déclenche au-delà via l'arrondi discret (ceil).
+            { cat: "Plancher", name: "Pompe à béton (service forfait)",        unit: "forfait", qtyFrom: "floorSf", ratio: 1 / 2500, waste: 1.0 }
         ]
     },
 
