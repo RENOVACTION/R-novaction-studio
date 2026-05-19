@@ -280,7 +280,40 @@ function buildLaborItemsFromBom(plan, bomResult, lang) {
             `${parts.join(" + ")} • ${Math.round(hLow)}-${Math.round(hHigh)} h`
         );
     }
-
+    /* ─── Dalle de béton sous-sol (refaire) ───────────
+     * Trigger : présence des matériaux signature du kit
+     * floor-basement-slab-redo-* (treillis 6×6 OU béton 30 MPa).
+     * Surface = quantité commande du treillis (pi², déjà incluse waste
+     * 1.10) ramenée à la surface réelle. Si pas de treillis (cas
+     * limite), on retombe sur la qty du béton convertie via le ratio
+     * 0.66 sac/pi². Aucun chevauchement avec demolitionPerSqFt ni
+     * flooringPerSqFt : ces buckets ne touchent QUE le strip-out gypse
+     * et la pose du revêtement final au-dessus. */
+    const slabMeshQty = sumQty((m) => /Treillis métallique 6×6/i.test(m.name) && m.unit === "pi²");
+    const slabConcreteQty = sumQty((m) => /Béton préparé 30 MPa/i.test(m.name) && m.unit === "sac");
+    // Surface réelle de dalle (avant waste) — priorité treillis (waste 1.10),
+    // sinon béton (0.66 sac/pi² × waste 1.05).
+    let slabSf = 0;
+    if (slabMeshQty > 0) slabSf = slabMeshQty / 1.10;
+    else if (slabConcreteQty > 0) slabSf = slabConcreteQty / 0.66 / 1.05;
+    if (slabSf > 0) {
+        // 1) Démolition de la dalle existante (sciage + jackhammer + sortie)
+        const dLow = slabSf * LABOR_PRODUCTIVITY.slabDemoPerSqFt.low;
+        const dHigh = slabSf * LABOR_PRODUCTIVITY.slabDemoPerSqFt.high;
+        pushLabor("slab-demo", "concrete", dLow, dHigh,
+            "Démolition dalle béton (main d'oeuvre)",
+            "Concrete slab demolition labor",
+            `${Math.round(slabSf)} pi² dalle démolie • ${Math.round(dLow)}-${Math.round(dHigh)} h`
+        );
+        // 2) Reconstruction de la dalle (granulaire + treillis + coulée + finition)
+        const rLow = slabSf * LABOR_PRODUCTIVITY.slabRebuildPerSqFt.low;
+        const rHigh = slabSf * LABOR_PRODUCTIVITY.slabRebuildPerSqFt.high;
+        pushLabor("slab-rebuild", "concrete", rLow, rHigh,
+            "Coulée + finition dalle béton (main d'oeuvre)",
+            "Concrete slab pour + finish labor",
+            `${Math.round(slabSf)} pi² dalle coulée (granulaire + treillis + 4″ béton + truellage + joints + cure) • ${Math.round(rLow)}-${Math.round(rHigh)} h`
+        );
+    }
     /* ─── Peinture — UNIQUEMENT sur les surfaces en gypse ───────
      * (le cementboard reçoit RedGard, pas de peinture) */
     if (drywallSf > 0) {

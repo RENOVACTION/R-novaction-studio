@@ -182,6 +182,7 @@ export const LABOR_RATE_RANGES = {
     painting:    { low: 50, high: 75 },   // peintre
     electrical:  { low: 95, high: 145 },  // électricien (RBQ)
     plumbing:    { low: 95, high: 145 },  // plombier (RBQ)
+    concrete:    { low: 65, high: 95 },   // cimentier / finisseur béton
     general:     { low: 55, high: 80 }    // homme à tout faire
 };
 
@@ -199,5 +200,14 @@ export const LABOR_PRODUCTIVITY = {
     perElectricalSymbol: { low: 0.40, high: 0.80 },  // h par prise/luminaire/interrupteur
     perPlumbingSymbol:   { low: 1.20, high: 2.20 },  // h par appareil sanitaire
     perVentilationSymbol:{ low: 1.20, high: 2.00 },  // h par extracteur/hotte (rough-in + duct + connect)
-    perHeatingSymbol:    { low: 0.80, high: 1.50 }   // h par plinthe/convectair/radiateur
+    perHeatingSymbol:    { low: 0.80, high: 1.50 },  // h par plinthe/convectair/radiateur
+    /* Dalle de béton sous-sol (refaire) — productivités séparées
+     * démo / reconstruction. La démo couvre sciage + marteau-piqueur
+     * + sortie des débris. La reconstruction couvre compaction
+     * granulaire + pose treillis + coulée + règle + truellage +
+     * joints de contrôle + cure. Pas de chevauchement avec les
+     * buckets demolitionPerSqFt (gypse/plancher fini) ni
+     * flooringPerSqFt (revêtement final). */
+    slabDemoPerSqFt:     { low: 0.15, high: 0.30 },  // h/pi² démo dalle 4″
+    slabRebuildPerSqFt:  { low: 0.20, high: 0.35 }   // h/pi² coulée + finition
 };
