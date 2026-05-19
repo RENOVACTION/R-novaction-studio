@@ -42,8 +42,15 @@ export const BOM_PRICE_BOOK = {
     "Location mini-pelle / brouette à béton":  { low: 180, high: 280 },     // jour
     "Conteneur déchets béton 10 vg³":          { low: 450, high: 650 },     // conteneur
     "Sacs robustes débris béton":              { low: 18, high: 28 },       // paquet 10
-    "Pierre concassée 0-¾ (sac 30 kg)":        { low: 4.50, high: 6.50 },   // sac
-    "Béton préparé 30 MPa (sac 30 kg)":        { low: 8.50, high: 12.50 },  // sac
+    "Pierre concassée 0-¾ (sac 30 kg)":        { low: 4.50, high: 6.50 },   // sac — uniquement pour petites retouches
+    "Béton préparé 30 MPa (sac 30 kg)":        { low: 8.50, high: 12.50 },  // sac — uniquement pour petites retouches
+    // Pour toute dalle > ~3 m³ (~300 pi² à 4″), camion-toupie + vrac
+    // livré sont la réalité contractuelle au Québec en 2026. Les
+    // tarifs incluent livraison; surcharge short-load (<6 m³) déjà
+    // intégrée dans la borne haute. Le pompage est facturé à part
+    // (voir "Pompe à béton (service forfait)").
+    "Pierre concassée 0-¾ livrée vrac (m³)":  { low: 55, high: 90 },        // m³ livré vrac
+    "Béton 30 MPa livré camion-toupie (m³)":  { low: 240, high: 310 },      // m³ camion-toupie
     "Treillis métallique 6×6 W1.4 (5×10 ft)":  { low: 0.55, high: 0.90 },   // pi²
     "Joints de contrôle + cordon scellement":  { low: 6, high: 12 },        // u
     "Membrane de cure béton (3,78 L)":         { low: 28, high: 42 },       // boîte

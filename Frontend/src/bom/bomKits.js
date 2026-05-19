@@ -309,16 +309,20 @@ export const BOM_KITS = [
         scope: "perRoom",
         when: (room) => room.kindId === "basement" && room.basementSlabRedo === true,
         items: [
-            // 1. Granulaire compacté ~4″ d'épaisseur → 0,33 pi³/pi² → 0,66 sac de 0,5 pi³ par pi²
-            { cat: "Plancher", name: "Pierre concassée 0-¾ (sac 30 kg)",      unit: "sac",   qtyFrom: "floorSf", ratio: 0.66, waste: 1.05 },
+            // 1. Granulaire compacté ~4″ d'épaisseur → 0,333 pi³/pi² = 0,00944 m³/pi²
+            //    Pour une dalle de sous-sol complète, le contractor livre la pierre en
+            //    vrac par camion-benne (≈ 13 m³ pour 1 400 pi²) — pas en sacs.
+            { cat: "Plancher", name: "Pierre concassée 0-¾ livrée vrac (m³)", unit: "m³",   qtyFrom: "floorSf", ratio: 0.00944, waste: 1.15 },
             // 2. Pare-vapeur 6 mil sous la dalle
             { cat: "Isolation", name: "Polythène 6 mil (10x100)",              unit: "pi²",  qtyFrom: "floorSf", waste: 1.15 },
             // 3. Isolation rigide XPS 2″ sous dalle (R10)
             { cat: "Isolation", name: "Foam rigide XPS 2″ sous dalle (4x8)",   unit: "pi²",  qtyFrom: "floorSf", waste: 1.05 },
             // 4. Treillis métallique 6×6 W1.4
             { cat: "Plancher", name: "Treillis métallique 6×6 W1.4 (5×10 ft)", unit: "pi²",  qtyFrom: "floorSf", waste: 1.10 },
-            // 5. Béton 30 MPa coulé 4″ d'épaisseur → 0,33 pi³/pi² → 0,66 sac de 0,5 pi³ par pi²
-            { cat: "Plancher", name: "Béton préparé 30 MPa (sac 30 kg)",      unit: "sac",   qtyFrom: "floorSf", ratio: 0.66, waste: 1.05 },
+            // 5. Béton 30 MPa coulé 4″ d'épaisseur → 0,333 pi³/pi² = 0,00944 m³/pi²
+            //    Livraison camion-toupie ready-mix (la norme dès qu'on dépasse 3 m³)
+            //    plutôt que sacs 30 kg : ~970 sacs à 8-12 $ vs ~13 m³ à 250-300 $.
+            { cat: "Plancher", name: "Béton 30 MPa livré camion-toupie (m³)", unit: "m³",   qtyFrom: "floorSf", ratio: 0.00944, waste: 1.05 },
             // 6. Accessoires de coulée
             { cat: "Plancher", name: "Joints de contrôle + cordon scellement", unit: "u",    qtyFrom: "perimeterFt", ratio: 1 / 20 },
             { cat: "Plancher", name: "Membrane de cure béton (3,78 L)",        unit: "boîte", qtyFrom: "floorSf",   ratio: 1 / 350 },

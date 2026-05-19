@@ -290,12 +290,17 @@ function buildLaborItemsFromBom(plan, bomResult, lang) {
      * flooringPerSqFt : ces buckets ne touchent QUE le strip-out gypse
      * et la pose du revêtement final au-dessus. */
     const slabMeshQty = sumQty((m) => /Treillis métallique 6×6/i.test(m.name) && m.unit === "pi²");
-    const slabConcreteQty = sumQty((m) => /Béton préparé 30 MPa/i.test(m.name) && m.unit === "sac");
+    // Fallback : on reconnait à la fois la version sacs (petits patchs) et la
+    // version camion-toupie (m³) — utilisée dès qu'on coule une dalle complète.
+    const slabConcreteSacQty = sumQty((m) => /Béton préparé 30 MPa/i.test(m.name) && m.unit === "sac");
+    const slabConcreteM3Qty  = sumQty((m) => /Béton 30 MPa livré camion-toupie/i.test(m.name) && m.unit === "m³");
     // Surface réelle de dalle (avant waste) — priorité treillis (waste 1.10),
-    // sinon béton (0.66 sac/pi² × waste 1.05).
+    // sinon béton sacs (0.66 sac/pi² × waste 1.05), sinon béton camion
+    // (0.00944 m³/pi² × waste 1.05).
     let slabSf = 0;
     if (slabMeshQty > 0) slabSf = slabMeshQty / 1.10;
-    else if (slabConcreteQty > 0) slabSf = slabConcreteQty / 0.66 / 1.05;
+    else if (slabConcreteSacQty > 0) slabSf = slabConcreteSacQty / 0.66 / 1.05;
+    else if (slabConcreteM3Qty > 0) slabSf = slabConcreteM3Qty / 0.00944 / 1.05;
     if (slabSf > 0) {
         // 1) Démolition de la dalle existante (sciage + jackhammer + sortie)
         const dLow = slabSf * LABOR_PRODUCTIVITY.slabDemoPerSqFt.low;
