@@ -13,6 +13,7 @@ import {
     buildPlannerStarterPresetSeed,
     isPlannerStarterDemoPreset
 } from "./plannerDemoPresets.js";
+import { patchPdfTextWithSanitizer } from "./pdf/pdfTextSanitizer.js";
 import {
     buildPlannerFixturePack,
     buildPlannerLayoutRecommendations,
@@ -6374,55 +6375,10 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
             const titleY = 16;
             const captionH = 10;
 
-            /* jsPDF (Helvetica WinAnsi) corrompt toute la chaîne dès
-               qu'un caractère est hors Latin-1 : il bascule en UTF-16BE
-               et chaque caractère se retrouve préfixé d'un faux « & ».
-               On normalise donc TOUS les textes envoyés à pdf.text via
-               un wrap-around. Cela couvre titres, captions, footers,
-               BOM, etc. sans avoir à modifier chaque appel. */
-            const sanitizePdfText = (raw) => {
-                if (raw == null) return "";
-                let s = String(raw);
-                s = s
-                    .replace(/\u2033/g, '"')
-                    .replace(/\u2032/g, "'")
-                    .replace(/\u2014/g, "-")
-                    .replace(/\u2013/g, "-")
-                    .replace(/\u2212/g, "-")
-                    .replace(/\u2026/g, "...")
-                    .replace(/\u00A0/g, " ")
-                    .replace(/\u2009/g, " ")
-                    .replace(/\u202F/g, " ")
-                    .replace(/\u2018|\u2019/g, "'")
-                    .replace(/\u201C|\u201D/g, '"')
-                    .replace(/\u2248/g, "~")     // ≈ approx
-                    .replace(/\u00D7/g, "x")     // × multiplication
-                    .replace(/\u00B7/g, "-")     // · middle dot
-                    .replace(/\u2022/g, "-")     // • bullet
-                    .replace(/\u215B/g, "1/8").replace(/\u215C/g, "3/8")
-                    .replace(/\u215D/g, "5/8").replace(/\u215E/g, "7/8")
-                    .replace(/\u2153/g, "1/3").replace(/\u2154/g, "2/3")
-                    .replace(/\u2155/g, "1/5").replace(/\u2156/g, "2/5")
-                    .replace(/\u2157/g, "3/5").replace(/\u2158/g, "4/5")
-                    .replace(/\u2159/g, "1/6").replace(/\u215A/g, "5/6")
-                    .replace(/\u00BC/g, "1/4").replace(/\u00BD/g, "1/2")
-                    .replace(/\u00BE/g, "3/4");
-                // Remplace tout caractère restant > U+00FF par '?'
-                s = s.replace(/[^\x00-\xFF]/g, "?");
-                return s;
-            };
-            // Monkey-patch pdf.text pour appliquer le sanitizer
-            // automatiquement à TOUTES les chaînes (string, array, ...).
-            const _origPdfText = pdf.text.bind(pdf);
-            pdf.text = function patchedText(text, ...rest) {
-                let safe;
-                if (Array.isArray(text)) {
-                    safe = text.map(sanitizePdfText);
-                } else {
-                    safe = sanitizePdfText(text);
-                }
-                return _origPdfText(safe, ...rest);
-            };
+            /* Applique le sanitizer Latin-1 à TOUTES les chaînes envoyées
+               à pdf.text(...). Voir ./pdf/pdfTextSanitizer.js pour les
+               détails (jsPDF Helvetica WinAnsi → UTF-16BE fallback). */
+            patchPdfTextWithSanitizer(pdf);
 
             const projectLabel = (planSnapshot?.name || planSnapshot?.title || (language === "en" ? "Renovation plan" : "Plan de rénovation")).toString();
             const generatedOn = new Date().toLocaleDateString(language === "en" ? "en-CA" : "fr-CA", {
