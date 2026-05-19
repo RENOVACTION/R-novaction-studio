@@ -15,6 +15,7 @@ import {
 } from "./plannerDemoPresets.js";
 import { patchPdfTextWithSanitizer, sanitizePdfText } from "./pdf/pdfTextSanitizer.js";
 import { fmtNum, fmtInt } from "./pdf/pdfFormatters.js";
+import { createPdfLayoutHelpers } from "./pdf/pdfLayoutHelpers.js";
 import {
     buildPlannerFixturePack,
     buildPlannerLayoutRecommendations,
@@ -6386,60 +6387,9 @@ function RoomEditor({ onPlanChange, onSelectionChange, language, photoGuidance =
                 year: "numeric", month: "long", day: "numeric"
             });
 
-            function drawHeader(title) {
-                pdf.setFont("helvetica", "bold");
-                pdf.setFontSize(16);
-                pdf.setTextColor(20, 30, 40);
-                pdf.text(title, margin, titleY);
-                pdf.setFont("helvetica", "normal");
-                pdf.setFontSize(9);
-                pdf.setTextColor(110, 120, 130);
-                pdf.text(`${projectLabel}  ·  ${generatedOn}`, pageW - margin, titleY, { align: "right" });
-                pdf.setDrawColor(220, 224, 230);
-                pdf.setLineWidth(0.2);
-                pdf.line(margin, titleY + 3, pageW - margin, titleY + 3);
-            }
-
-            function placeImageFit(dataUrl, x, y, w, h) {
-                return new Promise((resolve) => {
-                    const img = new Image();
-                    img.onload = () => {
-                        const ratio = img.naturalWidth / Math.max(img.naturalHeight, 1);
-                        const boxRatio = w / h;
-                        let drawW = w;
-                        let drawH = h;
-                        if (ratio > boxRatio) {
-                            drawH = w / ratio;
-                        } else {
-                            drawW = h * ratio;
-                        }
-                        const offsetX = x + (w - drawW) / 2;
-                        const offsetY = y + (h - drawH) / 2;
-                        try {
-                            pdf.addImage(dataUrl, "PNG", offsetX, offsetY, drawW, drawH, undefined, "FAST");
-                        } catch {
-                            /* one bad snapshot shouldn't break the whole PDF */
-                        }
-                        resolve();
-                    };
-                    img.onerror = () => resolve();
-                    img.src = dataUrl;
-                });
-            }
-
-            function drawCaption(label, y) {
-                pdf.setFont("helvetica", "italic");
-                pdf.setFontSize(10);
-                pdf.setTextColor(80, 90, 100);
-                pdf.text(label, pageW / 2, y, { align: "center" });
-            }
-
-            let pageIndex = 0;
-            function newPage(title) {
-                if (pageIndex > 0) pdf.addPage();
-                pageIndex += 1;
-                drawHeader(title);
-            }
+            const { drawHeader, drawCaption, placeImageFit, newPage } = createPdfLayoutHelpers({
+                pdf, pageW, margin, titleY, projectLabel, generatedOn,
+            });
 
             if (has2D) {
                 /* If MEP symbols exist, generate a trade-specific 2D plan
